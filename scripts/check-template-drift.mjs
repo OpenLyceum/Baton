@@ -332,6 +332,7 @@ function checkSim(repoName) {
   );
   const byName = (a, b) => a.localeCompare(b);
   const npmOrder = (a, b) => a.localeCompare(b, "en");
+  const optionalSharedScripts = pj.optionalSharedScripts ?? [];
   const applyOrder = (label, current, ordered) => {
     if (approved.has(label) || stable(current ?? {}) === stable(ordered)) return;
     if (fix) {
@@ -368,7 +369,14 @@ function checkSim(repoName) {
   {
     const cur = pkg.scripts ?? {};
     const ordered = {};
-    for (const name of templateScriptOrder) if (name in cur) ordered[name] = cur[name];
+    const sharedOrder = [...templateScriptOrder];
+    for (const name of optionalSharedScripts) {
+      if (name in cur && !sharedOrder.includes(name)) {
+        const after = sharedOrder.findIndex((entry) => npmOrder(name, entry) < 0);
+        sharedOrder.splice(after === -1 ? sharedOrder.length : after, 0, name);
+      }
+    }
+    for (const name of sharedOrder) if (name in cur) ordered[name] = cur[name];
     for (const name of Object.keys(cur).filter((n) => !(n in ordered)).sort(byName)) ordered[name] = cur[name];
     if (applyOrder("scripts", cur, ordered)) pkg.scripts = ordered;
   }

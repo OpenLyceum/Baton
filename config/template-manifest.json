@@ -122,6 +122,7 @@
   },
   "packageJson": {
     "requiredScriptsFromTemplate": true,
+    "optionalSharedScripts": ["test:browser"],
     "requiredDependenciesFromTemplate": true,
     "matchDirectDependencyLockVersions": true,
     "matchKeys": [
