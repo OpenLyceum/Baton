@@ -327,14 +327,13 @@ function checkSim(repoName) {
   }
 
   // package.json — shared scripts, dependency instances, and key order match the template.
-  // Sim-specific scripts are appended after the shared block (extras sorted); dependencies are fully alphabetical.
+  // Dependencies are fully alphabetical; script order is left to Biome (see below).
   const pj = manifest.packageJson;
   const templateScriptOrder = Object.keys(templatePkg.scripts).filter(
     (name) => isTemplate || !manifest.templateOnly.scripts.includes(name),
   );
   const byName = (a, b) => a.localeCompare(b);
   const npmOrder = (a, b) => a.localeCompare(b, "en");
-  const optionalSharedScripts = pj.optionalSharedScripts ?? [];
   const applyOrder = (label, current, ordered) => {
     if (approved.has(label) || stable(current ?? {}) === stable(ordered)) return;
     if (fix) {
@@ -342,7 +341,7 @@ function checkSim(repoName) {
       fixed.push(`${label} order`);
       return true;
     }
-    add("package", label, `${label} order differs from the template ${label === "dependencies" || label === "devDependencies" ? "(alphabetical, as npm writes it)" : "(shared entries first, sim-specific after)"}`);
+    add("package", label, `${label} order differs from the template ${label === "dependencies" || label === "devDependencies" ? "(alphabetical, as npm writes it)" : "(template order first, extras sorted)"}`);
     return false;
   };
 
@@ -368,20 +367,9 @@ function checkSim(repoName) {
       fixed.push(`script ${name} (template-only)`);
     } else add("template-only", name, "template-only script in a sim");
   }
-  {
-    const cur = pkg.scripts ?? {};
-    const ordered = {};
-    const sharedOrder = [...templateScriptOrder];
-    for (const name of optionalSharedScripts) {
-      if (name in cur && !sharedOrder.includes(name)) {
-        const after = sharedOrder.findIndex((entry) => npmOrder(name, entry) < 0);
-        sharedOrder.splice(after === -1 ? sharedOrder.length : after, 0, name);
-      }
-    }
-    for (const name of sharedOrder) if (name in cur) ordered[name] = cur[name];
-    for (const name of Object.keys(cur).filter((n) => !(n in ordered)).sort(byName)) ordered[name] = cur[name];
-    if (applyOrder("scripts", cur, ordered)) pkg.scripts = ordered;
-  }
+  // Script key order is not checked here: the template-owned biome.json enables
+  // useSortedPackageJson, so `npm run lint` already enforces Biome's order, and a
+  // second, different order would make --fix fail lint.
   if (pj.requiredDependenciesFromTemplate) {
     for (const field of ["dependencies", "devDependencies"]) {
       for (const [dep, ver] of Object.entries(templatePkg[field] ?? {})) {
