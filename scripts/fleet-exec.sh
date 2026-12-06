@@ -203,8 +203,9 @@ for repo in $NAMES; do
   git -C "$workdir" -c "user.name=$GIT_NAME" -c "user.email=$GIT_EMAIL" commit -q -m "$COMMIT_MSG"
   push_args=(-q -u origin "$BRANCH")
   [[ $REPLACE -eq 1 ]] && push_args=(--force "${push_args[@]}")
-  if ! git -C "$workdir" push "${push_args[@]}" 2>/dev/null; then
-    echo "  push failed"; overall=1; cleanup; continue
+  if ! push_err="$(git -C "$workdir" push "${push_args[@]}" 2>&1)"; then
+    echo "  push failed:"; sed -n '1,5p' <<<"$push_err" | sed 's/^/    /'
+    overall=1; cleanup; continue
   fi
 
   if [[ $REPLACE -eq 1 ]]; then

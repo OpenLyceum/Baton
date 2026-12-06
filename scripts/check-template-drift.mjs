@@ -26,7 +26,7 @@
  * Exit status: 0 when no unapproved drift, 1 otherwise, 2 on usage errors.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -255,6 +255,8 @@ function checkSim(repoName) {
     if (fix) {
       mkdirSync(dirname(join(simDir, rel)), { recursive: true });
       writeFileSync(join(simDir, rel), fromTemplate(tpl, sim));
+      // Carry the template's mode so executable hooks (.githooks/*, .claude/hooks/*) stay executable.
+      chmodSync(join(simDir, rel), statSync(join(templateDir, rel)).mode & 0o777);
       fixed.push(rel);
     } else add(cur === null ? "missing" : "differs", rel, cur === null ? "template-owned file missing" : "differs from template");
   }

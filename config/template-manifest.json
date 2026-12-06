@@ -14,6 +14,7 @@
     ".github/workflows/ci.yml",
     ".github/workflows/deploy.yml",
     ".claude/settings.json",
+    ".claude/hooks/session-start.sh",
     "SECURITY.md",
     "tsconfig.scripts.json",
     "vite.config.ts",
