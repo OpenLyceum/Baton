@@ -165,7 +165,7 @@ unless marked *(warn)*):
   (`id`, `categories`, `display_override`, screenshots, no `orientation`), `scripts/generate-icons.ts`,
   `public/icons/` + `public/screenshots/{wide,narrow}.png`, and `index.html` theme/OG meta.
 - **Docs & tooling** — `doc/model.md` + `doc/implementation-notes.md` present and filled
-  *(warn if stub)*; `biome.json` `$schema` version matches the pinned `@biomejs/biome`.
+  *(warn if stub)*; `biome.json` `$schema` is the local `./node_modules/@biomejs/biome/configuration_schema.json`.
 - **GitHub security** (when `gh` is authenticated) — Dependabot vulnerability alerts + security
   updates, and secret scanning on public repos. Fleet-wide feature flags and security settings are
   defined in [`config/github-repo-baseline.json`](config/github-repo-baseline.json); check/apply with

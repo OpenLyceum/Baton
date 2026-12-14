@@ -475,18 +475,16 @@ EOF
   assert_output --partial "doc/model.md looks like a stub"
 }
 
-@test "biome.json \$schema drifting from the pinned CLI fails" {
-  sed -i 's|schemas/2.3.14/|schemas/2.2.0/|' "$SIM/biome.json"
+@test "versioned biome.json \$schema URL fails" {
+  echo '{"$schema": "https://biomejs.dev/schemas/2.3.14/schema.json"}' >"$SIM/biome.json"
   run_compliance "$SIM"
   assert_failure
-  assert_output --partial "must match @biomejs/biome"
+  assert_output --partial 'biome.json $schema must be "./node_modules/@biomejs/biome/configuration_schema.json"'
 }
 
-@test "unversioned biome.json \$schema fails" {
-  echo '{"$schema": "https://biomejs.dev/schemas/schema.json"}' >"$SIM/biome.json"
+@test "local biome.json \$schema passes" {
   run_compliance "$SIM"
-  assert_failure
-  assert_output --partial "must be a versioned biomejs.dev/schemas"
+  assert_output --partial "biome.json \$schema uses the installed CLI's schema"
 }
 
 @test "src/model at the src root fails" {

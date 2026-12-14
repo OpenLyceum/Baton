@@ -143,7 +143,7 @@ EOF
 
   cat >"$dir/biome.json" <<'EOF'
 {
-  "$schema": "https://biomejs.dev/schemas/2.3.14/schema.json"
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json"
 }
 EOF
 

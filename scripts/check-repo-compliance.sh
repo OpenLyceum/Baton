@@ -537,21 +537,15 @@ PY
     fi
   done
 
-  # Biome config and CLI must move in lockstep: Dependabot bumps the devDependency
-  # but never rewrites $schema, so the two silently drift. Assert equality rather
-  # than pinning a version here, so this check survives the next bump untouched.
-  # `biome migrate --write` is what resyncs biome.json after a bump.
+  # biome.json points $schema at the schema shipped inside the installed CLI, so
+  # it can never drift from the pinned @biomejs/biome. A versioned biomejs.dev URL
+  # went stale on every Dependabot bump and needed a hand-pushed sync commit.
   if [ -f biome.json ]; then
-    biome_schema_ver=$(grep -oE 'biomejs\.dev/schemas/[0-9]+\.[0-9]+\.[0-9]+' biome.json | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
-    biome_dep_ver=$(grep -oE '"@biomejs/biome"[[:space:]]*:[[:space:]]*"[^"]+"' package.json | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
-    if [ -z "$biome_schema_ver" ]; then
-      fail "biome.json \$schema must be a versioned biomejs.dev/schemas/<x.y.z>/schema.json URL"
-    elif [ -z "$biome_dep_ver" ]; then
-      fail "package.json must pin @biomejs/biome (biome.json \$schema is $biome_schema_ver)"
-    elif [ "$biome_schema_ver" != "$biome_dep_ver" ]; then
-      fail "biome.json \$schema ($biome_schema_ver) must match @biomejs/biome ($biome_dep_ver) — run: npx @biomejs/biome migrate --write"
+    biome_local_schema='./node_modules/@biomejs/biome/configuration_schema.json'
+    if grep -qF "\"\$schema\": \"$biome_local_schema\"" biome.json; then
+      pass "biome.json \$schema uses the installed CLI's schema"
     else
-      pass "biome.json \$schema matches pinned @biomejs/biome ($biome_dep_ver)"
+      fail "biome.json \$schema must be \"$biome_local_schema\" (version-free, so Dependabot Biome bumps need no sync)"
     fi
   fi
 

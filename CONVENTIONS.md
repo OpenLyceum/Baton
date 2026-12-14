@@ -173,7 +173,7 @@ License / Contributing` (enforced by Baton's compliance check). Do **not** add a
 
 | File | Standard |
 |---|---|
-| `biome.json` | versioned `biomejs.dev` `$schema` matching the pinned `@biomejs/biome`; 2-space indent, 120-char width, double quotes, semicolons |
+| `biome.json` | `$schema` is `./node_modules/@biomejs/biome/configuration_schema.json` (version-free, so Dependabot Biome bumps need no edit); 2-space indent, 120-char width, double quotes, semicolons |
 | `tsconfig.json` / `tsconfig.scripts.json` / `tsconfig.test.json` | shared template versions (TS7, `erasableSyntaxOnly`, `verbatimModuleSyntax`); `check` runs `tsc` on all three |
 | `package.json` | Same scripts, dependency instances, and key order as `SceneryStackTemplate` (exact version specifiers). Sim-specific scripts are appended after that shared block; `dependencies` and `devDependencies` are sorted alphabetically, as `npm install` writes them. Keywords include `simulation`, `SceneryStack`, `interactive`, `physics`, `education`, `pwa` (that casing); other keywords may be added |
 | `.githooks/{pre-commit,pre-push}` | present; activated via `prepare` script on `npm install` |
@@ -264,7 +264,7 @@ rest are a quick manual scan.
 - [ ] Template-owned files (configs, fuzz, setup, bootstrap `assert`/`brand`/`splash`, workflows) match the template: `Baton/scripts/check-template-drift.sh <Sim>`. *(auto)*
 - [ ] Root layout matches the template (extra top-level entries listed under `AGENTS.md` → `## Compliance carve-outs`). *(auto)*
 - [ ] The built PWA has matching HTML and manifest theme colors, valid manifest assets, and a working offline launch. *(shared CI/deploy)*
-- [ ] `biome.json` `$schema` matches the pinned `@biomejs/biome` (resync with `npx @biomejs/biome migrate --write`); `npm run lint` is green. *(auto)*
+- [ ] `biome.json` `$schema` is `./node_modules/@biomejs/biome/configuration_schema.json`; `npm run lint` is green. *(auto)*
 - [ ] Any deliberate deviation is documented in the sim's `AGENTS.md`. *(manual)*
 
 ## Verification
