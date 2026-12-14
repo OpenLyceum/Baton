@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{SIM}} · OpenLyceum accessibility viewer</title>
+  <link rel="stylesheet" href="viewer.css">
+  <script defer src="viewer.js"></script>
+</head>
+<body>
+
+
+<div class="wrapper">
+
+  <div id="content">
+    <div id="intro">
+      <label>Simulation width <input type="range" id="split" min="30" max="68" value="49"></label>
+      <h1>OpenLyceum · {{SIM}} accessibility viewer</h1>
+      <div role="status" id="status">Waiting for the simulation…</div>
+      <details>
+        <summary>About the A11y View Tool</summary>
+        <p>
+          Interact with the simulation or tab through its controls. State Descriptions shows a live
+          copy of the parallel DOM. Choose Development view to see markup and follow keyboard focus.
+          Use a screen reader in the simulation itself to verify what learners hear.
+        </p>
+      </details>
+    </div>
+
+    <!--The sim and alert containers will both be placed in here -->
+    <div id="left" class="left">
+      <div class="aspect-ratio">
+        <iframe id="iframe" allowfullscreen scrolling="no" title="Interact with simulation"></iframe>
+      </div>
+      <div id="alerts">
+        <div class="activity-log-heading-container">
+          <h3 class="activity-log-heading-item">Activity log of Responsive Descriptions</h3>
+          <button class="activity-log-heading-item" id="clear-activity-log-button">Clear Log</button>
+        </div>
+        <details>
+          <summary>About Responsive Descriptions</summary>
+          The log shows the latest 40 live region updates. Badges identify object (OBJ),
+          context (CTX), help (HLP) and other (OTH) messages. Pink marks assertive updates.
+          Look for slider values in State Descriptions under aria-valuetext.
+        </details>
+        <div id='alert-copy-container' class='alert_copy_container' role='presentation'>
+          <div id='polite-element-container'>
+            <ul class='alert_copy' id='alert-list'></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!--The PDOM copy will be placed in this container -->
+    <div class="right" id="right">
+      <div id="pdom">
+        <h3>State Descriptions</h3>
+        <details>
+          <summary>About State Descriptions</summary>
+          State Descriptions are a combination of static state descriptions (descriptions that never change) and dynamic
+          state descriptions (descriptions that update silently as the simulation changes). Together, they form a
+          complete description of the current state at any given moment. These are the descriptions that a screen reader
+          user can read through or review as they feel the need when they are accessing a simulation (i.e., not the A11y
+          View tool).
+        </details>
+        <div class="dom_copy_container" role="presentation">
+          <fieldset id="view-mode-controls" class="view-mode-controls" role="radiogroup" aria-label="View mode">
+            <legend class="sr-only">Select view mode</legend>
+            <label class="view-mode-option">
+              <input type="radio" name="a11y-view-mode" value="formatted">
+              <span class="view-mode-option-label">Formatted view</span>
+            </label>
+            <label class="view-mode-option">
+              <input type="radio" name="a11y-view-mode" value="development">
+              <span class="view-mode-option-label">Development view</span>
+            </label>
+            <label class="view-mode-option">
+              <input type="radio" name="a11y-view-mode" value="legacy">
+              <span class="view-mode-option-label">Legacy view</span>
+            </label>
+          </fieldset>
+          <div id="dom-copy-container" inert>
+            <div class="dom-view" data-view="formatted"></div>
+            <div class="dom-view" data-view="development"></div>
+            <div class="dom-view" data-view="legacy"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!--clear the blocks after the float effect-->
+    <div class="clearfix"></div>
+  </div>
+
+</div>
+
+</body>
+</html>

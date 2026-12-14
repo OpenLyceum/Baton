@@ -9,6 +9,12 @@ Pages simulation landing page.
 > org profile) live in [OpenLyceum/.github](https://github.com/OpenLyceum/.github) — GitHub requires those
 > in the special `.github` repo so they are inherited org-wide.
 
+## Accessibility viewer
+
+Run `npm run a11y -- StandingWaves` from Baton and open the printed URL to inspect a
+simulation's live accessibility markup. Run `npm run a11y` to pick an installed simulation.
+See the [viewer guide](tools/a11y-view/README.md) for setup and keyboard checks.
+
 ## Contents
 
 | Path | Purpose |

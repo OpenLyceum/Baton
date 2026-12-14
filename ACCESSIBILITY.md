@@ -122,8 +122,9 @@ Copy this into each sim's accessibility PR and tick every box:
 ## Verification
 
 - **Build / parity:** `npm run check` (or `tsc --noEmit`) — fails if any locale lacks an `a11y` key.
-- **Manual PDOM:** run `npm run dev`, inspect the parallel DOM in devtools (or SceneryStack's
-  a11y view): confirm summary, names, and Tab order.
+- **Manual PDOM** — From Baton, run `npm run a11y -- StandingWaves` with the target repo name
+  and open the printed URL. Check the summary and control names in Formatted view, then use
+  Development view to follow keyboard focus. See the [viewer guide](tools/a11y-view/README.md).
 - **Keyboard:** Tab through all controls, arrow-drag draggable objects, open the `?` help dialog.
 - **Consistency:** a sim's `*ScreenSummaryContent` / `*KeyboardHelpContent` should be
   structurally identical to the template's — that structural sameness *is* the synchronicity goal.

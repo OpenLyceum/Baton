@@ -1,0 +1,511 @@
+    html {
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.4;
+    }
+
+    body {
+      margin: 1em;
+      background: #ccc;
+    }
+
+    h1, h3, p {
+      margin-top: .55em;
+      margin-bottom: 0;
+      padding: 0;
+    }
+
+    .left {
+      width: 47%;
+      position: -webkit-sticky;
+      position: sticky;
+      top: .55em;
+      display: inline-block;
+    }
+
+    /* This class was found online as a way to preserve an iframe aspect ratio,
+    see https://fettblog.eu/blog/2013/06/16/preserving-aspect-ratio-for-embedded-iframes/*/
+
+    iframe {
+      width: 100%;
+      position: fixed;
+    }
+
+    .aspect-ratio {
+      position: relative;
+
+      /* Keep the content height at zero so that padding-bottom alone determines the height of the frame. The iframe is
+      out of flow so this has no effect today, but it is what keeps the aspect ratio correct if an in-flow child is
+      ever added here. */
+      height: 0;
+
+      /* padding-bottom is the height as a percentage of the width, so it sets the aspect ratio of the frame.
+      This value should work for sims using the default ScreenView layout bounds. The navigation bar is 40 units
+      tall in the HomeScreenView.LAYOUT_BOUNDS (768x504) frame, leaving 92.06% of the height for the ScreenView.
+      Default layout bounds is 1024x618.
+      W = ( 1024 / 618 × 0.92063 ) * H = 1.52542 * H
+      H / W = 1 / 1.52542 = 0.65556
+      see https://github.com/phetsims/chipper/issues/1689 */
+      padding-bottom: 65.56%;
+    }
+
+    .aspect-ratio iframe {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      left: 0;
+      top: 0;
+    }
+
+    div.right {
+      background: #ccc;
+      float: right;
+      width: 47%;
+      overflow: auto;
+    }
+
+    div.clearfix {
+      clear: both;
+    }
+
+    p.alert {
+      opacity: 0.6;
+    }
+
+    /* Card styling for the activity log container */
+    div.alert_copy_container {
+      background: #fffdf2;
+      border: 2px solid #e5c45b;
+      border-radius: 1em;
+      padding: .35em .75em 1em;
+      height: 10em;
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+
+    /* Scroll wrapper that keeps the alert log within the card height */
+    #polite-element-container {
+      max-height: calc(12em - 1.35em);
+      overflow-y: auto;
+      padding-right: 0.35em;
+      margin-right: -0.35em;
+    }
+
+    /* Base list reset and layout for alert log entries */
+    ul.alert_copy {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4em;
+    }
+
+    /* Base styling for each alert log entry */
+    .alert-log-item {
+      display: flex;
+      gap: 0.5em;
+      align-items: flex-start;
+      padding: 0.55em 0.7em;
+      border-radius: 0.65em;
+      background: #fbf7f2;
+      border: 1px solid #e4dcd1;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    /* Highlight for object response entries */
+    .alert-log-item--object {
+      border-left: 4px solid #f7d408;
+      background: #fff8cc;
+    }
+
+    /* Highlight for context response entries */
+    .alert-log-item--context {
+      border-left: 4px solid #f2644c;
+      background: #ffe3dd;
+    }
+
+    /* Highlight for help response entries */
+    .alert-log-item--help {
+      border-left: 4px solid #4a9a4c;
+      background: #eef7ec;
+    }
+
+    /* Highlight for other/uncategorized response entries */
+    .alert-log-item--other {
+      border-left: 4px solid #666;
+      background: #f6f6f6;
+    }
+
+    /* Pill badge for the response type label */
+    .alert-log-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 2.8em;
+      padding: 0.15em 0.45em;
+      border-radius: 999px;
+      font-size: 0.8em;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #3d3020;
+      background: #f3ede4;
+      border: 1px solid rgba(61, 48, 32, 0.12);
+    }
+
+    /* Object response badge colors */
+    .alert-log-item--object .alert-log-badge {
+      color: #4a3a00;
+      background: #fee96a;
+      border-color: #d1b200;
+    }
+
+    /* Context response badge colors */
+    .alert-log-item--context .alert-log-badge {
+      color: #5a2016;
+      background: #f7b7ab;
+      border-color: #d54f3c;
+    }
+
+    /* Help response badge colors */
+    .alert-log-item--help .alert-log-badge {
+      color: #2f6a2f;
+      background: #d6efd3;
+      border-color: rgba(74, 154, 76, 0.28);
+    }
+
+    /* Other response badge colors */
+    .alert-log-item--other .alert-log-badge {
+      color: #2d2d2d;
+      background: #ededed;
+      border-color: rgba(102, 102, 102, 0.25);
+    }
+
+    /* Message container so text fills remaining row space */
+    .alert-log-message {
+      flex: 1;
+    }
+
+    p.alert_copy {
+      min-height: 5em;
+    }
+
+    div.dom_copy_container {
+      background: #a0e1e7;
+      border-radius: 1em;
+      padding: 1em;
+    }
+
+    div.dom_copy_container li {
+      margin-bottom: .5em;
+    }
+
+    div.wrapper {
+      height: auto;
+      width: 97%;
+    }
+
+    .dynamic {
+      background-color: #9adaa6;
+      border-bottom: double .167em #000; /*or a border in dark green*/
+    }
+
+    div#alerts, div#pdom {
+      margin-bottom: 1.1em;
+    }
+
+    em { /* this is the same as the dynamic class, but should be changed as part of https://github.com/phetsims/a11y-research/issues/67*/
+      background-color: #9adaa6;
+      border-bottom: double .167em #000; /*or a border in dark green*/
+    }
+
+    .highlight {
+      /*use outline instead of border because border doesn't apply to all DOMElements, add margin because outline
+      doesn't take up any space*/
+      outline: 6px double rgb(250, 40, 135);
+      margin: 1%;
+    }
+
+    .bold {
+      font-weight: bold;
+    }
+
+    .assertive {
+      background-color: pink; /* do not change color without changing the doc in "About Interactive Alerts" */
+      border-radius: .2em;
+    }
+
+    .activity-log-heading-container {
+      display: flex;
+      align-content: space-between;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding-top: 0.5em;
+    }
+
+    .activity-log-heading-item {
+      align-self: center;
+      font-size: 1.17em;
+    }
+
+    .view-mode-controls {
+      display: flex;
+      gap: 0.75em;
+      flex-wrap: wrap;
+      padding: 0.75em 1em 0.5em;
+      background: #ecf4fb;
+      border-radius: 0.75em;
+      margin-bottom: 1em;
+    }
+
+    .view-mode-option {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.95em;
+      cursor: pointer;
+    }
+
+    .view-mode-option input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .view-mode-option-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.45em 1.1em;
+      border-radius: 999px;
+      border: 1px solid #b9cdea;
+      background: #fff;
+      color: #1b5fa7;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      box-shadow: inset 0 0 0 1px rgba(19, 69, 117, 0.08), 0 1px 2px rgba(10, 60, 110, 0.12);
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .view-mode-option:hover .view-mode-option-label {
+      border-color: #8fb3de;
+      box-shadow: inset 0 0 0 1px rgba(19, 69, 117, 0.12), 0 2px 4px rgba(10, 60, 110, 0.15);
+    }
+
+    .view-mode-option input[type="radio"]:checked + .view-mode-option-label {
+      background: linear-gradient(135deg, #1b7ed7, #0a63b1);
+      color: #fff;
+      border-color: #0a63b1;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), 0 4px 10px rgba(10, 63, 126, 0.25);
+    }
+
+    .view-mode-option input[type="radio"]:focus-visible + .view-mode-option-label {
+      outline: 3px solid rgba(20, 110, 188, 0.45);
+      outline-offset: 2px;
+    }
+
+    .dom-view {
+      display: none;
+    }
+
+    .dom-view[data-active="true"] {
+      display: block;
+    }
+
+    .dom-view[data-view="formatted"] {
+      background: #fdfefe;
+      border-radius: 0.75em;
+      padding: 1em;
+      box-shadow: 0 0 0 1px rgba(19, 69, 117, 0.08);
+    }
+
+    .dom-view[data-view="formatted"] > *:not(.formatted-group) + * {
+      margin-top: 0.65em;
+    }
+
+    /* Headings are sometimes containers for buttons. For those cases, style the button content like its
+    so that it is rendered visually like a heading. */
+    :is(h1, h2, h3, h4, h5, h6) button {
+      font: inherit;
+      line-height: inherit;
+    }
+
+    .formatted-group {
+      border: 1px solid #cbd6e4;
+      border-left: 4px solid #7ba5d9;
+      border-radius: 0.6em;
+      padding: 0.5em 0.25em;
+      margin: 0 0 0.9em;
+      background: #f6f9fd;
+    }
+
+    .formatted-group .formatted-group {
+      margin-top: 0.65em;
+      margin-bottom: 0;
+      margin-left: 0.25em;
+      background: #ffffff;
+      border-left-color: #a8c4e6;
+    }
+
+    .formatted-aria-block {
+      border-top: 1px dashed #cbd6e4;
+      border-bottom: 1px dashed #cbd6e4;
+      padding: 0.45em 0;
+      margin: 0.45em 0;
+    }
+
+    .formatted-aria {
+      font-size: 0.85em;
+      color: #1b5fa7;
+    }
+
+    .formatted-aria-body {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3em;
+      margin-top: 0.45em;
+      color: #214d85;
+    }
+
+    .formatted-related-group > *:not(.formatted-aria) + *:not(.formatted-aria) {
+      margin-top: 0.4em;
+    }
+
+    /* A text field sits inline with its label, so give the pair a gap. Other input types carry their own margins. */
+    .dom-view label + input[type="text"],
+    .dom-view input[type="text"] + label {
+      margin-left: 0.5em;
+    }
+
+    /* Group wrapper around related elements in the formatted view; JS adds this to keep labels/controls together. */
+    .formatted-related-group {
+      position: relative;
+    }
+
+    /* The pseudo-element draws the vertical marker that appears when a group has multiple related elements or when
+     * there are ARIA chips to show. The JS toggles the --multi class and the formatted-aria-block class to control
+     * when the line is visible. */
+    .formatted-related-group::before {
+      content: '';
+      position: absolute;
+      left: 0.35em;
+      top: 0.35em;
+      bottom: 0.35em;
+      width: 2px;
+      border-radius: 999px;
+      background: rgba(123, 165, 217, 0.38);
+      display: none;
+    }
+
+    .formatted-related-group.formatted-related-group--multi,
+    .formatted-related-group.formatted-aria-block {
+      padding-left: 0.9em;
+    }
+
+    /* Keep list markers inside the content area so they don't overlap the related-group marker line. */
+    .formatted-related-group ol,
+    .formatted-related-group ul {
+      list-style-position: inside;
+      padding-left: 0.35em;
+      margin-left: 0.35em;
+    }
+
+    .formatted-related-group.formatted-related-group--multi::before,
+    .formatted-related-group.formatted-aria-block::before {
+      display: block;
+    }
+
+    .aria-chip {
+      background: #eef4fc;
+      border: 1px solid #b9cdea;
+      border-radius: 999px;
+      padding: 0.2em 0.6em;
+      font-size: 0.78em;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .formatted-group > *:first-child {
+      margin-top: 0;
+    }
+
+    .formatted-group > *:last-child {
+      margin-bottom: 0;
+    }
+
+    .development-container {
+      font-family: "Courier New", Courier, monospace;
+      background: #f7f9fc;
+      color: #4b5f79;
+      padding: 0.75em 1em;
+      border-radius: 0.75em;
+      box-shadow: inset 0 0 0 1px rgba(19, 69, 117, 0.08);
+      overflow-x: auto;
+      line-height: 1.45;
+    }
+
+    .development-line {
+      white-space: pre;
+      margin: 0;
+      padding-left: 0;
+    }
+
+    .development-tag {
+      color: #0033b3;
+      font-weight: 600;
+    }
+
+    .development-attribute {
+      color: #c1571a;
+      font-weight: 600;
+    }
+
+    .development-attribute-value {
+      color: #2c536d;
+      font-weight: 400;
+    }
+
+    .development-text-node {
+      color: #0b1726;
+      font-weight: 600;
+    }
+
+    .development-focus-highlight {
+      background: #ffe9b5;
+      border-radius: 0.4em;
+      box-shadow: inset 0 0 0 1px rgba(220, 157, 16, 0.6);
+    }
+
+    /* ************SAFARI ONLY *********************** */
+    .left-safari {
+      display: inline-block;
+      width: 47%;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+body, div.right { background: #f1f5f9; color: #19364c; }
+div.wrapper { width: 100%; }
+#intro { margin-bottom: 1rem; }
+#intro h1 { font-size: 1.35rem; }
+#intro label { float: right; }
+.left { width: var(--split, 49%); }
+div.right { width: calc(98% - var(--split, 49%)); }
+iframe { border: 0; background: white; }
+#status { color: #87430c; }
+@media (max-width: 850px) {
+  .left, div.right { position: static; width: 100%; float: none; }
+  #intro label { display: none; }
+}

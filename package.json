@@ -8,7 +8,8 @@
     "screenshots": "bash scripts/generate-screenshots.sh",
     "thumbnails": "node scripts/make-thumbnails.mjs",
     "pages": "bash scripts/generate-pages-index.sh",
-    "refresh": "bash scripts/refresh-screenshots.sh"
+    "refresh": "bash scripts/refresh-screenshots.sh",
+    "a11y": "node scripts/a11y-view.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
