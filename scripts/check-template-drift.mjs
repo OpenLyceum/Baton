@@ -255,7 +255,7 @@ function checkSim(repoName) {
     if (fix) {
       mkdirSync(dirname(join(simDir, rel)), { recursive: true });
       writeFileSync(join(simDir, rel), fromTemplate(tpl, sim));
-      // Carry the template's mode so executable hooks (.githooks/*, .claude/hooks/*) stay executable.
+      // Carry the template's permission bits so a newly copied hook or script stays executable.
       chmodSync(join(simDir, rel), statSync(join(templateDir, rel)).mode & 0o777);
       fixed.push(rel);
     } else add(cur === null ? "missing" : "differs", rel, cur === null ? "template-owned file missing" : "differs from template");
@@ -327,7 +327,7 @@ function checkSim(repoName) {
   }
 
   // package.json — shared scripts, dependency instances, and key order match the template.
-  // Dependencies are fully alphabetical; script order is left to Biome (see below).
+  // Dependencies are fully alphabetical; overrides keep the shared block first; Biome orders scripts.
   const pj = manifest.packageJson;
   const templateScriptOrder = Object.keys(templatePkg.scripts).filter(
     (name) => isTemplate || !manifest.templateOnly.scripts.includes(name),
@@ -341,7 +341,7 @@ function checkSim(repoName) {
       fixed.push(`${label} order`);
       return true;
     }
-    add("package", label, `${label} order differs from the template ${label === "dependencies" || label === "devDependencies" ? "(alphabetical, as npm writes it)" : "(template order first, extras sorted)"}`);
+    add("package", label, `${label} order differs from the template ${label === "dependencies" || label === "devDependencies" ? "(alphabetical, as npm writes it)" : "(shared entries first, sim-specific after)"}`);
     return false;
   };
 
@@ -367,9 +367,10 @@ function checkSim(repoName) {
       fixed.push(`script ${name} (template-only)`);
     } else add("template-only", name, "template-only script in a sim");
   }
-  // Script key order is not checked here: the template-owned biome.json enables
-  // useSortedPackageJson, so `npm run lint` already enforces Biome's order, and a
-  // second, different order would make --fix fail lint.
+  // Script order is not checked here: Biome's useSortedPackageJson assist (template
+  // biome.json) owns it, with lifecycle grouping (postinstall next to install) that a
+  // plain sort would get wrong. `npm run lint` fails on a misordered block and
+  // `npm run fix` (the pre-commit hook) rewrites it.
   if (pj.requiredDependenciesFromTemplate) {
     for (const field of ["dependencies", "devDependencies"]) {
       for (const [dep, ver] of Object.entries(templatePkg[field] ?? {})) {

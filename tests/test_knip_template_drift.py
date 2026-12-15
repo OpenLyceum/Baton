@@ -55,19 +55,15 @@ class KnipTemplateDriftTests(unittest.TestCase):
         self.assertEqual(self.check(self.template, "SceneryStackTemplate"), (0, []))
 
     def test_script_order_is_left_to_biome(self):
-        # biome.json's useSortedPackageJson owns script order; the drift check must not
-        # impose a second order that --fix would write and lint would then reject.
         self.write_config(self.sim, {"project": ["src/**/*.ts!"], "entry": []})
-        shared = {"test:architecture": "architecture", "test:fuzz": "fuzz"}
+        shared = {"build": "build", "install": "i", "test": "test"}
         (self.template / "package.json").write_text(json.dumps({"scripts": shared}))
         package = self.sim / "package.json"
-        package.write_text(json.dumps({"scripts": {"build-data": "data", **shared, "build:single": "one"}}))
+        scripts = {"test": "test", "postinstall": "p", "build": "build", "install": "i", "build-data": "gen"}
+        package.write_text(json.dumps({"scripts": scripts}))
         self.assertEqual(self.check(), (0, []))
         self.assertEqual(self.check(flags=("--fix",)), (0, []))
-        self.assertEqual(
-            list(json.loads(package.read_text())["scripts"]),
-            ["build-data", "test:architecture", "test:fuzz", "build:single"],
-        )
+        self.assertEqual(list(json.loads(package.read_text())["scripts"]), list(scripts))
 
     def test_production_project_coverage_is_still_required(self):
         self.write_config(self.sim, {"project": ["src/**/*.ts"], "entry": []})
