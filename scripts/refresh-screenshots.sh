@@ -24,7 +24,7 @@
 #
 # Options (forwarded to generate-screenshots.sh):
 #   --build         Force `npm run build` even if dist/ already exists.
-#   --screen N      Screen index to capture (default: 1).
+#   --screen N      Override the catalog screen (default for unlisted sims: 1).
 #   --width N       Capture viewport width (default: 1154).
 #   --height N      Capture viewport height (default: 753).
 #   -h, --help      Show this help.

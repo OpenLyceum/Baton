@@ -62,15 +62,9 @@ jobs:
           # shellcheck disable=SC2016
           PAGES_BASE="$(node -p 'const c = require("./structure/repos.json"); c.pagesBase || `https://${c.organization.toLowerCase()}.github.io`')"
           for sim in "${SIMS[@]}"; do
-            url="${PAGES_BASE}/${sim}/?screens=1"
+            url="${PAGES_BASE}/${sim}/"
             echo "Capturing ${sim} from ${url}"
-            if npx playwright screenshot \
-              --browser chromium \
-              --viewport-size=1154,753 \
-              --wait-for-selector="#sim" \
-              --wait-for-timeout=1000 \
-              --timeout=20000 \
-              "$url" "$RUNNER_TEMP/live-captures/${sim}.png"; then
+            if node scripts/screenshot.mjs --sim "$sim" --url "$url" --out "$RUNNER_TEMP/live-captures/${sim}.png"; then
               cp "$RUNNER_TEMP/live-captures/${sim}.png" "screenshots/${sim}.png"
             else
               rm -f "$RUNNER_TEMP/live-captures/${sim}.png"

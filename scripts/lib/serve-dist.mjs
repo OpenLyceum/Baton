@@ -39,17 +39,38 @@ export function startDistServer(root, { mount = "/", crossOrigin = false } = {})
       const rootPath = resolve(typeof root === "function" ? root() : root);
       const relativePath = decodeURIComponent(pathname.slice(mount.length)) || "index.html";
       const filePath = resolve(rootPath, relativePath);
-      if (!filePath.startsWith(rootPath + sep) || !(await stat(filePath)).isFile()) {
+      const file = filePath.startsWith(rootPath + sep) && await stat(filePath);
+      if (!file || !file.isFile()) {
         response.writeHead(404).end("Not found");
         return;
       }
       const extension = extname(filePath).toLowerCase();
-      response.writeHead(200, {
+      const headers = {
         "Content-Type": MIME[extension] || "application/octet-stream",
         "Cache-Control": "no-cache",
         ...(crossOrigin && { "Cross-Origin-Resource-Policy": "cross-origin" }),
-      });
-      const stream = createReadStream(filePath);
+      };
+      let range;
+      if (headers["Content-Type"].startsWith("video/")) {
+        const { size } = file;
+        headers["Accept-Ranges"] = "bytes";
+        headers["Content-Length"] = size;
+        // Browsers use single byte ranges to seek to a selected video frame.
+        const match = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range ?? "");
+        if (match) {
+          const start = Number(match[1]);
+          const end = match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+          if (start > end) {
+            response.writeHead(416, { "Content-Range": `bytes */${size}` }).end();
+            return;
+          }
+          range = { start, end };
+          headers["Content-Length"] = end - start + 1;
+          headers["Content-Range"] = `bytes ${start}-${end}/${size}`;
+        }
+      }
+      response.writeHead(range ? 206 : 200, headers);
+      const stream = createReadStream(filePath, range);
       response.on("close", () => stream.destroy());
       stream.on("error", () => response.destroy());
       stream.pipe(response);

@@ -1,0 +1,95 @@
+// Catalog defaults. An explicit --screen always wins. Each setup runs inside
+// Chromium against the same model or controls the learner manipulates.
+export const screenshotScenes = {
+  OpticsLab: {
+    screen: 3,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      model.selectedPresetProperty.value = "prismRefraction";
+    },
+  },
+  TrackLab: {
+    screen: 1,
+    load() {
+      const { view } = phet.joist.sim.selectedScreenProperty.value;
+      view.videoPlayerNode.videoSourceControlNode.selectedVideoProperty.value = "verticalToss.webm";
+    },
+    loaded() {
+      const video = document.querySelector("video");
+      if (video?.error) throw new Error(video.error.message);
+      return video?.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && Number.isFinite(video.duration);
+    },
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      const video = document.querySelector("video");
+      model.tracking.addTrackAndActivate();
+      const track = model.tracking.activeTrackIdProperty.value;
+      // Ball centers digitized in the bundled clip at 240 × 180, sampled at 30 fps.
+      const samples = [
+        [38, 190, 106], [40, 191, 83], [42, 192, 68], [44, 195, 61],
+        [46, 198, 63], [48, 202, 76], [50, 207, 103],
+      ];
+      for (const [frame, x, y] of samples) {
+        const point = model.overlayTools.coordOriginProperty.value.copy();
+        point.setXY(x * video.width / 240, y * video.height / 180);
+        const position = model.pixelToModelCoords(point);
+        model.tracking.addPointToTrack(track, frame, frame / 30, position.x, position.y);
+      }
+      model.playback.currentTimeProperty.value = 50 / 30;
+      video.currentTime = 50 / 30;
+    },
+    ready() {
+      const video = document.querySelector("video");
+      if (video?.error) throw new Error(video.error.message);
+      return video?.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !video.seeking && video.currentTime > 1.6;
+    },
+  },
+  HeatTransfer: {
+    screen: 1,
+    webgpu: true,
+    setup() {
+      const { field } = phet.joist.sim.selectedScreenProperty.value.model;
+      field.isPlayingProperty.value = false;
+      field.brushRadiusProperty.value = 0.15;
+      field.paintAt(0.32, 0.4);
+      field.brushModeProperty.value = "cool";
+      field.paintAt(0.68, 0.6);
+      for (let i = 0; i < 12; i++) field.stepOnce();
+      field.isothermLayerProperty.value = true;
+      field.probeVisibleProperty.value = true;
+    },
+  },
+  FluidDynamics: {
+    screen: 1,
+    webgpu: true,
+    setup() {
+      const { fluid } = phet.joist.sim.selectedScreenProperty.value.model;
+      fluid.visualizationModeProperty.value = "speed";
+      fluid.tracersVisibleProperty.value = true;
+    },
+    ready() {
+      const { view, model } = phet.joist.sim.selectedScreenProperty.value;
+      const field = view.fluidFieldNode;
+      const reason = field.gpuUnavailableReasonProperty.value;
+      if (reason) throw new Error(`Fluid field unavailable: ${reason}`);
+      return field.engine?.isRunning && model.timer.timeProperty.value >= 2;
+    },
+  },
+  QuantumAtom3D: {
+    screen: 1,
+    webgpu: true,
+    query: { n: 3, l: 2, m: 1, basis: "real" },
+  },
+  FourierOptics: {
+    screen: 2,
+    webgpu: true,
+    query: { backend: "gpu" },
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      model.apertureProperty.value = "doubleSlit";
+    },
+    ready() {
+      return phet.joist.sim.selectedScreenProperty.value.model.engineInfoProperty.value.backend === "webgpu";
+    },
+  },
+};
