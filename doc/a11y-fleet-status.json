@@ -1,0 +1,522 @@
+{
+  "generatedAt": "2026-12-15T12:21:22.889Z",
+  "workspace": "/home/veillette/OpenLyceum",
+  "audited": 99,
+  "withGaps": 0,
+  "gapCounts": {},
+  "taxonomy": {
+    "not-cloned": "Sim cataloged but not checked out locally",
+    "no-strings_en": "Missing src/i18n/strings_en.json",
+    "missing-a11y-strings": "No top-level \"a11y\" group and no nested/flat a11y* keys",
+    "a11y-strings-nested-or-flat": "a11y text exists but not under top-level \"a11y\" (ACCESSIBILITY.md)",
+    "a11y-missing-screenSummary-keys": "Top-level \"a11y\" lacks screenSummary / playArea keys",
+    "no-screen-summary": "No *ScreenSummaryContent.ts and no ScreenSummaryContent wiring",
+    "no-KeyboardHelpContent": "No *KeyboardHelpContent.ts under src/",
+    "stub-keyboard-help": "Keyboard help is still the template stub (BasicActions only)",
+    "pointer-drag-no-keyboard": "DragListener without in-file keyboard path or pointer-only comment",
+    "no-a11y-StringManager-getter": "StringManager lacks getA11yStrings / *A11yStrings getter"
+  },
+  "results": [
+    {
+      "sim": "AcceleratedMotion",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "ACPhasor",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "BackwardAcceleration",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "BasicCoordinatesAndSeasons",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "BiomechanicsArm",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "CalorimetryLab",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "CapacitorLab",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "CarnotHeatEngine",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "CartCollisions",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "CentripetalMotion",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "CirculationLab",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "ColliderLab",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "CollisionVideos",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "ContourExplorer",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "CrystalLattice",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "DataLab",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "DiffractionLab",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "DopplerEffect",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "DoubleIntegralBuilder",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "ElectricFieldMapper",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "ElectricFieldOfDreams",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "Electrochemistry",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "ElectronConfiguration",
+      "gaps": [],
+      "notes": [
+        "screen summary wired inline (ok for compliance; template prefers *ScreenSummaryContent.ts)"
+      ]
+    },
+    {
+      "sim": "EnergyTransformations",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "EquilibriumLab",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "ExoplanetsDatabase",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "ExtrasolarPlanets",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "FieldBoundary",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "FluidDynamics",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "FluidPressureAndFlow",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "FourierOptics",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "GravitationalLensing",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "GravitationalWaves",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "HabitabilityLab",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "HabitableZones",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "HarmonicMotion",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "HeatTransfer",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "HRDiagram",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "ImpulseTheorem",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "InterferometryLab",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "LadyBug",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "Lasers",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "LewisStructures",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "LightAndAtoms",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "LightPropagation",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "LimitExplorer",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "LinearTransformations",
+      "gaps": [],
+      "notes": [
+        "screen summary wired inline (ok for compliance; template prefers *ScreenSummaryContent.ts)"
+      ]
+    },
+    {
+      "sim": "LockInAmplifier",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "LunarLander",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "MazeGame",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "MeanValueTheorem",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "MercuryElongations",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "MolScope",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "MotionMatch",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "MotionSensor",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "MotionsOfTheSun",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "MovingMan",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "NewtonsSecondLaw",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "NuclideChart",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "OpticsLab",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "OscillationsAndChaos",
+      "gaps": [],
+      "notes": [
+        "screenSummary strings live outside the \"a11y\" group (wired; prefer a11y.screenSummary)"
+      ]
+    },
+    {
+      "sim": "Oscilloscope",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "ParticleZoo",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "PeriodicTrends",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "PhotonInteractions",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "PlanetaryConfigurations",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "PlateTectonics",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "Precession",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "QuantumAtom3D",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "QuantumPotential",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "QuantumScattering",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "QubitSketch",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "RadioactivityAndStatistics",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "RadioWaves",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "RelatedRates",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "RelativisticDynamics",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "Resonance",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "RiemannSumBuilder",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "RootFinding",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "RotatingSky",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "RotationalDynamics",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "SeismologyLab",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "SimplifiedMRI",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "SlopeFields",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "SolarSystemModels",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "SpecialRelativity",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "SpectroscopyLab",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "StandingWaves",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "StellarWobble",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "Stereochemistry",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "SternGerlach",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "TheRamp",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "TitrationLab",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "TrackLab",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "TransitHunter",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "VariableStarPhotometry",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "VernierScales",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "WaveComposer",
+      "gaps": [],
+      "notes": []
+    },
+    {
+      "sim": "Zenith",
+      "gaps": [],
+      "notes": []
+    }
+  ]
+}

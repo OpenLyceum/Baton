@@ -119,8 +119,25 @@ Copy this into each sim's accessibility PR and tick every box:
 - [ ] `*KeyboardHelpContent` reflects the sim's actual interactions.
 - [ ] Manual check: screen summary reads, all controls are named, Tab order matches `pdomOrder`, `?` dialog is correct.
 
+## New-sim traps (from fleet remediation)
+
+These are the structural misses the fleet audit keeps catching. Before releasing a new
+sim (or after `create-sim` / template fork), clear them:
+
+| Trap | Why it happens | What “done” looks like |
+|---|---|---|
+| Keyboard-help **stub** | Template ships `BasicActions` only | Slider / time / combo / move sections, or `fromHotkeyData` / `create*KeyboardHelpSection` for real interactions |
+| Flat or nested a11y keys | Strings stuffed under `solver.a11y*` or `resonance.a11y` | Top-level `"a11y"` with `screenSummary` + `getA11yStrings()` (or per-screen `*A11yStrings`) |
+| Pointer `DragListener` only | Grip/orbit chrome without documenting the keyboard path | `RichDragListener` / `KeyboardDragListener` / `AccessibleSlider`, **or** a `pointer-only` comment naming the slider/hotkey that owns arrows |
+| Inline-only screen summary | `new ScreenSummaryContent({…})` inside LabView | Prefer a dedicated `*ScreenSummaryContent.ts` (compliance allows inline; template pattern does not) |
+
+Live open/closed inventory: [`doc/a11y-fleet-status.md`](doc/a11y-fleet-status.md)
+(refresh with `npm run a11y:status` from Baton). Auditor: `scripts/add-a11y.mjs`.
+
 ## Verification
 
+- **Fleet audit:** From Baton, `npm run a11y:audit -- <Sim>` (or `npm run a11y:status` to
+  refresh the fleet status doc). Exit non-zero while structural gaps remain.
 - **Build / parity:** `npm run check` (or `tsc --noEmit`) — fails if any locale lacks an `a11y` key.
 - **Manual PDOM** — From Baton, run `npm run a11y -- StandingWaves` with the target repo name
   and open the printed URL. Check the summary and control names in Formatted view, then use

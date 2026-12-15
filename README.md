@@ -9,11 +9,14 @@ Pages simulation landing page.
 > org profile) live in [OpenLyceum/.github](https://github.com/OpenLyceum/.github) — GitHub requires those
 > in the special `.github` repo so they are inherited org-wide.
 
-## Accessibility viewer
+## Accessibility
 
-Run `npm run a11y -- StandingWaves` from Baton and open the printed URL to inspect a
-simulation's live accessibility markup. Run `npm run a11y` to pick an installed simulation.
-See the [viewer guide](tools/a11y-view/README.md) for setup and keyboard checks.
+- **Viewer:** `npm run a11y -- StandingWaves` (or `npm run a11y` to pick a sim) — live PDOM
+  inspector. Guide: [tools/a11y-view/README.md](tools/a11y-view/README.md).
+- **Fleet audit:** `npm run a11y:audit` lists structural gaps; `npm run a11y:apply` fixes
+  safe `pointer-only` drag comments; `npm run a11y:status` refreshes
+  [`doc/a11y-fleet-status.md`](doc/a11y-fleet-status.md) (open gaps + remediation log).
+- **Convention:** [`ACCESSIBILITY.md`](ACCESSIBILITY.md).
 
 ## Contents
 
@@ -43,6 +46,7 @@ See the [viewer guide](tools/a11y-view/README.md) for setup and keyboard checks.
 | [`structure/repos.schema.json`](structure/repos.schema.json) | JSON Schema for the catalog (`schemaVersion` 1.4.0) |
 | [`CONVENTIONS.md`](CONVENTIONS.md) | Shared codebase structure every SceneryStack sim must follow |
 | [`ACCESSIBILITY.md`](ACCESSIBILITY.md) | Shared accessibility pattern for SceneryStack sims |
+| [`doc/a11y-fleet-status.md`](doc/a11y-fleet-status.md) | Living open-gap inventory + remediation log (`npm run a11y:status`) |
 | [`skills/`](skills/) | SceneryStack development reference docs for AI assistants |
 | [`.claude-plugin/`](.claude-plugin/) | Marketplace + plugin manifests that package `skills/` as the `scenerystack@baton` Claude Code plugin |
 | [`docs/`](docs/) | Generated landing page ([openlyceum.github.io/Baton](https://openlyceum.github.io/Baton/)) |

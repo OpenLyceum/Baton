@@ -9,7 +9,14 @@
     "thumbnails": "node scripts/make-thumbnails.mjs",
     "pages": "bash scripts/generate-pages-index.sh",
     "refresh": "bash scripts/refresh-screenshots.sh",
-    "a11y": "node scripts/a11y-view.mjs"
+    "a11y": "node scripts/a11y-view.mjs",
+    "a11y:audit": "node scripts/add-a11y.mjs",
+    "a11y:apply": "node scripts/add-a11y.mjs --apply",
+    "a11y:status": "node scripts/add-a11y.mjs --write-status",
+    "a11y:loop:init": "node scripts/a11y-fleet-loop.mjs --init",
+    "a11y:loop": "node scripts/a11y-fleet-loop.mjs --run",
+    "a11y:loop:status": "node scripts/a11y-fleet-loop.mjs --status",
+    "a11y:loop:tick": "node scripts/a11y-fleet-loop.mjs --tick"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

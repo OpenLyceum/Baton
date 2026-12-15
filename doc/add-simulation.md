@@ -223,9 +223,16 @@ directly on a setup branch before the sim’s first release).
 
 ```bash
 scripts/check-repo-compliance.sh ../MyNewSim
+# Structural a11y (ACCESSIBILITY.md) — clear before the a11y PR / release:
+npm run a11y:audit -- MyNewSim
+# Refresh the fleet open-gap inventory after fixes:
+# npm run a11y:status
 ```
 
-Must print `Compliance check passed`. After merge, the next
+Must print `Compliance check passed`. `a11y:audit` must exit 0 (no structural gaps —
+keyboard-help stub, missing top-level `a11y` / screenSummary, pointer-only drag comments).
+See [`ACCESSIBILITY.md`](../ACCESSIBILITY.md) and [`a11y-fleet-status.md`](a11y-fleet-status.md).
+After merge, the next
 [`fleet-health.yml`](../.github/workflows/fleet-health.yml) / compliance matrix run will pick
 the sim up automatically from the catalog (no workflow edit required).
 
@@ -309,6 +316,7 @@ independently.
 - [ ] CI + Pages deploy wired; first deploy succeeded
 - [ ] Gallery and PWA install screenshots committed (via `Baton/scripts/generate-screenshots.sh`)
 - [ ] `scripts/check-repo-compliance.sh` passes
+- [ ] `npm run a11y:audit -- <Sim>` from Baton exits 0 (no stub keyboard help / a11y string shape gaps)
 
 **Baton**
 
