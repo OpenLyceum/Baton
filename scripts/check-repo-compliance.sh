@@ -541,11 +541,16 @@ PY
   # but never rewrites $schema, so the two silently drift. Assert equality rather
   # than pinning a version here, so this check survives the next bump untouched.
   # `biome migrate --write` is what resyncs biome.json after a bump.
-  if [ -f biome.json ]; then
+  # The template points $schema at the installed package instead
+  # (./node_modules/@biomejs/biome/configuration_schema.json), which cannot drift,
+  # so a Dependabot Biome bump no longer fails CI until someone runs migrate.
+  if [ -f biome.json ] && grep -qE '"\$schema"[[:space:]]*:[[:space:]]*"\./node_modules/@biomejs/biome/configuration_schema\.json"' biome.json; then
+    pass "biome.json \$schema tracks the installed @biomejs/biome"
+  elif [ -f biome.json ]; then
     biome_schema_ver=$(grep -oE 'biomejs\.dev/schemas/[0-9]+\.[0-9]+\.[0-9]+' biome.json | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
     biome_dep_ver=$(grep -oE '"@biomejs/biome"[[:space:]]*:[[:space:]]*"[^"]+"' package.json | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
     if [ -z "$biome_schema_ver" ]; then
-      fail "biome.json \$schema must be a versioned biomejs.dev/schemas/<x.y.z>/schema.json URL"
+      fail "biome.json \$schema must be ./node_modules/@biomejs/biome/configuration_schema.json (or a versioned biomejs.dev/schemas/<x.y.z>/schema.json URL)"
     elif [ -z "$biome_dep_ver" ]; then
       fail "package.json must pin @biomejs/biome (biome.json \$schema is $biome_schema_ver)"
     elif [ "$biome_schema_ver" != "$biome_dep_ver" ]; then

@@ -3,12 +3,11 @@
 #
 # For each SceneryStack simulation listed in structure/repos.json this:
 #   1. builds the sim if it has no dist/ (or --build is given),
-#   2. serves the dist/ and renders the requested screen with the sim's own
-#      ScreenshotGenerator (see screenshot.mjs),
+#   2. serves the dist/ and renders the requested screen with the capture driver
+#      (see screenshot.mjs),
 #   3. writes the PNG to <sim>/assets/screenshot.png and refreshes the PWA screenshots.
 #
-# By default screen 1 is captured (for multi-screen sims this is the first
-# screen's play area, not the home-screen selector).
+# Catalog scenes prepare a representative experiment before capture. Other sims use screen 1.
 #
 # Requires: node + the playwright dependency from this repo's package.json
 # (`npm install` in the repo root once), jq, and a built sim or its npm deps.
@@ -18,7 +17,7 @@
 #
 # Options:
 #   --build         Force `npm run build` even if dist/ already exists.
-#   --screen N      Screen index to capture (default: 1).
+#   --screen N      Override the catalog screen (default for unlisted sims: 1).
 #   --width N       Viewport width (default: 1154).
 #   --height N      Viewport height (default: 753).
 #   --checkout DIR  Override the checkout directory for one named sim.
@@ -35,7 +34,7 @@ WORKSPACE="${FLEET_WORKSPACE:-${OPENPHYSICS_WORKSPACE:-$(cd "$REPO_ROOT/.." && p
 CATALOG="${FLEET_CATALOG:-${OPENPHYSICS_CATALOG:-$REPO_ROOT/structure/repos.json}}"
 
 FORCE_BUILD=0
-SCREEN=1
+SCREEN_ARGS=()
 WIDTH=1154
 HEIGHT=753
 ONLY=()
@@ -44,7 +43,7 @@ CHECKOUT=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --build) FORCE_BUILD=1; shift ;;
-    --screen) SCREEN="${2:?}"; shift 2 ;;
+    --screen) SCREEN_ARGS=(--screen "${2:?}"); shift 2 ;;
     --width) WIDTH="${2:?}"; shift 2 ;;
     --height) HEIGHT="${2:?}"; shift 2 ;;
     --checkout) CHECKOUT="${2:?}"; shift 2 ;;
@@ -102,7 +101,7 @@ for sim in $sims; do
   if node "$SCRIPT_DIR/screenshot.mjs" \
       --dist "$dir/dist" \
       --out "$dir/assets/screenshot.png" \
-      --screen "$SCREEN" --width "$WIDTH" --height "$HEIGHT"; then
+      --sim "$sim" "${SCREEN_ARGS[@]}" --width "$WIDTH" --height "$HEIGHT"; then
     if grep -Fq -- '--screenshots-from-assets' "$dir/scripts/generate-icons.ts" 2>/dev/null; then
       if [[ ! -d "$dir/node_modules" ]]; then
         ( cd "$dir" && npm ci )

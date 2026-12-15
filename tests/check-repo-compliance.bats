@@ -486,7 +486,15 @@ EOF
   echo '{"$schema": "https://biomejs.dev/schemas/schema.json"}' >"$SIM/biome.json"
   run_compliance "$SIM"
   assert_failure
-  assert_output --partial "must be a versioned biomejs.dev/schemas"
+  assert_output --partial "or a versioned biomejs.dev/schemas"
+}
+
+@test "biome.json \$schema pointing at node_modules passes after a Biome bump" {
+  sed -i 's|"https://biomejs.dev/schemas/2.3.14/schema.json"|"./node_modules/@biomejs/biome/configuration_schema.json"|' "$SIM/biome.json"
+  sed -i -E 's|("@biomejs/biome"[[:space:]]*:[[:space:]]*"[^0-9]*)[0-9.]+|\19.9.9|' "$SIM/package.json"
+  run_compliance "$SIM"
+  assert_output --partial "tracks the installed @biomejs/biome"
+  refute_output --partial "must match @biomejs/biome"
 }
 
 @test "src/model at the src root fails" {

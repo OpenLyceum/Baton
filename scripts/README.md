@@ -369,18 +369,19 @@ to exercise an update across two releases.
 ## generate-screenshots.sh
 
 Captures a screenshot of every SceneryStack simulation into `<sim>/assets/screenshot.png`.
-It serves each sim's built `dist/` and renders the requested screen with the sim's **own**
-`ScreenshotGenerator` (the same code path as the in-app camera button), so the result is a
-clean PNG at the sim's nominal layout — not a raw viewport grab. Multi-screen sims are forced
-onto a single screen with `?screens=N`, so the capture is that screen's play area rather than
-the home-screen selector.
+Both the local driver and the weekly Pages refresh use the per-simulation defaults in
+[`lib/screenshot-scenes.mjs`](lib/screenshot-scenes.mjs). Each entry can choose a screen,
+set query parameters, prepare the experiment, and wait for a visible result. These captures
+use Chromium's compositor to include video and WebGPU output. Other local captures use
+the in-app screenshot generator on screen 1. An explicit screen number overrides the
+default and only runs the scene when its screen matches.
 
 ```bash
 # One-time setup: install Playwright (declared in this repo's package.json)
 npm install
 # If Chromium is not already cached: npx playwright install chromium
 
-# Capture every sim's first screen (reuses dist/ if already built)
+# Capture every sim's catalog scene (reuses dist/ if already built)
 npm run screenshots
 # or directly:
 scripts/generate-screenshots.sh
@@ -390,7 +391,7 @@ scripts/generate-screenshots.sh --build
 scripts/generate-screenshots.sh --screen 2 Resonance OscillationsAndChaos
 ```
 
-Options: `--build` (force `npm run build`), `--screen N` (default 1),
+Options: `--build` (force `npm run build`), `--screen N` (override the catalog screen),
 `--width`/`--height` (default 1154×753, matching existing assets). Trailing positional
 arguments limit the run to the named sims.
 

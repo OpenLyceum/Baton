@@ -264,7 +264,7 @@ rest are a quick manual scan.
 - [ ] Template-owned files (configs, fuzz, setup, bootstrap `assert`/`brand`/`splash`, workflows) match the template: `Baton/scripts/check-template-drift.sh <Sim>`. *(auto)*
 - [ ] Root layout matches the template (extra top-level entries listed under `AGENTS.md` → `## Compliance carve-outs`). *(auto)*
 - [ ] The built PWA has matching HTML and manifest theme colors, valid manifest assets, and a working offline launch. *(shared CI/deploy)*
-- [ ] `biome.json` `$schema` matches the pinned `@biomejs/biome` (resync with `npx @biomejs/biome migrate --write`); `npm run lint` is green. *(auto)*
+- [ ] `biome.json` `$schema` is `./node_modules/@biomejs/biome/configuration_schema.json` (template-owned; it tracks the installed Biome, so Dependabot bumps need no `biome migrate`). A legacy versioned `biomejs.dev/schemas/<x.y.z>` URL must match the pinned `@biomejs/biome`; `npm run lint` is green. *(auto)*
 - [ ] Any deliberate deviation is documented in the sim's `AGENTS.md`. *(manual)*
 
 ## Verification

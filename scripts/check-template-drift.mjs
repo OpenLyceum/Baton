@@ -26,7 +26,7 @@
  * Exit status: 0 when no unapproved drift, 1 otherwise, 2 on usage errors.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -255,6 +255,8 @@ function checkSim(repoName) {
     if (fix) {
       mkdirSync(dirname(join(simDir, rel)), { recursive: true });
       writeFileSync(join(simDir, rel), fromTemplate(tpl, sim));
+      // Carry the template's permission bits so a newly copied hook or script stays executable.
+      chmodSync(join(simDir, rel), statSync(join(templateDir, rel)).mode & 0o777);
       fixed.push(rel);
     } else add(cur === null ? "missing" : "differs", rel, cur === null ? "template-owned file missing" : "differs from template");
   }
@@ -325,14 +327,13 @@ function checkSim(repoName) {
   }
 
   // package.json — shared scripts, dependency instances, and key order match the template.
-  // Sim-specific scripts are appended after the shared block (extras sorted); dependencies are fully alphabetical.
+  // Dependencies are fully alphabetical; overrides keep the shared block first; Biome orders scripts.
   const pj = manifest.packageJson;
   const templateScriptOrder = Object.keys(templatePkg.scripts).filter(
     (name) => isTemplate || !manifest.templateOnly.scripts.includes(name),
   );
   const byName = (a, b) => a.localeCompare(b);
   const npmOrder = (a, b) => a.localeCompare(b, "en");
-  const optionalSharedScripts = pj.optionalSharedScripts ?? [];
   const applyOrder = (label, current, ordered) => {
     if (approved.has(label) || stable(current ?? {}) === stable(ordered)) return;
     if (fix) {
@@ -366,20 +367,10 @@ function checkSim(repoName) {
       fixed.push(`script ${name} (template-only)`);
     } else add("template-only", name, "template-only script in a sim");
   }
-  {
-    const cur = pkg.scripts ?? {};
-    const ordered = {};
-    const sharedOrder = [...templateScriptOrder];
-    for (const name of optionalSharedScripts) {
-      if (name in cur && !sharedOrder.includes(name)) {
-        const after = sharedOrder.findIndex((entry) => npmOrder(name, entry) < 0);
-        sharedOrder.splice(after === -1 ? sharedOrder.length : after, 0, name);
-      }
-    }
-    for (const name of sharedOrder) if (name in cur) ordered[name] = cur[name];
-    for (const name of Object.keys(cur).filter((n) => !(n in ordered)).sort(byName)) ordered[name] = cur[name];
-    if (applyOrder("scripts", cur, ordered)) pkg.scripts = ordered;
-  }
+  // Script order is not checked here: Biome's useSortedPackageJson assist (template
+  // biome.json) owns it, with lifecycle grouping (postinstall next to install) that a
+  // plain sort would get wrong. `npm run lint` fails on a misordered block and
+  // `npm run fix` (the pre-commit hook) rewrites it.
   if (pj.requiredDependenciesFromTemplate) {
     for (const field of ["dependencies", "devDependencies"]) {
       for (const [dep, ver] of Object.entries(templatePkg[field] ?? {})) {

@@ -2,23 +2,15 @@
 /**
  * screenshot.mjs — capture a SceneryStack simulation's screen as a PNG.
  *
- * It serves a built `dist/` directory over a local ephemeral port, opens it in
- * headless Chromium (via Playwright), waits for the sim to finish constructing,
- * then asks the sim to render ITSELF using its own `ScreenshotGenerator` — the
- * exact code path behind the in-app camera button (Help menu → "Save a
- * screenshot"). The result is a clean PNG at the sim's nominal layout, not a
- * raw viewport grab.
- *
- * Multi-screen sims are forced onto a single screen with `?screens=N`, so the
- * capture is the requested screen's play area (no home-screen selector).
+ * Capture a local build or deployed URL. Catalog scenes use the compositor
+ * so video and GPU layers appear. Other local captures use ScreenshotGenerator.
  *
  * Usage:
- *   node screenshot.mjs --dist <dir> --out <file.png> [options]
+ *   node screenshot.mjs (--dist <dir> | --url <url>) --out <file.png> [options]
  *
  * Options:
- *   --dist <dir>      Built sim directory to serve (must contain index.html).
- *   --out <file>      Output PNG path.
- *   --screen <n>      1-based screen index to show (default: 1).
+ *   --sim <name>      Catalog name (inferred from the parent of --dist).
+ *   --screen <n>      Override the catalog screen (otherwise screen 1 for unlisted sims).
  *   --width <px>      Viewport width  (default: 1154, matches existing assets).
  *   --height <px>     Viewport height (default: 753).
  *   --timeout <ms>    Max wait for the sim to be ready (default: 60000).
@@ -33,14 +25,15 @@
 import { chromium } from "playwright";
 import { existsSync, readdirSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { startDistServer } from "./lib/serve-dist.mjs";
+
+import { screenshotScenes } from "./lib/screenshot-scenes.mjs";
 
 // ── argument parsing ─────────────────────────────────────────────────────────
 function parseArgs(argv) {
   const out = {
-    screen: 1,
     width: 1154,
     height: 753,
     timeout: 60000,
@@ -50,6 +43,8 @@ function parseArgs(argv) {
     const a = argv[i];
     const next = () => argv[++i];
     switch (a) {
+      case "--sim": out.sim = next(); break;
+      case "--url": out.url = next(); break;
       case "--dist": out.dist = next(); break;
       case "--out": out.out = next(); break;
       case "--screen": out.screen = Number(next()); break;
@@ -103,23 +98,32 @@ function findChromium() {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
-    console.log("Usage: node screenshot.mjs --dist <dir> --out <file.png> [--screen N] [--width W --height H]");
+    console.log("Usage: node screenshot.mjs (--dist <dir> | --url <url>) --out <file.png> [--sim NAME] [--screen N] [--width W --height H]");
     return 0;
   }
-  if (!opts.dist || !opts.out) {
-    console.error("error: --dist and --out are required");
+  if (!!opts.dist === !!opts.url || !opts.out) {
+    console.error("error: supply --out and exactly one of --dist or --url");
     return 2;
   }
-  if (!existsSync(join(opts.dist, "index.html"))) {
+  if (opts.dist && !existsSync(join(opts.dist, "index.html"))) {
     console.error(`error: ${opts.dist}/index.html not found (build the sim first)`);
     return 2;
   }
 
-  const { server, port } = await startDistServer(opts.dist, { crossOrigin: true });
+  const name = opts.sim ?? (opts.dist && basename(dirname(resolve(opts.dist))));
+  const profile = screenshotScenes[name];
+  const screen = opts.screen ?? profile?.screen ?? 1;
+  const scene = screen === profile?.screen ? profile : undefined;
+  const local = opts.dist && await startDistServer(opts.dist, { crossOrigin: true });
+  const url = new URL(opts.url ?? local.origin);
+  url.searchParams.set("screens", screen);
+  for (const [key, value] of Object.entries(scene?.query ?? {})) url.searchParams.set(key, value);
   const executablePath = findChromium();
   const browser = await chromium.launch({
     ...(executablePath ? { executablePath } : {}),
-    args: ["--no-sandbox", "--disable-gpu", "--use-gl=swiftshader"],
+    args: profile?.webgpu
+      ? ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--use-angle=vulkan", "--disable-vulkan-surface"]
+      : ["--no-sandbox", "--disable-gpu", "--use-gl=swiftshader"],
   });
 
   let exitCode = 0;
@@ -131,8 +135,7 @@ async function main() {
     const pageErrors = [];
     page.on("pageerror", (e) => pageErrors.push(String(e)));
 
-    const url = `http://127.0.0.1:${port}/?screens=${opts.screen}`;
-    await page.goto(url, { waitUntil: "load", timeout: opts.timeout });
+    await page.goto(url.href, { waitUntil: "load", timeout: opts.timeout });
 
     // Wait until the sim is fully constructed and the screenshot API exists.
     await page.waitForFunction(
@@ -148,22 +151,26 @@ async function main() {
       { timeout: opts.timeout },
     );
 
+    if (scene?.load) await page.evaluate(scene.load);
+    if (scene?.loaded) await page.waitForFunction(scene.loaded, null, { timeout: opts.timeout });
+    if (scene?.setup) await page.evaluate(scene.setup);
+    if (scene?.ready) await page.waitForFunction(scene.ready, null, { timeout: opts.timeout });
+
     // Let layout/animation settle for a clean frame.
     await page.waitForTimeout(opts.settle);
 
-    const dataUrl = await page.evaluate(() =>
-      globalThis.phet.joist.ScreenshotGenerator.generateScreenshot(
-        globalThis.phet.joist.sim,
-        "image/png",
-      ),
-    );
-    if (!dataUrl?.startsWith("data:image/png")) {
-      throw new Error("ScreenshotGenerator returned no PNG data");
+    if (profile || opts.url) {
+      // The compositor includes embedded video and GPU-backed canvas layers.
+      await page.screenshot({ path: opts.out, type: "png", timeout: opts.timeout });
+    } else {
+      const dataUrl = await page.evaluate(() =>
+        globalThis.phet.joist.ScreenshotGenerator.generateScreenshot(globalThis.phet.joist.sim, "image/png"),
+      );
+      if (!dataUrl?.startsWith("data:image/png")) throw new Error("ScreenshotGenerator returned no PNG data");
+      await writeFile(opts.out, Buffer.from(dataUrl.split(",")[1], "base64"));
     }
-
-    await writeFile(opts.out, Buffer.from(dataUrl.split(",")[1], "base64"));
     console.log(
-      `ok  ${opts.out}  (${opts.width}x${opts.height}, screen ${opts.screen}` +
+      `ok  ${opts.out}  (${opts.width}x${opts.height}, screen ${screen}` +
         (pageErrors.length ? `, ${pageErrors.length} page error(s)` : "") +
         ")",
     );
@@ -175,7 +182,7 @@ async function main() {
     exitCode = 1;
   } finally {
     await browser.close();
-    server.close();
+    local?.server?.close();
   }
   return exitCode;
 }
