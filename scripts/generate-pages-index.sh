@@ -198,7 +198,16 @@ done
   <meta name="description" content="$ORG_DISPLAY — open-source interactive physics, chemistry, and astronomy simulations for the web.">
   <meta property="og:title" content="$ORG_DISPLAY Simulations">
   <meta property="og:description" content="Open-source interactive physics, chemistry, and astronomy simulations for the web.">
-  <meta name="theme-color" content="#0b1020">
+  <meta name="theme-color" content="#080c18">
+  <script>
+    function applyPageTheme(light) {
+      document.documentElement.dataset.theme = light ? "light" : "dark";
+      document.querySelector('meta[name="theme-color"]').content = light ? "#f5f7fb" : "#080c18";
+    }
+    try {
+      applyPageTheme(localStorage.getItem("openlyceum-page-theme") === "light");
+    } catch { /* The default dark theme also works without storage. */ }
+  </script>
   <title>$ORG_DISPLAY Simulations</title>
   <style>
     :root {
@@ -209,11 +218,23 @@ done
       --surface-hover: rgba(255, 255, 255, 0.06);
       --text: #eef2fb;
       --muted: #98a6c8;
-      --faint: #6c7896;
+      --faint: #9aa6c0;
       --accent: #6f9bff;
       --border: rgba(255, 255, 255, 0.09);
       --radius: 16px;
-      --maxw: 1140px;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f5f7fb;
+      --bg-2: #fff;
+      --surface: #fff;
+      --surface-hover: #fafcff;
+      --text: #17233a;
+      --muted: #455571;
+      --faint: #52617a;
+      --accent: #3457ac;
+      --border: #cbd3df;
     }
 
     * { box-sizing: border-box; }
@@ -228,85 +249,53 @@ done
       min-height: 100vh;
       background: var(--bg);
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
     }
 
-    /* Animated aurora backdrop */
-    .bg {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      overflow: hidden;
-      background:
-        radial-gradient(60% 50% at 50% -5%, rgba(111, 155, 255, 0.20), transparent 70%),
-        radial-gradient(40% 40% at 100% 0%, rgba(168, 85, 247, 0.12), transparent 70%),
-        linear-gradient(180deg, var(--bg-2), var(--bg) 40%);
-    }
-    .bg::before, .bg::after {
-      content: "";
-      position: absolute;
-      width: 45vw;
-      height: 45vw;
-      border-radius: 50%;
-      filter: blur(90px);
-      opacity: 0.5;
-      animation: drift 22s ease-in-out infinite alternate;
-    }
-    .bg::before { background: radial-gradient(circle, rgba(91, 141, 239, 0.6), transparent 60%); top: -10vw; left: -8vw; }
-    .bg::after  { background: radial-gradient(circle, rgba(168, 85, 247, 0.45), transparent 60%); bottom: -12vw; right: -8vw; animation-delay: -8s; }
+    .wrap { padding: 0 clamp(1rem, 2.5vw, 3rem) 3rem; }
 
-    @keyframes drift {
-      from { transform: translate(0, 0) scale(1); }
-      to   { transform: translate(6vw, 4vw) scale(1.15); }
-    }
-
-    .wrap { max-width: var(--maxw); margin: 0 auto; padding: clamp(3rem, 8vw, 6rem) 1.5rem 4rem; }
-
-    /* Hero */
-    header { text-align: center; margin-bottom: 4rem; }
-    .eyebrow {
-      display: inline-block;
-      font-size: 0.78rem;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--muted);
-      padding: 0.35rem 0.9rem;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.03);
-      margin-bottom: 1.5rem;
-    }
-    header h1 {
-      margin: 0 0 1rem;
-      font-size: clamp(2.5rem, 7vw, 4.25rem);
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.05;
-      background: linear-gradient(135deg, #ffffff 20%, #8fb2ff 60%, #c4a3ff 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-    header p { margin: 0 auto; max-width: 40rem; color: var(--muted); font-size: clamp(1rem, 2.5vw, 1.2rem); }
-
-    .links { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; margin-top: 2rem; }
-    .links a {
-      display: inline-flex;
+    header {
+      display: flex;
       align-items: center;
-      gap: 0.4rem;
-      color: var(--text);
-      text-decoration: none;
-      padding: 0.6rem 1.2rem;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.04);
-      font-size: 0.92rem;
-      font-weight: 500;
-      transition: background 0.18s, border-color 0.18s, transform 0.18s;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.35rem 1.5rem;
+      padding: 0.9rem 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1rem;
     }
-    .links a:hover { background: rgba(111, 155, 255, 0.16); border-color: rgba(111, 155, 255, 0.4); transform: translateY(-1px); }
-    .links a.primary { background: linear-gradient(135deg, #5b8def, #7c5bef); border-color: transparent; }
-    .links a.primary:hover { filter: brightness(1.08); }
+    header h1 { margin: 0; font-size: clamp(1.45rem, 3vw, 1.85rem); letter-spacing: -0.045em; line-height: 1.2; }
+    header p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.88rem; }
+    .links { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.85rem; }
+    .links a { color: var(--muted); text-decoration: none; padding-block: 0.4rem; }
+    .links a:hover { color: var(--accent); text-decoration: underline; }
+    .theme-control { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 44px; color: var(--text); cursor: pointer; }
+    .theme-control input {
+      appearance: none;
+      margin: 0;
+      width: 2.2rem;
+      height: 1.3rem;
+      border: 1px solid var(--muted);
+      border-radius: 1rem;
+      background: var(--bg-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .theme-control input::before {
+      content: "";
+      display: block;
+      width: 0.85rem;
+      height: 0.85rem;
+      margin: calc(0.225rem - 1px);
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .theme-control input:checked { background: var(--accent); border-color: var(--accent); color: white; }
+    .theme-control input:checked::before { transform: translateX(0.9rem); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    @media (forced-colors: active) {
+      .theme-control input { appearance: auto; }
+      .theme-control input::before { display: none; }
+    }
 
     /* Sections */
     section { margin-bottom: 3.5rem; }
@@ -333,7 +322,7 @@ done
       background: linear-gradient(90deg, var(--border), transparent);
     }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 1.1rem; }
 
     /* Cards */
     .card {
@@ -437,7 +426,8 @@ done
       border: 1px solid var(--border);
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.03);
-      white-space: nowrap;
+      max-width: 100%;
+      overflow-wrap: anywhere;
     }
 
     footer {
@@ -470,15 +460,15 @@ done
       display: flex;
       flex-direction: column;
       gap: 0.9rem;
-      margin: 0 0 2.5rem;
+      margin: 0 0 1.5rem;
       padding: 1rem 1.1rem;
-      background: rgba(13, 19, 38, 0.82);
+      background: var(--bg-2);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
     }
-    @media (min-width: 720px) {
+    @media (min-width: 720px) and (min-height: 36rem) {
       .toolbar { position: sticky; top: 0.75rem; z-index: 10; }
     }
 
@@ -501,7 +491,7 @@ done
     .chip:hover { color: var(--text); background: rgba(111, 155, 255, 0.12); border-color: rgba(111, 155, 255, 0.35); }
     .chip[aria-pressed="true"] {
       color: #fff;
-      background: linear-gradient(135deg, #5b8def, #7c5bef);
+      background: #415eb2;
       border-color: transparent;
     }
     .chip-count {
@@ -526,7 +516,17 @@ done
       border-radius: 10px;
       padding: 0.45rem 0.75rem;
     }
-    .field input { width: 100%; }
+    .field input { width: 100%; min-width: 0; }
+    @media (max-width: 600px) {
+      .toolbar { gap: 0.65rem; padding: 0.75rem; }
+      .chips { gap: 0.35rem; }
+      .chip { padding: 0.3rem 0.65rem; }
+      .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+      .field { flex-direction: column; align-items: stretch; gap: 0.15rem; min-width: 0; }
+      .field-search { grid-column: 1 / -1; }
+      .field select { min-width: 0; }
+      .field input, .field select { font-size: 1rem; }
+    }
     .field select option { background: var(--bg-2); color: var(--text); }
     .field input:focus-visible, .field select:focus-visible, .chip:focus-visible, .empty button:focus-visible {
       outline: 2px solid var(--accent);
@@ -556,23 +556,26 @@ done
       margin-bottom: 0.3rem;
     }
 
+    :root[data-theme="light"] .card-meta { color: hsl(var(--hue) 55% 32%); }
+
     @media (prefers-reduced-motion: reduce) {
-      .bg::before, .bg::after { animation: none; }
       html { scroll-behavior: auto; }
     }
   </style>
 </head>
 <body>
-  <div class="bg" aria-hidden="true"></div>
   <div class="wrap">
     <header>
-      <span class="eyebrow">Open-source science for the web</span>
-      <h1>$ORG_DISPLAY</h1>
-      <p>Interactive simulations for physics, chemistry, and astronomy &mdash; from waves, optics, and quantum mechanics to titrations, molecules, and the night sky &mdash; free to explore, remix, and teach with.</p>
+      <div>
+        <h1>$ORG_DISPLAY</h1>
+        <p>Open-source science and math simulations</p>
+      </div>
       <div class="links">
-        <a class="primary" href="#simulations">Browse simulations</a>
-        <a href="https://github.com/$ORG">GitHub Organization</a>
+        <a href="https://github.com/$ORG">GitHub</a>
         <a href="https://github.com/$ORG/.github/blob/main/CONTRIBUTING.md">Contributing</a>
+        <label class="theme-control" hidden>
+          <input id="light-mode" type="checkbox" role="switch"> Light mode
+        </label>
       </div>
     </header>
 
@@ -668,6 +671,16 @@ SECTION
   </div>
 
   <script>
+    const lightMode = document.getElementById("light-mode");
+    lightMode.checked = document.documentElement.dataset.theme === "light";
+    lightMode.addEventListener("change", () => {
+      applyPageTheme(lightMode.checked);
+      try {
+        localStorage.setItem("openlyceum-page-theme", document.documentElement.dataset.theme);
+      } catch { /* Keep the selection for this visit. */ }
+    });
+    lightMode.parentElement.hidden = false;
+
     // Subject filter, collection filter, search, and grouping. State is mirrored
     // in the query string (?subject=chemistry&group=collection&q=orbit) so a
     // filtered view can be shared as a link.
