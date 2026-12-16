@@ -128,6 +128,7 @@ from the SVG brand icon (app icons still come from `npm run icons`).
 - Joist calls the active screen model's `step(dt)` and then the view's `step(dt)`. Gate playback in the model; never add a second model advance in the view (see scenerystack-model).
 - Graphs, trails, and simulation stopwatches follow changes in model time, including forced paused steps. Paused rendering frames add no samples; rewind trims samples from the abandoned future.
 - Set `backgroundColorProperty` from `*Colors.ts` so projector mode works (see scenerystack-color-profiles).
+- Pass a localized `name` (`StringProperty` from `StringManager`) to every `Screen` — **even in single-screen sims** (the navigation bar is hidden, but `name` still feeds the PDOM and tandem tree).
 - Use `optionize` with `ScreenOptions`/`ScreenViewOptions` as the parent type (see scenerystack-optionize).
 - Keep `main.ts`'s bootstrap import order intact — `./brand.js` first (CONVENTIONS §1).
 - One screen folder per `Screen`, kebab-case, with `model/` and `view/` inside it (CONVENTIONS §2).
@@ -140,6 +141,7 @@ from the SVG brand icon (app icons still come from `npm run icons`).
 - Hardcoding the background color instead of a `ProfileColorProperty`.
 - Putting physics in `ScreenView.step` — it belongs in the model; the view updates presentation and tools.
 - Reordering `main.ts` imports so `brand.js` is no longer first → breaks the bootstrap chain.
+- Omitting `name` on a single-screen sim's `Screen` → leaves the screen unnamed in the PDOM and tandem tree.
 - Multi-screen sims with no `homeScreenIcon` / hardcoded bitmap icons that ignore `*Colors`.
 
 Related skills: scenerystack-model, scenerystack-layout, scenerystack-ui-controls,

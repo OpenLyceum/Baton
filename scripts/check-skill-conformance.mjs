@@ -210,6 +210,26 @@ function unusedStringKeys(files, simDir, sim) {
   return dead.length ? gap(path, `${dead.length} possibly unused string keys — ${dead.join(", ")}`) : OK;
 }
 
+function balancedParenSlice(code, openParenIdx) {
+  let depth = 0;
+  let quote = null;
+  for (let i = openParenIdx; i < code.length; i++) {
+    const ch = code[i];
+    if (quote) {
+      if (ch === "\\") i++;
+      else if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+    } else if (ch === "(") {
+      depth++;
+    } else if (ch === ")") {
+      depth--;
+      if (depth === 0) return code.slice(openParenIdx + 1, i);
+    }
+  }
+  return code.slice(openParenIdx + 1);
+}
+
 const PROBES = [
   {
     id: "coding-conventions",
@@ -237,6 +257,46 @@ const PROBES = [
       if (!files.some((f) => f.rel === "src/main.ts")) return gap("src/main.ts", "missing");
       if (!files.some((f) => /Screen\.ts$/.test(f.rel))) return gap("src/", "no *Screen.ts");
       if (!files.some((f) => /ScreenView\.ts$/.test(f.rel))) return gap("src/", "no *ScreenView.ts");
+      return OK;
+    },
+  },
+  {
+    id: "screen-name",
+    level: "fail",
+    skill: "scenerystack-screen-view",
+    run(files) {
+      const main = files.find((f) => f.rel === "src/main.ts");
+      if (!main) return null;
+      const calls = [...main.code.matchAll(/\bnew\s+(\w*Screen)\s*\(/g)];
+      if (calls.length === 0) return null;
+
+      // Track *Screen classes that supply a default `name` themselves (or via a parent *Screen).
+      const parents = new Map();
+      const selfNamed = new Set();
+      for (const f of files) {
+        if (!/Screen\.ts$/.test(f.rel)) continue;
+        for (const m of f.code.matchAll(/\bclass\s+(\w+)\s+extends\s+(\w*Screen)\b/g)) {
+          parents.set(m[1], m[2]);
+          if (/\bname\s*:|[{,]\s*name\s*[,}]/.test(f.code)) selfNamed.add(m[1]);
+        }
+      }
+      const hasDefaultName = (cls) => {
+        const seen = new Set();
+        for (let cur = cls; cur && !seen.has(cur); cur = parents.get(cur)) {
+          if (selfNamed.has(cur)) return true;
+          seen.add(cur);
+        }
+        return false;
+      };
+
+      for (const m of calls) {
+        const cls = m[1];
+        if (hasDefaultName(cls)) continue;
+        const args = balancedParenSlice(main.code, main.code.indexOf("(", m.index));
+        if (!/\bname\s*:|[{,]\s*name\s*[,}]/.test(args)) {
+          return gap("src/main.ts", `${cls} constructed without a screen name (required even for single-screen sims)`);
+        }
+      }
       return OK;
     },
   },
@@ -333,6 +393,8 @@ const PROBES = [
         const possible = controls + "\n" + (byRel.get("src/main.ts")?.code ?? "");
         const surplus = families.filter(([, uses, , section]) =>
           sections.has(section) && !uses.test(possible) &&
+          !(section === "SpinnerControls" && /\bnew\s+NumberPicker\b/.test(possible)) &&
+          !(section === "SliderControls" && /\bAccessibleSlider\s*\(/.test(possible)) &&
           !(section === "TimeControls" && /\bnew\s+PlayPauseButton\b/.test(possible)),
         )
           .map(([name]) => name);

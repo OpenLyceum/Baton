@@ -101,6 +101,21 @@ class SkillConformanceTests(unittest.TestCase):
         self.write({help_path: dialog.replace("new ComboBoxKeyboardHelpSection()", "")})
         self.assertIn("DemoScreen: ComboBox", self.run_check()[1]["keyboard-help-sections"]["detail"])
 
+    def test_alternative_controls_justify_stock_help(self):
+        self.write({
+            "src/demo/DemoScreen.ts": (
+                'import { Help } from "./view/DemoKeyboardHelpContent.js";\n'
+                "class DemoScreen extends Screen<Model, View> { help = new Help(); "
+                "picker = new NumberPicker(); marker = AccessibleSlider(Node, 0); }"
+            ),
+            "src/demo/view/DemoKeyboardHelpContent.ts": (
+                "export class Help extends TwoColumnKeyboardHelpContent { constructor() {"
+                "super([new SpinnerControlsKeyboardHelpSection(), new SliderControlsKeyboardHelpSection()],"
+                " [new BasicActionsKeyboardHelpSection()]); } }"
+            ),
+        })
+        self.assertEqual(self.run_check()[1]["keyboard-help-sections"]["status"], "follow")
+
     def test_keyboard_help_stub_is_a_gap(self):
         self.write({"src/demo/view/DemoKeyboardHelpContent.ts": "export const s = new BasicActionsKeyboardHelpSection();\n"})
         code, probes = self.run_check()
@@ -189,6 +204,33 @@ class SkillConformanceTests(unittest.TestCase):
         )})
         _, probes = self.run_check()
         self.assertEqual(probes["custom-drawing"]["status"], "gap")
+
+    def test_screen_name_required_even_for_single_screen(self):
+        self.write({
+            "src/main.ts": 'import "./brand.js";\nnew DemoScreen({ tandem: t });\n',
+            "src/demo/DemoScreen.ts": "export class DemoScreen extends Screen<M, V> {}\n",
+        })
+        code, probes = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertEqual(probes["screen-name"]["status"], "gap")
+        self.assertEqual(probes["screen-name"]["level"], "fail")
+
+        self.write({
+            "src/main.ts": 'import "./brand.js";\nnew DemoScreen({ name: s, tandem: t });\n',
+        })
+        code, probes = self.run_check()
+        self.assertEqual(code, 0)
+        self.assertEqual(probes["screen-name"]["status"], "follow")
+
+    def test_screen_name_can_be_supplied_by_screen_subclass_or_parent(self):
+        self.write({
+            "src/main.ts": 'import "./brand.js";\nnew ChildScreen({ tandem: t });\n',
+            "src/common/BaseScreen.ts": "export class BaseScreen extends Screen<M, V> { constructor() { super(m, v, { name: s }); } }\n",
+            "src/demo/ChildScreen.ts": "export class ChildScreen extends BaseScreen {}\n",
+        })
+        code, probes = self.run_check()
+        self.assertEqual(code, 0)
+        self.assertEqual(probes["screen-name"]["status"], "follow")
 
 if __name__ == "__main__":
     unittest.main()
