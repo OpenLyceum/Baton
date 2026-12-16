@@ -1,0 +1,5 @@
+{
+  "LimitExplorer": ["lesson.*Answer", "infinity.*Answer"],
+  "MeanValueTheorem": ["lesson.*Explanation"],
+  "SpectroscopyLab": ["molecules.*", "nmr.multiplicities.*"]
+}

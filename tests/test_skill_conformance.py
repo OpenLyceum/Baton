@@ -60,6 +60,47 @@ class SkillConformanceTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(probes["sound"]["status"], "n/a")
 
+    def test_unused_strings_opt_in_and_path_scoped_exceptions(self):
+        self.write({
+            "src/i18n/strings_en.json": json.dumps({
+                "lesson": {"finiteAnswer": "a", "hint": "b"},
+                "other": {"staleAnswer": "c", "used": "d", "label": "e"},
+            }),
+            "src/view.ts": 'strings.usedStringProperty; lookup("other.label"); // hintStringProperty',
+        })
+        self.assertNotIn("unused-strings", self.run_check()[1])
+        code, probes = self.run_check("--unused-strings", "--name", "LimitExplorer")
+        self.assertEqual(code, 0)
+        probe = probes["unused-strings"]
+        self.assertEqual(probe["status"], "gap")
+        self.assertEqual(probe["detail"], "2 possibly unused string keys — lesson.hint, other.staleAnswer")
+        self.assertEqual(self.run_check("--unused-strings", "--strict")[0], 1)
+
+    def test_shared_help_only_flags_screen_without_control(self):
+        screen = ('import { Help } from "./DemoKeyboardHelpContent.js";\n'
+                  'import { build } from "./controls.js";\n'
+                  'export class %s extends Screen<Model, View> { help = new Help(); %s }')
+        help_path = "src/demo/DemoKeyboardHelpContent.ts"
+        dialog = ("export class Help extends TwoColumnKeyboardHelpContent { constructor() {"
+                  "super([new ComboBoxKeyboardHelpSection()], [new BasicActionsKeyboardHelpSection()]); } }")
+        self.write({
+            "src/demo/DemoScreen.ts": screen % ("DemoScreen", "view = build();"),
+            "src/demo/OtherScreen.ts": screen % ("OtherScreen", ""),
+            "src/demo/controls.ts": 'export { build } from "./factory.js";',
+            "src/demo/factory.ts": ("export function make() { return new ComboBox<Item>(); }\n"
+                                    "export function build() { return make(); }"),
+            help_path: dialog,
+        })
+        probe = self.run_check()[1]["keyboard-help-sections"]
+        self.assertEqual(probe["path"], "src/demo/OtherScreen.ts")
+        self.assertIn("OtherScreen: ComboBox", probe["detail"])
+        self.assertNotIn("DemoScreen", probe["detail"])
+        self.write({help_path: dialog.replace("new ComboBoxKeyboardHelpSection()",
+                                              "...(options?.includeComboBox ? [new ComboBoxKeyboardHelpSection()] : [])")})
+        self.assertEqual(self.run_check()[1]["keyboard-help-sections"]["status"], "follow")
+        self.write({help_path: dialog.replace("new ComboBoxKeyboardHelpSection()", "")})
+        self.assertIn("DemoScreen: ComboBox", self.run_check()[1]["keyboard-help-sections"]["detail"])
+
     def test_keyboard_help_stub_is_a_gap(self):
         self.write({"src/demo/view/DemoKeyboardHelpContent.ts": "export const s = new BasicActionsKeyboardHelpSection();\n"})
         code, probes = self.run_check()

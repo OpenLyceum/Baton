@@ -21,6 +21,7 @@
  *   node scripts/check-skill-conformance.mjs <Sim> [<Sim> …]
  *   node scripts/check-skill-conformance.mjs --all              # every local SceneryStack sim in the catalog
  *   node scripts/check-skill-conformance.mjs --dir <path> [--name <Repo>]
+ *   --unused-strings also warns about unreferenced English keys (see doc/skill-conformance.md)
  *   options: --json, --summary (per-probe fleet counts), --strict (also fail on "warn" probes)
  *
  * Exit status: 1 when an unapproved gap exists in a "fail" probe (or any probe with --strict),
@@ -40,6 +41,7 @@ let all = false;
 let json = false;
 let summary = false;
 let strict = false;
+let unusedStrings = false;
 let dirOverride = null;
 let nameOverride = null;
 const sims = [];
@@ -48,6 +50,7 @@ for (let i = 0; i < args.length; i++) {
   if (a === "--all") all = true;
   else if (a === "--json") json = true;
   else if (a === "--summary") summary = true;
+  else if (a === "--unused-strings") unusedStrings = true;
   else if (a === "--strict") strict = true;
   else if (a === "--dir") dirOverride = resolve(args[++i] ?? "");
   else if (a === "--name") nameOverride = args[++i];
@@ -64,7 +67,7 @@ if (all) {
 }
 if (dirOverride) sims.push(nameOverride ?? basename(dirOverride));
 if (sims.length === 0) {
-  console.error("usage: check-skill-conformance.mjs [--json] [--summary] [--strict] (--all | --dir <path> | <Sim> …)");
+  console.error("usage: check-skill-conformance.mjs [--json] [--summary] [--strict] [--unused-strings] (--all | --dir <path> | <Sim> …)");
   process.exit(2);
 }
 
@@ -113,7 +116,7 @@ const isModel = (rel) => /(^|\/)model\//.test(rel);
 const isView = (rel) => /(^|\/)view\//.test(rel) || /View\.ts$|Node\.ts$/.test(rel);
 
 // ── import following for keyboard-help-sections ──────────────────────────────
-const IMPORT_RE = /^\s*import\s+(?!type\s)([^;]*?)\s+from\s+["'](\.{1,2}\/[^"']+)\.js["']/gm;
+const IMPORT_RE = /^\s*(?:import|export(?=\s*\{))\s+(?!type\s)([^;]*?)\s+from\s+["'](\.{1,2}\/[^"']+)\.js["']/gm;
 
 /** The names an import clause brings in: `{ a, b as c }`, a default, or `* as ns` ("*"). */
 function importedNames(clause) {
@@ -143,10 +146,68 @@ function usedCode(code, wanted) {
   const starts = [...code.matchAll(/^export\s+(?:default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:function\*?|const|let|class|type|interface)\s+(\w+)/gm)];
   if (starts.length === 0) return code;
   const parts = [code.slice(0, starts[0].index)];
-  starts.forEach((m, i) => {
-    if (wanted.has(m[1])) parts.push(code.slice(m.index, i + 1 < starts.length ? starts[i + 1].index : code.length));
-  });
+  // An exported class may call another exported helper in the same module.
+  const pending = new Map(starts.map((m, i) => [
+    m[1], code.slice(m.index, starts[i + 1]?.index ?? code.length),
+  ]));
+  for (const name of wanted) {
+    if (pending.has(name)) parts.push(pending.get(name));
+    pending.delete(name);
+  }
+  for (const part of parts) {
+    for (const name of part.match(/\w+/g) ?? []) {
+      if (pending.has(name)) parts.push(pending.get(name));
+      pending.delete(name);
+    }
+  }
   return parts.join("\n");
+}
+
+// Only count stock sections placed directly in a column. A constructor inside
+// a ternary, conditional spread or if block need not appear on this screen.
+function columnSections(code) {
+  const sections = new Set();
+  const tokens = /(?:\bsuper\s*\(|\bconst\s+\w+\s*=)\s*\[|\]\s*,\s*\[|\[|\]|\bnew\s+(\w+)KeyboardHelpSection\s*\(/g;
+  const stack = [];
+  for (const match of code.matchAll(tokens)) {
+    const [token, name] = match;
+    if (name) {
+      if (!stack.at(-1) || !["[", ","].includes(code.slice(0, match.index).trimEnd().at(-1))) continue;
+      const options = code.slice(match.index + token.length);
+      if (!/^\s*\{[^}]*\bvisibleProperty\s*:/.test(options)) sections.add(name);
+    } else if (token === "]") stack.pop();
+    else if (!token.startsWith("]")) stack.push(token !== "[");
+  }
+  return sections;
+}
+
+function stringKeys(group, prefix = "") {
+  return Object.entries(group).flatMap(([key, value]) =>
+    typeof value === "string" ? [prefix + key] : stringKeys(value, prefix + key + "."),
+  );
+}
+
+function unusedStringKeys(files, simDir, sim) {
+  const path = "src/i18n/strings_en.json";
+  if (!existsSync(join(simDir, path))) return null;
+  const keys = stringKeys(JSON.parse(readFileSync(join(simDir, path), "utf8")));
+  const allow = JSON.parse(readFileSync(join(batonRoot, "config/dynamic-string-keys.json"), "utf8"));
+  const patterns = (allow[sim] ?? []).map((glob) =>
+    new RegExp("^" + glob.split("*").map(RegExp.escape).join("[^.]*") + "$"),
+  );
+  // Group getters hide the path. A matching leaf anywhere is evidence of
+  // possible use, even for destructured properties or duplicate leaf names.
+  const references = new Set();
+  for (const { code } of files) {
+    for (const [word] of code.matchAll(/[\w$]+StringProperty\b/g)) references.add(word);
+    for (const [, key] of code.matchAll(/["'`]([\w$.-]+)["'`]/g)) references.add(key);
+  }
+  const dead = keys.filter((key) => {
+    const leaf = key.split(".").at(-1);
+    return !references.has(leaf + "StringProperty") && !references.has(key) &&
+      !references.has(leaf) && !patterns.some((pattern) => pattern.test(key));
+  });
+  return dead.length ? gap(path, `${dead.length} possibly unused string keys — ${dead.join(", ")}`) : OK;
 }
 
 const PROBES = [
@@ -220,6 +281,8 @@ const PROBES = [
       const screens = files.filter((f) => /Screen\.ts$/.test(f.rel) && /\bextends\s+Screen\s*</.test(f.code));
       if (screens.length === 0) return null;
       const missing = [];
+      const extra = [];
+      let firstPath;
       for (const screen of screens) {
         // Follow named imports only: a shared factory module counts just for the helpers a
         // screen's code actually imports and calls, not for every control the module can build.
@@ -229,11 +292,16 @@ const PROBES = [
           const rel = queue.pop();
           const f = byRel.get(rel);
           if (!f) continue;
-          const body = usedCode(f.code, wanted.get(rel));
+          const body = usedCode(f.code, wanted.get(rel)).replace(IMPORT_RE, "");
           for (const m of f.code.matchAll(IMPORT_RE)) {
             const target = join(dirname(rel), `${m[2]}.ts`).split("\\").join("/");
             if (!byRel.has(target)) continue;
-            const names = importedNames(m[1]).filter(({ local }) => local === "*" || new RegExp(`\\b${local}\\b`).test(body));
+            const requested = wanted.get(rel);
+            const names = importedNames(m[1]).filter(({ local }) =>
+              m[0].trimStart().startsWith("export")
+                ? requested.has("*") || requested.has(local)
+                : new RegExp(`\\b${local}\\b`).test(body),
+            );
             if (names.length === 0) continue;
             const set = wanted.get(target) ?? new Set();
             const before = set.size;
@@ -252,18 +320,31 @@ const PROBES = [
           .map((f) => f.code)
           .join("\n");
         const families = [
-          ["ComboBox", /\bnew\s+\w*ComboBox\s*\(|\bextends\s+ComboBox\b/, /ComboBox/],
-          ["NumberSpinner", /\bnew\s+NumberSpinner\s*\(|\bextends\s+NumberSpinner\b/, /Spinner/],
-          ["TimeControlNode", /\bnew\s+(TimeControlNode|PlayPauseStepButtonGroup)\s*\(|\bextends\s+TimeControlNode\b/, /TimeControl/],
-          ["slider", /\bnew\s+(HSlider|VSlider|Slider|NumberControl)\s*\(|\bextends\s+(HSlider|VSlider|Slider|NumberControl)\b/, /Slider/],
+          ["ComboBox", /\bnew\s+\w*ComboBox\s*[(<]|\bextends\s+ComboBox\b/, /ComboBox/, "ComboBox"],
+          ["NumberSpinner", /\bnew\s+NumberSpinner\s*\(|\bextends\s+NumberSpinner\b/, /Spinner/, "SpinnerControls"],
+          ["TimeControlNode", /\bnew\s+(TimeControlNode|PlayPauseStepButtonGroup)\s*\(|\bextends\s+TimeControlNode\b/, /TimeControl/, "TimeControls"],
+          ["slider", /\bnew\s+(HSlider|VSlider|Slider|NumberControl)\s*\(|\bextends\s+(HSlider|VSlider|Slider|NumberControl)\b/, /Slider/, "SliderControls"],
         ];
         const lacking = families.filter(([, uses, listed]) => uses.test(controls) && !listed.test(helpText)).map(([name]) => name);
         if (!/BasicActionsKeyboardHelpSection/.test(helpText)) lacking.push("BasicActions");
-        if (lacking.length > 0) missing.push(`${basename(screen.rel, ".ts")}: ${lacking.join(", ")}`);
+        const sections = columnSections(helpText);
+        // A shared navigation control or standalone play button can justify a
+        // section without requiring one in every dialog.
+        const possible = controls + "\n" + (byRel.get("src/main.ts")?.code ?? "");
+        const surplus = families.filter(([, uses, , section]) =>
+          sections.has(section) && !uses.test(possible) &&
+          !(section === "TimeControls" && /\bnew\s+PlayPauseButton\b/.test(possible)),
+        )
+          .map(([name]) => name);
+        const label = basename(screen.rel, ".ts");
+        if (lacking.length || surplus.length) firstPath ??= screen.rel;
+        if (lacking.length) missing.push(`${label}: ${lacking.join(", ")}`);
+        if (surplus.length) extra.push(`${label}: ${surplus.join(", ")}`);
       }
-      return missing.length === 0
-        ? OK
-        : gap(screens[0].rel, `help dialog lacks sections for controls the screen builds — ${missing.join("; ")}`);
+      const messages = [];
+      if (missing.length) messages.push(`help dialog lacks sections for controls the screen builds — ${missing.join("; ")}`);
+      if (extra.length) messages.push(`help dialog lists sections without matching controls — ${extra.join("; ")}`);
+      return messages.length ? gap(firstPath, messages.join("; ")) : OK;
     },
   },
   {
@@ -350,6 +431,7 @@ const PROBES = [
 ];
 
 // ── run ───────────────────────────────────────────────────────────────────────
+if (unusedStrings) PROBES.push({ id: "unused-strings", level: "warn", run: unusedStringKeys });
 const results = [];
 for (const sim of sims) {
   const simDir = dirOverride && sim === (nameOverride ?? basename(dirOverride)) ? dirOverride : join(workspace, sim);
@@ -364,7 +446,7 @@ for (const sim of sims) {
   }));
   const approved = carveOuts(simDir);
   const probes = PROBES.map((probe) => {
-    const r = probe.run(files);
+    const r = probe.run(files, simDir, sim);
     const base = { id: probe.id, level: probe.level };
     if (r === null) return { ...base, status: "n/a" };
     if (r.ok) return { ...base, status: "follow" };
