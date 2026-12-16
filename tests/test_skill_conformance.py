@@ -14,7 +14,8 @@ PASSING = {
         'import { VBox } from "scenerystack/scenery";\n'
         'import { Checkbox } from "scenerystack/sun";\n'
         'import { optionize } from "scenerystack/phet-core";\n'
-        "export const box = new VBox();\n"
+        "export const box = new VBox({ accessibleHelpText: h });\n"
+        "box.addAccessibleContextResponse(r);\n"
     ),
     "src/demo/view/DemoKeyboardHelpContent.ts": "export const s = new SliderControlsKeyboardHelpSection();\n",
     "src/preferences/demoQueryParameters.ts": "export const q = QueryStringMachine.getAll({});\n",
@@ -231,6 +232,61 @@ class SkillConformanceTests(unittest.TestCase):
         code, probes = self.run_check()
         self.assertEqual(code, 0)
         self.assertEqual(probes["screen-name"]["status"], "follow")
+
+    def test_accessible_context_response_is_advisory_and_accepts_all_context_apis(self):
+        self.write({
+            "src/demo/view/DemoScreenView.ts": (
+                'import { VBox } from "scenerystack/scenery";\n'
+                'import { Checkbox } from "scenerystack/sun";\n'
+                'import { optionize } from "scenerystack/phet-core";\n'
+                "// addAccessibleContextResponse in comment does not count\n"
+                "export const box = new VBox({ accessibleHelpText: h });\n"
+                "box.addAccessibleObjectResponse(v);\n"
+            ),
+        })
+        code, probes = self.run_check()
+        self.assertEqual(code, 0)
+        self.assertEqual(probes["accessible-context-response"]["status"], "gap")
+        self.assertEqual(probes["accessible-context-response"]["level"], "warn")
+        self.assertEqual(self.run_check("--strict")[0], 1)
+
+        for snippet in (
+            "box.addAccessibleContextResponse(r);\n",
+            "box.addAccessibleResponse(r);\n",
+            "new Checkbox(p, c, { accessibleContextResponseChecked: r });\n",
+            "new Slider(p, range, { pdomCreateContextResponseAlert: () => r });\n",
+        ):
+            with self.subTest(snippet=snippet.strip()):
+                self.write({"src/demo/view/Responds.ts": snippet})
+                _, probes = self.run_check()
+                self.assertEqual(probes["accessible-context-response"]["status"], "follow")
+
+    def test_accessible_help_text_is_advisory_and_ignores_behavior_option(self):
+        self.write({
+            "src/demo/view/DemoScreenView.ts": (
+                'import { VBox } from "scenerystack/scenery";\n'
+                'import { Checkbox } from "scenerystack/sun";\n'
+                'import { optionize } from "scenerystack/phet-core";\n'
+                "// accessibleHelpText in comment does not count\n"
+                "export const box = new VBox({ accessibleHelpTextBehavior: fn });\n"
+                "box.addAccessibleContextResponse(r);\n"
+            ),
+        })
+        code, probes = self.run_check()
+        self.assertEqual(code, 0)
+        self.assertEqual(probes["accessible-help-text"]["status"], "gap")
+        self.assertEqual(probes["accessible-help-text"]["level"], "warn")
+        self.assertEqual(self.run_check("--strict")[0], 1)
+
+        for snippet in (
+            "export const n = new Node({ accessibleHelpText: h });\n",
+            "n.setAccessibleHelpText(h);\n",
+            "export const z = new ZoomButtonGroup(p, { accessibleHelpTextZoomIn: h });\n",
+        ):
+            with self.subTest(snippet=snippet.strip()):
+                self.write({"src/demo/view/Help.ts": snippet})
+                _, probes = self.run_check()
+                self.assertEqual(probes["accessible-help-text"]["status"], "follow")
 
 if __name__ == "__main__":
     unittest.main()

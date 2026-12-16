@@ -33,9 +33,10 @@ Voicing / sonification is deferred to a later phase. Every sim must implement th
 ### 1. PDOM names & help text
 
 Every **interactive** node (button, slider, combo box, checkbox, draggable object) has an
-`accessibleName`, and an `accessibleHelpText` where a hint adds value. Strings come from
-`StringManager` (never hard-coded English). Reuse a control's existing visible label string
-for its `accessibleName` where one exists.
+`accessibleName`, and every **non-obvious control** carries an `accessibleHelpText`
+explaining what it controls or how to use it. Strings come from `StringManager` (never
+hard-coded English). Reuse a control's existing visible label string for its `accessibleName`
+where one exists.
 
 ```ts
 new SomeButton( {
@@ -44,7 +45,7 @@ new SomeButton( {
 } );
 ```
 
-### 2. Screen summary
+### 2. Screen summary & context responses
 
 Each `ScreenView` registers a `*ScreenSummaryContent` (extends `ScreenSummaryContent`,
 `scenerystack/sim`) via the `screenSummaryContent` option in its `super(...)` call. It
@@ -58,6 +59,12 @@ supplies four regions:
 Reference: `SceneryStackTemplate/src/sim-screen/view/SimScreenSummaryContent.ts` (static
 details) and `LunarLander/src/lunar-lander/view/LunarLanderScreenSummaryContent.ts` (live
 details derived from model Properties).
+
+In addition to `currentDetailsContent`, every sim must announce **at least one accessible
+context response** describing the outcome of its main interaction — via
+`addAccessibleContextResponse` / `addAccessibleResponse`, declarative
+`accessibleContextResponse*` component options, or `pdomCreateContextResponseAlert` on
+sliders. Good fleet references: `FourierOptics`, `MazeGame`, and `BasicCoordinatesAndSeasons`.
 
 ### 3. Keyboard navigation & help
 
@@ -110,9 +117,10 @@ missing an `a11y` key — a missing translation is a **build error**, not a sile
 Copy this into each sim's accessibility PR and tick every box:
 
 - [ ] `a11y` string group added to `StringManager` and **all** locale JSON files; build is green.
-- [ ] Every interactive node has an `accessibleName` (and `accessibleHelpText` where useful).
+- [ ] Every interactive node has an `accessibleName`, and every non-obvious control has an `accessibleHelpText`.
 - [ ] A `*ScreenSummaryContent` exists for each screen and is registered via `screenSummaryContent`.
 - [ ] `currentDetailsContent` is a live `DerivedProperty` over model state (not static) where the sim has state.
+- [ ] At least one accessible context response announces the outcome of the sim's main interaction (`addAccessibleContextResponse`, `addAccessibleResponse`, `accessibleContextResponse*`, or `pdomCreateContextResponseAlert`).
 - [ ] Each `ScreenView` sets an explicit `pdomOrder`.
 - [ ] Every draggable object has a `KeyboardDragListener`/`KeyboardListener`.
 - [ ] `*KeyboardHelpContent` reflects the sim's actual interactions.
@@ -137,6 +145,10 @@ Live open/closed inventory: [`doc/a11y-fleet-status.md`](doc/a11y-fleet-status.m
 
 - **Fleet audit:** From Baton, `npm run a11y:audit -- <Sim>` (or `npm run a11y:status` to
   refresh the fleet status doc). Exit non-zero while structural gaps remain.
+- **Skill conformance:** From Baton, `node scripts/check-skill-conformance.mjs <Sim>` checks
+  the minimum description bar (`accessible-context-response` and `accessible-help-text`,
+  currently `warn` probes while the fleet catches up, to ratchet to `fail` once the fleet
+  passes) alongside `keyboard-help-dialog`, `keyboard-help-sections`, and `drag-listener`.
 - **Build / parity:** `npm run check` (or `tsc --noEmit`) — fails if any locale lacks an `a11y` key.
 - **Manual PDOM** — From Baton, run `npm run a11y -- StandingWaves` with the target repo name
   and open the printed URL. Check the summary and control names in Formatted view, then use

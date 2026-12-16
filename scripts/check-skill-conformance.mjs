@@ -410,6 +410,37 @@ const PROBES = [
     },
   },
   {
+    id: "accessible-context-response",
+    level: "warn",
+    skill: "scenerystack-accessibility",
+    run(files) {
+      // Every sim should announce at least one context response for its main interaction
+      // (imperative addAccessible[Context]Response, declarative accessibleContextResponse*,
+      // or slider pdomCreateContextResponseAlert). Ratchet to "fail" once the fleet passes.
+      return anyHit(
+        files,
+        /\b(?:addAccessible(?:Context)?Response|accessibleContextResponse\w*|pdomCreateContextResponseAlert)\b/,
+      )
+        ? OK
+        : gap(
+            "src/",
+            "no accessible context response (addAccessibleContextResponse / addAccessibleResponse / accessibleContextResponse* / pdomCreateContextResponseAlert)",
+          );
+    },
+  },
+  {
+    id: "accessible-help-text",
+    level: "warn",
+    skill: "scenerystack-accessibility",
+    run(files) {
+      // Non-obvious controls should carry accessibleHelpText explaining what they do or
+      // how to interact with them. Ratchet to "fail" once the fleet passes.
+      return anyHit(files, /\b(?:accessibleHelpText(?!Behavior\b)\w*|setAccessibleHelpText)\b/)
+        ? OK
+        : gap("src/", "no accessibleHelpText set on any control");
+    },
+  },
+  {
     id: "optionize",
     level: "warn",
     skill: "scenerystack-optionize",

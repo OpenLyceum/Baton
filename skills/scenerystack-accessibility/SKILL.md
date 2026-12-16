@@ -9,7 +9,7 @@ SceneryStack sims are built to be fully usable by keyboard and screen reader. Ev
 
 ## 1. Names, help text, and descriptions (PDOM)
 
-Give every focusable/interactive node an accessible name; add help text and paragraphs for context. All values are localized `StringProperty`s (see scenerystack-strings) so the screen reader follows the locale.
+Give every focusable/interactive node an `accessibleName`, and give **every non-obvious control** an `accessibleHelpText` explaining what it controls or how to interact with it; add paragraphs for extra static context where helpful. All values are localized `StringProperty`s (see scenerystack-strings) so the screen reader follows the locale.
 
 ```typescript
 new Panel(content, {
@@ -50,13 +50,15 @@ super({
 
 ## 2. Accessible responses (announcing change)
 
-When model state changes, speak it by queuing an accessible response on a node in the PDOM. Pass a `StringProperty` for simple alerts, or an `Utterance` when you need de-duplication / priority / delay:
+Every sim must provide **at least one context response** announcing the outcome of its main interaction — `ScreenSummaryContent`'s `currentDetailsContent` alone is silent during interaction. Good fleet references: `FourierOptics`, `MazeGame`, and `BasicCoordinatesAndSeasons`.
+
+Queue responses on a node in the PDOM with `addAccessibleContextResponse` / `addAccessibleResponse`, pass declarative `accessibleContextResponse*` options on buttons, checkboxes, toggle switches, or accordion boxes, or use `pdomCreateContextResponseAlert` on sliders. (Use `addAccessibleObjectResponse` for a control's own changed value; a **context response** describes the resulting effect in the surrounding play area.) Pass a `StringProperty` for simple alerts, or an `Utterance` when you need de-duplication / priority / delay:
 
 ```typescript
 import { Utterance } from "scenerystack/utterance-queue";
 
-// simple, one-off alert
-descriptionAlertNode.addAccessibleResponse(a11yStrings.collisionAlertStringProperty);
+// simple, one-off context alert
+descriptionAlertNode.addAccessibleContextResponse(a11yStrings.collisionAlertStringProperty);
 
 // reusable Utterance — repeated changes won't spam the queue
 this.levelChangedUtterance = new Utterance({ alert: a11yStrings.levelChangedStringProperty });
@@ -117,10 +119,10 @@ Built-in components (buttons, sliders, drag handles via `RichDragListener`) alre
 
 ## Rules
 
-- Every interactive/focusable node has an `accessibleName`. No silent controls.
+- Every interactive/focusable node has an `accessibleName`, and every non-obvious control carries `accessibleHelpText`. No silent controls.
 - All a11y text is a localized `StringProperty` from `StringManager`, grouped in an a11y-strings getter.
 - Derive `KeyboardListener` keys and keyboard-help rows from one shared `HotkeyData` — never duplicate key lists.
-- Announce meaningful state changes with `addAccessibleResponse`; use an `Utterance` for anything that repeats.
+- Every sim announces at least one context response for its main interaction (`addAccessibleContextResponse`, `addAccessibleResponse`, `accessibleContextResponse*`, or `pdomCreateContextResponseAlert`); use an `Utterance` for anything that repeats.
 - Control PDOM reading order with `pdomOrder`; don't rely on child order.
 - Put description logic in a describer/summary class, not scattered through visual nodes.
 - Dispose dynamically-created listeners.
@@ -128,6 +130,8 @@ Built-in components (buttons, sliders, drag handles via `RichDragListener`) alre
 ## Common mistakes
 
 - A draggable/clickable node with no `tagName`/`accessibleName` → invisible to keyboard and screen reader.
+- Leaving non-obvious controls without `accessibleHelpText` → screen-reader users have to guess what domain-specific controls or drag handles do.
+- Relying only on `ScreenSummaryContent`'s `currentDetailsContent` with no context responses → screen-reader users hear nothing when interacting with the main controls.
 - Hardcoded English alert text → not localized; use a `StringProperty`.
 - Firing a fresh response on every frame → floods the queue; reuse an `Utterance`.
 - Duplicating key bindings between the `KeyboardListener` and the help dialog → they drift; share `HotkeyData`.
