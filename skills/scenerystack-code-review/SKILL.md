@@ -148,8 +148,12 @@ What the gate can't judge — check these by eye:
 - [ ] No stray `Sim*` **filenames, class names, or exported type aliases** survive
   `rename`/`scaffold-screens` (`grep -rn '\bSim[A-Z_]' src`) — `tsc`/Biome won't flag
   `SimA11yStrings` / `SimPreferenceStrings` / `SimPanelOptions` (see scenerystack-new-sim).
-- [ ] Each screen's `*KeyboardHelpContent.ts` is filled in, not the template stub — the gate
-  only checks the file exists (see scenerystack-keyboard-help-dialog).
+- [ ] Each screen's `*KeyboardHelpContent.ts` is filled in, not the template stub, and lists
+  only the controls that screen really has. The `keyboard-help-sections` probe in
+  `scripts/check-skill-conformance.mjs` flags ComboBox, NumberSpinner, time-control and slider
+  families with no matching section (and a missing BasicActions section), but it follows imports
+  from the whole screen, so it cannot see sections a screen lists for controls it lacks
+  (see scenerystack-keyboard-help-dialog).
 - [ ] Filenames use one consistent prefix (full name or an all-uppercase abbreviation unique
   across repos) — never mixed forms like `TheRampConstants` and `TRColors` in one repo.
 - [ ] Icons are generated from `public/icons/icon.svg` via `npm run icons`, not hand-edited

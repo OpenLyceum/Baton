@@ -170,6 +170,54 @@ const PROBES = [
     },
   },
   {
+    // Each screen's keyboard-help dialog must list a section for every control family the
+    // screen actually builds. Per screen: follow relative imports from the *Screen.ts that
+    // extends Screen; files named *KeyboardHelp* are the dialog, every other file is the
+    // screen's controls. A section counts when the dialog's text names the family at all, so
+    // custom sections (e.g. "ComboBox" in a sim-specific KeyboardHelpSection) also pass.
+    id: "keyboard-help-sections",
+    level: "warn",
+    skill: "scenerystack-keyboard-help-dialog",
+    run(files) {
+      const byRel = new Map(files.map((f) => [f.rel, f]));
+      const screens = files.filter((f) => /Screen\.ts$/.test(f.rel) && /\bextends\s+Screen\s*</.test(f.code));
+      if (screens.length === 0) return null;
+      const missing = [];
+      for (const screen of screens) {
+        const seen = new Set();
+        const queue = [screen.rel];
+        while (queue.length > 0) {
+          const rel = queue.pop();
+          if (seen.has(rel) || !byRel.has(rel)) continue;
+          seen.add(rel);
+          for (const m of byRel.get(rel).code.matchAll(/\bfrom\s+["'](\.{1,2}\/[^"']+)\.js["']/g)) {
+            queue.push(join(dirname(rel), `${m[1]}.ts`).split("\\").join("/"));
+          }
+        }
+        const reach = [...seen].map((rel) => byRel.get(rel));
+        const help = reach.filter((f) => /KeyboardHelp/.test(f.rel));
+        if (help.length === 0) continue; // keyboard-help-dialog reports a missing dialog
+        const helpText = help.map((f) => f.code).join("\n");
+        const controls = reach
+          .filter((f) => !/KeyboardHelp/.test(f.rel))
+          .map((f) => f.code)
+          .join("\n");
+        const families = [
+          ["ComboBox", /\bnew\s+\w*ComboBox\s*\(|\bextends\s+ComboBox\b/, /ComboBox/],
+          ["NumberSpinner", /\bnew\s+NumberSpinner\s*\(|\bextends\s+NumberSpinner\b/, /Spinner/],
+          ["TimeControlNode", /\bnew\s+(TimeControlNode|PlayPauseStepButtonGroup)\s*\(|\bextends\s+TimeControlNode\b/, /TimeControl/],
+          ["slider", /\bnew\s+(HSlider|VSlider|Slider|NumberControl)\s*\(|\bextends\s+(HSlider|VSlider|Slider|NumberControl)\b/, /Slider/],
+        ];
+        const lacking = families.filter(([, uses, listed]) => uses.test(controls) && !listed.test(helpText)).map(([name]) => name);
+        if (!/BasicActionsKeyboardHelpSection/.test(helpText)) lacking.push("BasicActions");
+        if (lacking.length > 0) missing.push(`${basename(screen.rel, ".ts")}: ${lacking.join(", ")}`);
+      }
+      return missing.length === 0
+        ? OK
+        : gap(screens[0].rel, `help dialog lacks sections for controls the screen builds — ${missing.join("; ")}`);
+    },
+  },
+  {
     id: "optionize",
     level: "warn",
     skill: "scenerystack-optionize",
