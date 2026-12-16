@@ -1,5 +1,15 @@
 {
+  "ContourExplorer": ["a11y.explore.controls.*Short"],
+  "CrystalLattice": ["cubicSystems.elementNames.*"],
+  "FourierOptics": ["preferences.resolution*"],
   "LimitExplorer": ["lesson.*Answer", "infinity.*Answer"],
   "MeanValueTheorem": ["lesson.*Explanation"],
-  "SpectroscopyLab": ["molecules.*", "nmr.multiplicities.*"]
+  "MolScope": ["library.*"],
+  "PeriodicTrends": ["elements.*"],
+  "PlateTectonics": ["plateLabels.names.*"],
+  "QuantumScattering": ["preferences.*Description"],
+  "RelatedRates": ["lesson.*Trend"],
+  "RootFinding": ["solver.*Description"],
+  "SpectroscopyLab": ["molecules.*", "nmr.multiplicities.*"],
+  "Stereochemistry": ["molecules.*"]
 }
