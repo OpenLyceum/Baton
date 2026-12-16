@@ -13,7 +13,11 @@ document that deviation under `## Compliance carve-outs` in its `AGENTS.md`.
 
 ## Required (`unused-mode: required`)
 
-76 checkouts (75 simulations + SceneryStackTemplate), as of 2026-11-17 local CI callers:
+**91** public checkouts (**90** active simulations + SceneryStackTemplate), as of 2026-12-16.
+Every catalog sim's CI caller (including private `draft` sims) already uses `unused-mode: required`;
+draft/private names are omitted here. Hosted fleet jobs (`fleet-health`, weekly compliance,
+`template-sync`) cover **active** sims only so private drafts do not consume Actions minutes —
+run `scripts/check-repo-compliance.sh <Sim>` locally for those.
 
 - ACPhasor
 - BackwardAcceleration
@@ -23,11 +27,14 @@ document that deviation under `## Compliance carve-outs` in its `AGENTS.md`.
 - CapacitorLab
 - CarnotHeatEngine
 - CartCollisions
+- CirculationLab
 - ColliderLab
+- ContourExplorer
 - CrystalLattice
 - DataLab
 - DiffractionLab
 - DopplerEffect
+- DoubleIntegralBuilder
 - ElectricFieldMapper
 - ElectricFieldOfDreams
 - Electrochemistry
@@ -38,6 +45,9 @@ document that deviation under `## Compliance carve-outs` in its `AGENTS.md`.
 - FieldBoundary
 - FluidDynamics
 - FluidPressureAndFlow
+- FourierOptics
+- GravitationalLensing
+- GravitationalWaves
 - HRDiagram
 - HabitabilityLab
 - HabitableZones
@@ -48,8 +58,12 @@ document that deviation under `## Compliance carve-outs` in its `AGENTS.md`.
 - LewisStructures
 - LightAndAtoms
 - LightPropagation
+- LimitExplorer
+- LinearTransformations
+- LockInAmplifier
 - LunarLander
 - MazeGame
+- MeanValueTheorem
 - MercuryElongations
 - MolScope
 - MotionMatch
@@ -68,20 +82,24 @@ document that deviation under `## Compliance carve-outs` in its `AGENTS.md`.
 - Precession
 - QuantumAtom3D
 - QuantumPotential
-- QuantumScattering
 - QubitSketch
-- RadioactivityAndStatistics
 - RadioWaves
+- RadioactivityAndStatistics
+- RelatedRates
 - RelativisticDynamics
 - Resonance
+- RiemannSumBuilder
+- RootFinding
 - RotatingSky
-- SceneryStackTemplate
+- SeismologyLab
 - SimplifiedMRI
+- SlopeFields
 - SolarSystemModels
 - SpecialRelativity
 - SpectroscopyLab
 - StandingWaves
 - StellarWobble
+- Stereochemistry
 - SternGerlach
 - TheRamp
 - TitrationLab
@@ -91,6 +109,7 @@ document that deviation under `## Compliance carve-outs` in its `AGENTS.md`.
 - VernierScales
 - WaveComposer
 - Zenith
+- SceneryStackTemplate
 
 ## Advisory (`unused-mode: advisory`)
 

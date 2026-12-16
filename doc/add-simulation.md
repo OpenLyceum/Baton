@@ -280,7 +280,7 @@ jq '[.repos[] | select(.isSimulation==true and .status=="active" and .lineage=="
 jq '[.repos[] | select(.isSimulation==true and .status=="active" and .lineage=="naap")] | length' structure/repos.json
 ```
 
-*(As of 2026-09-22 the fleet has **44** active sims: **29** original, **8** PhET, **7** NAAP.)*
+*(As of 2026-12-16 the fleet has **90** active (public) sims: **73** original, **10** PhET, **7** NAAP. Draft/private catalog sims are omitted from Pages, fleet-health, weekly compliance, and template-sync so they stay private and do not consume private Actions minutes.)*
 
 ### Auto-generated — no manual count edit
 
@@ -288,8 +288,8 @@ jq '[.repos[] | select(.isSimulation==true and .status=="active" and .lineage=="
 |---|---|
 | [`docs/index.html`](../docs/index.html) footer | `"N live simulations"` — from [`generate-pages-index.sh`](../scripts/generate-pages-index.sh) (`total_count`) |
 | Same file, section headings | Per-bucket counts (`new_count`, `phet_count`, `naap_count`) — same script |
-| [`fleet-health.yml`](../.github/workflows/fleet-health.yml) matrix | One job per catalog sim — driven by `repos.json` |
-| [`shared-compliance-check.yml`](../.github/workflows/shared-compliance-check.yml) matrix | Same |
+| [`fleet-health.yml`](../.github/workflows/fleet-health.yml) matrix | One job per **active** sim — driven by `repos.json` |
+| [`shared-compliance-check.yml`](../.github/workflows/shared-compliance-check.yml) matrix | Same (active only; draft/private use local `check-repo-compliance.sh`) |
 
 Regenerate the landing page after catalog changes: `npm run pages` (see §4).
 

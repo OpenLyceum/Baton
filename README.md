@@ -27,12 +27,12 @@ Pages simulation landing page.
 | [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) | Reusable GitHub Pages deploy workflow |
 | [`.github/workflows/shared-codeql.yml`](.github/workflows/shared-codeql.yml) | Reusable CodeQL analysis ([`doc/codeql.md`](doc/codeql.md)) |
 | [`.github/workflows/shared-dependency-review.yml`](.github/workflows/shared-dependency-review.yml) | Reusable dependency review |
-| [`.github/workflows/shared-compliance-check.yml`](.github/workflows/shared-compliance-check.yml) | README and repo-structure compliance audit; the weekly fleet run covers `active`, `draft` and `wip` sims, since structure rules apply from a sim's first commit |
+| [`.github/workflows/shared-compliance-check.yml`](.github/workflows/shared-compliance-check.yml) | README and repo-structure compliance audit; the weekly fleet run covers `active` sims only (draft/private stay on local `check-repo-compliance.sh` to avoid private Actions minutes) |
 | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) | Build and deploy the org simulation index to GitHub Pages |
 | [`.github/workflows/optimize-assets.yml`](.github/workflows/optimize-assets.yml) | Regenerate WebP card thumbnails from screenshots and commit them back |
 | [`.github/workflows/refresh-screenshots.yml`](.github/workflows/refresh-screenshots.yml) | Weekly/manual refresh of card screenshots from live Pages → WebP thumbnails + `docs/index.html` (opens a PR) |
 | [`.github/workflows/fleet-exec.yml`](.github/workflows/fleet-exec.yml) | Fan a command across many repos and open one PR each (manual dispatch) |
-| [`.github/workflows/template-sync.yml`](.github/workflows/template-sync.yml) | Weekly: `check-template-drift.mjs --fix` across sims, opening or updating one `chore/template-sync` PR each (dry-run without `FLEET_PAT`) |
+| [`.github/workflows/template-sync.yml`](.github/workflows/template-sync.yml) | Weekly: `check-template-drift.mjs --fix` across **active** sims, opening or updating one `chore/template-sync` PR each (dry-run without `FLEET_PAT`) |
 | [`.github/workflows/fleet-health.yml`](.github/workflows/fleet-health.yml) | Weekly lint, type checks, architecture checks, Knip, build, unit tests, and fuzz for every `active` simulation |
 | [`.github/workflows/gitlab-mirror.yml`](.github/workflows/gitlab-mirror.yml) | Daily push of every repo's git history to the GitLab backup group |
 | [`.github/workflows/sync-dependabot.yml`](.github/workflows/sync-dependabot.yml) | Validate the Dependabot templates |
@@ -151,9 +151,9 @@ reachable for returning visitors only because the template's `vite.config.ts` li
 ## Compliance workflow
 
 [`shared-compliance-check.yml`](.github/workflows/shared-compliance-check.yml) runs weekly (Mondays 06:00 UTC)
-and on manual dispatch. It reads [`structure/repos.json`](structure/repos.json), clones each simulation repo,
-and runs [`scripts/check-repo-compliance.sh`](scripts/check-repo-compliance.sh). The gate enforces (FAIL
-unless marked *(warn)*):
+and on manual dispatch. It reads [`structure/repos.json`](structure/repos.json), clones each **active**
+simulation repo, and runs [`scripts/check-repo-compliance.sh`](scripts/check-repo-compliance.sh)
+(draft/private sims stay on local runs). The gate enforces (FAIL unless marked *(warn)*):
 
 - **Legal & README** — no root `CONTRIBUTING.md` / `LICENSE` (org defaults from `OpenLyceum/.github`);
   `README.md` has the six sections in order with no extras (**Features → Quick Start → Scripts → Tech

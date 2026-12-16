@@ -111,10 +111,11 @@ jobs:
         id: list
         run: |
           set -euo pipefail
-          # Deliberately wider than fleet-health.yml (active only): structure and
-          # README rules apply from a sim's first commit, while lint/build/test
-          # health is only tracked once a sim is active.
-          matrix=$(jq -c '[.repos[] | select(.isSimulation == true and (.status == "active" or .status == "draft" or .status == "wip")) | .name]' structure/repos.json)
+          # Active only — same scope as fleet-health.yml. Draft/wip sims are often
+          # private; keep them off the hosted matrix so they stay out of Pages and
+          # do not consume private Actions minutes. Local:
+          #   scripts/check-repo-compliance.sh <Sim>
+          matrix=$(jq -c '[.repos[] | select(.isSimulation == true and .status == "active") | .name]' structure/repos.json)
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   audit:

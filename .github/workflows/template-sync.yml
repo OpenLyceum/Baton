@@ -58,7 +58,9 @@ jobs:
           args=(--branch chore/template-sync --replace
                 --title "chore: sync template-owned files"
                 --body "Automated by Baton's template-sync workflow: \`check-template-drift.mjs --fix\` against SceneryStackTemplate@main. If a difference here is deliberate, close this PR and record the path under AGENTS.md \`## Compliance carve-outs\` instead.")
-          if [ -n "$ONLY" ]; then args+=(--only "$ONLY"); else args+=(--simulation); fi
+          # Active only: draft/private sims stay out of automated PRs (and any
+          # follow-on private Actions). Override with inputs.only for one repo.
+          if [ -n "$ONLY" ]; then args+=(--only "$ONLY"); else args+=(--simulation --status active); fi
           if [ "$DO_APPLY" = "true" ]; then
             if [ "$HAS_FLEET_PAT" = "true" ]; then
               args+=(--apply)

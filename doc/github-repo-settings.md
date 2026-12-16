@@ -86,9 +86,15 @@ Code scanning **default setup** stays not-configured: sims use Baton’s reusabl
 
 ## Private repositories
 
-Private catalog repos (e.g. `Baseline`) still get vulnerability alerts and feature flags
+Private catalog repos (e.g. `Baseline`, draft sims) still get vulnerability alerts and feature flags
 (wiki/projects off). Secret scanning and private vulnerability reporting may be unavailable
 without GitHub Advanced Security; the checker treats those as out of scope for private repos.
+
+**Draft/private simulations:** keep `visibility: private` and leave **Actions disabled** until
+the sim is promoted to `active` and made public. Hosted fleet jobs (`fleet-health`, weekly
+compliance, `template-sync`, Pages) already filter to `status: active`, so private drafts do
+not consume private Actions minutes from those matrices. Use local
+`scripts/check-repo-compliance.sh <Sim>` while drafting.
 
 The shared CodeQL and dependency-review workflows check Code Security availability
 for private repositories. They skip their jobs when the code scanning API explicitly
