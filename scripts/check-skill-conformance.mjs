@@ -112,6 +112,43 @@ const OK = { ok: true };
 const isModel = (rel) => /(^|\/)model\//.test(rel);
 const isView = (rel) => /(^|\/)view\//.test(rel) || /View\.ts$|Node\.ts$/.test(rel);
 
+// ── import following for keyboard-help-sections ──────────────────────────────
+const IMPORT_RE = /^\s*import\s+(?!type\s)([^;]*?)\s+from\s+["'](\.{1,2}\/[^"']+)\.js["']/gm;
+
+/** The names an import clause brings in: `{ a, b as c }`, a default, or `* as ns` ("*"). */
+function importedNames(clause) {
+  const out = [];
+  const braces = clause.match(/\{([^}]*)\}/);
+  if (braces) {
+    for (const part of braces[1].split(",")) {
+      const p = part.trim();
+      if (!p || p.startsWith("type ")) continue;
+      const [imported, local] = p.split(/\s+as\s+/);
+      out.push({ imported, local: local ?? imported });
+    }
+  }
+  const head = clause.replace(/\{[^}]*\}/, "").replace(/,/g, " ").trim();
+  if (/^\*\s+as\s+(\w+)/.test(head)) out.push({ imported: "*", local: head.match(/^\*\s+as\s+(\w+)/)[1] });
+  else if (/^\w+/.test(head)) out.push({ imported: "*", local: head.match(/^\w+/)[0] });
+  return out;
+}
+
+/**
+ * The part of a module that the wanted exports pull in: everything before the first export
+ * (imports, module constants, private helpers) plus each wanted top-level export block.
+ * "*" (a default or namespace import, or the screen itself) keeps the whole file.
+ */
+function usedCode(code, wanted) {
+  if (!wanted || wanted.has("*")) return code;
+  const starts = [...code.matchAll(/^export\s+(?:default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:function\*?|const|let|class|type|interface)\s+(\w+)/gm)];
+  if (starts.length === 0) return code;
+  const parts = [code.slice(0, starts[0].index)];
+  starts.forEach((m, i) => {
+    if (wanted.has(m[1])) parts.push(code.slice(m.index, i + 1 < starts.length ? starts[i + 1].index : code.length));
+  });
+  return parts.join("\n");
+}
+
 const PROBES = [
   {
     id: "coding-conventions",
@@ -184,17 +221,29 @@ const PROBES = [
       if (screens.length === 0) return null;
       const missing = [];
       for (const screen of screens) {
-        const seen = new Set();
+        // Follow named imports only: a shared factory module counts just for the helpers a
+        // screen's code actually imports and calls, not for every control the module can build.
+        const wanted = new Map([[screen.rel, new Set(["*"])]]);
         const queue = [screen.rel];
         while (queue.length > 0) {
           const rel = queue.pop();
-          if (seen.has(rel) || !byRel.has(rel)) continue;
-          seen.add(rel);
-          for (const m of byRel.get(rel).code.matchAll(/\bfrom\s+["'](\.{1,2}\/[^"']+)\.js["']/g)) {
-            queue.push(join(dirname(rel), `${m[1]}.ts`).split("\\").join("/"));
+          const f = byRel.get(rel);
+          if (!f) continue;
+          const body = usedCode(f.code, wanted.get(rel));
+          for (const m of f.code.matchAll(IMPORT_RE)) {
+            const target = join(dirname(rel), `${m[2]}.ts`).split("\\").join("/");
+            if (!byRel.has(target)) continue;
+            const names = importedNames(m[1]).filter(({ local }) => local === "*" || new RegExp(`\\b${local}\\b`).test(body));
+            if (names.length === 0) continue;
+            const set = wanted.get(target) ?? new Set();
+            const before = set.size;
+            for (const { imported } of names) set.add(imported);
+            wanted.set(target, set);
+            if (set.size !== before) queue.push(target);
           }
         }
-        const reach = [...seen].map((rel) => byRel.get(rel));
+        const seen = new Set(wanted.keys());
+        const reach = [...seen].filter((rel) => byRel.has(rel)).map((rel) => ({ ...byRel.get(rel), code: usedCode(byRel.get(rel).code, wanted.get(rel)) }));
         const help = reach.filter((f) => /KeyboardHelp/.test(f.rel));
         if (help.length === 0) continue; // keyboard-help-dialog reports a missing dialog
         const helpText = help.map((f) => f.code).join("\n");
