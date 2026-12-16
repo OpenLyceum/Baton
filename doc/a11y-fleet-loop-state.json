@@ -1,0 +1,720 @@
+{
+  "startedAt": "2026-12-15T02:19:55.116Z",
+  "deadlineAt": "2026-12-15T21:14:01.591Z",
+  "batchSize": 3,
+  "cooldownMin": 6,
+  "agentTimeoutMin": 40,
+  "nextAgent": "claude",
+  "queue": [],
+  "priorityFirst": [
+    "CirculationLab",
+    "ContourExplorer",
+    "ElectronConfiguration",
+    "LinearTransformations",
+    "OscillationsAndChaos",
+    "QuantumScattering",
+    "RelatedRates",
+    "RiemannSumBuilder",
+    "SlopeFields"
+  ],
+  "done": [
+    {
+      "sim": "CirculationLab",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T02:20:55.208Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T02-19-55-180Z.log"
+    },
+    {
+      "sim": "ContourExplorer",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T02:20:55.208Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T02-19-55-180Z.log"
+    },
+    {
+      "sim": "ElectronConfiguration",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T02:41:55.252Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T02-40-55-211Z.log"
+    },
+    {
+      "sim": "LinearTransformations",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T02:41:55.252Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T02-40-55-211Z.log"
+    },
+    {
+      "sim": "OscillationsAndChaos",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T03:03:55.293Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T03-01-55-259Z.log"
+    },
+    {
+      "sim": "QuantumScattering",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T03:03:55.293Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T03-01-55-259Z.log"
+    },
+    {
+      "sim": "RelatedRates",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T03:25:55.317Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T03-23-55-298Z.log"
+    },
+    {
+      "sim": "RiemannSumBuilder",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T03:25:55.317Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T03-23-55-298Z.log"
+    },
+    {
+      "sim": "SlopeFields",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T03:46:55.348Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T03-45-55-320Z.log"
+    },
+    {
+      "sim": "AcceleratedMotion",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T03:46:55.349Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T03-45-55-320Z.log"
+    },
+    {
+      "sim": "ACPhasor",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T04:07:55.362Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T04-06-55-355Z.log"
+    },
+    {
+      "sim": "BackwardAcceleration",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T04:07:55.362Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T04-06-55-355Z.log"
+    },
+    {
+      "sim": "BasicCoordinatesAndSeasons",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T04:28:55.382Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T04-27-55-363Z.log"
+    },
+    {
+      "sim": "BiomechanicsArm",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T04:28:55.382Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T04-27-55-363Z.log"
+    },
+    {
+      "sim": "CalorimetryLab",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T04:49:55.412Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T04-48-55-388Z.log"
+    },
+    {
+      "sim": "CapacitorLab",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T04:49:55.412Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T04-48-55-388Z.log"
+    },
+    {
+      "sim": "CarnotHeatEngine",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T05:10:55.448Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T05-09-55-420Z.log"
+    },
+    {
+      "sim": "CartCollisions",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T05:10:55.448Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T05-09-55-420Z.log"
+    },
+    {
+      "sim": "CentripetalMotion",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T05:31:55.467Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T05-30-55-451Z.log"
+    },
+    {
+      "sim": "ColliderLab",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T05:31:55.467Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T05-30-55-451Z.log"
+    },
+    {
+      "sim": "CollisionVideos",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T05:52:55.501Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T05-51-55-475Z.log"
+    },
+    {
+      "sim": "CrystalLattice",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T05:52:55.501Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T05-51-55-475Z.log"
+    },
+    {
+      "sim": "DataLab",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T06:13:55.515Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T06-12-55-503Z.log"
+    },
+    {
+      "sim": "DiffractionLab",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T06:13:55.515Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T06-12-55-503Z.log"
+    },
+    {
+      "sim": "DopplerEffect",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T06:34:55.543Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T06-33-55-521Z.log"
+    },
+    {
+      "sim": "DoubleIntegralBuilder",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T06:34:55.543Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T06-33-55-521Z.log"
+    },
+    {
+      "sim": "ElectricFieldMapper",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T06:55:47.581Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T06-54-55-552Z.log"
+    },
+    {
+      "sim": "ElectricFieldOfDreams",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T06:55:47.581Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T06-54-55-552Z.log"
+    },
+    {
+      "sim": "Electrochemistry",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T07:16:47.613Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T07-15-47-586Z.log"
+    },
+    {
+      "sim": "EnergyTransformations",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T07:16:47.613Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T07-15-47-586Z.log"
+    },
+    {
+      "sim": "EquilibriumLab",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T07:37:47.627Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T07-36-47-620Z.log"
+    },
+    {
+      "sim": "ExoplanetsDatabase",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T07:37:47.627Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T07-36-47-620Z.log"
+    },
+    {
+      "sim": "ExtrasolarPlanets",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T07:58:47.653Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T07-57-47-629Z.log"
+    },
+    {
+      "sim": "FieldBoundary",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T07:58:47.653Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T07-57-47-629Z.log"
+    },
+    {
+      "sim": "FluidDynamics",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T08:19:47.668Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T08-18-47-659Z.log"
+    },
+    {
+      "sim": "FluidPressureAndFlow",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T08:19:47.668Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T08-18-47-659Z.log"
+    },
+    {
+      "sim": "FourierOptics",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T08:40:47.696Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T08-39-47-670Z.log"
+    },
+    {
+      "sim": "GravitationalLensing",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T08:40:47.696Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T08-39-47-670Z.log"
+    },
+    {
+      "sim": "GravitationalWaves",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T09:01:47.718Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T09-00-47-702Z.log"
+    },
+    {
+      "sim": "HabitabilityLab",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T09:01:47.718Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T09-00-47-702Z.log"
+    },
+    {
+      "sim": "HabitableZones",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T09:22:47.748Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T09-21-47-726Z.log"
+    },
+    {
+      "sim": "HarmonicMotion",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T09:22:47.748Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T09-21-47-726Z.log"
+    },
+    {
+      "sim": "HeatTransfer",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T09:43:47.770Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T09-42-47-752Z.log"
+    },
+    {
+      "sim": "HRDiagram",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T09:43:47.770Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T09-42-47-752Z.log"
+    },
+    {
+      "sim": "ImpulseTheorem",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T10:04:47.803Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T10-03-47-778Z.log"
+    },
+    {
+      "sim": "InterferometryLab",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T10:04:47.803Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T10-03-47-778Z.log"
+    },
+    {
+      "sim": "LadyBug",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T10:25:47.817Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T10-24-47-805Z.log"
+    },
+    {
+      "sim": "Lasers",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T10:25:47.817Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T10-24-47-805Z.log"
+    },
+    {
+      "sim": "LewisStructures",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T10:46:47.850Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T10-45-47-822Z.log"
+    },
+    {
+      "sim": "LightAndAtoms",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T10:46:47.850Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T10-45-47-822Z.log"
+    },
+    {
+      "sim": "LightPropagation",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T11:07:47.871Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T11-06-47-859Z.log"
+    },
+    {
+      "sim": "LimitExplorer",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T11:07:47.871Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T11-06-47-859Z.log"
+    },
+    {
+      "sim": "LockInAmplifier",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T11:28:47.897Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T11-27-47-874Z.log"
+    },
+    {
+      "sim": "LunarLander",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T11:28:47.897Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T11-27-47-874Z.log"
+    },
+    {
+      "sim": "MazeGame",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T11:49:47.913Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T11-48-47-904Z.log"
+    },
+    {
+      "sim": "MeanValueTheorem",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T11:49:47.913Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T11-48-47-904Z.log"
+    },
+    {
+      "sim": "MercuryElongations",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T12:10:47.936Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T12-09-47-915Z.log"
+    },
+    {
+      "sim": "MolScope",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T12:10:47.936Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T12-09-47-915Z.log"
+    },
+    {
+      "sim": "MotionMatch",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:20:01.807Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T13-14-01-633Z.log"
+    },
+    {
+      "sim": "MotionSensor",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:20:01.807Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T13-14-01-633Z.log"
+    },
+    {
+      "sim": "MotionsOfTheSun",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:20:01.807Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T13-14-01-633Z.log"
+    },
+    {
+      "sim": "MovingMan",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:27:01.845Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T13-26-01-814Z.log"
+    },
+    {
+      "sim": "NewtonsSecondLaw",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:27:01.845Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T13-26-01-814Z.log"
+    },
+    {
+      "sim": "NuclideChart",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:27:01.845Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T13-26-01-814Z.log"
+    },
+    {
+      "sim": "OpticsLab",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:34:01.868Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T13-33-01-856Z.log"
+    },
+    {
+      "sim": "Oscilloscope",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:34:01.868Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T13-33-01-856Z.log"
+    },
+    {
+      "sim": "ParticleZoo",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:34:01.868Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T13-33-01-856Z.log"
+    },
+    {
+      "sim": "PeriodicTrends",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:41:01.881Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T13-40-01-875Z.log"
+    },
+    {
+      "sim": "PhotonInteractions",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:41:01.881Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T13-40-01-875Z.log"
+    },
+    {
+      "sim": "PlanetaryConfigurations",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:41:01.881Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T13-40-01-875Z.log"
+    },
+    {
+      "sim": "PlateTectonics",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:48:01.911Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T13-47-01-886Z.log"
+    },
+    {
+      "sim": "Precession",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:48:01.911Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T13-47-01-886Z.log"
+    },
+    {
+      "sim": "QuantumAtom3D",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:48:01.911Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T13-47-01-886Z.log"
+    },
+    {
+      "sim": "QuantumPotential",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:56:01.934Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T13-54-01-915Z.log"
+    },
+    {
+      "sim": "QubitSketch",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:56:01.934Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T13-54-01-915Z.log"
+    },
+    {
+      "sim": "RadioactivityAndStatistics",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T13:56:01.934Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T13-54-01-915Z.log"
+    },
+    {
+      "sim": "RadioWaves",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:03:01.961Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T14-02-01-940Z.log"
+    },
+    {
+      "sim": "RelativisticDynamics",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:03:01.961Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T14-02-01-940Z.log"
+    },
+    {
+      "sim": "Resonance",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:03:01.961Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T14-02-01-940Z.log"
+    },
+    {
+      "sim": "RootFinding",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:10:01.991Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T14-09-01-964Z.log"
+    },
+    {
+      "sim": "RotatingSky",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:10:01.991Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T14-09-01-964Z.log"
+    },
+    {
+      "sim": "RotationalDynamics",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:10:01.991Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T14-09-01-964Z.log"
+    },
+    {
+      "sim": "SeismologyLab",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:17:02.002Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T14-16-01-993Z.log"
+    },
+    {
+      "sim": "SimplifiedMRI",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:17:02.002Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T14-16-01-993Z.log"
+    },
+    {
+      "sim": "SolarSystemModels",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:17:02.002Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T14-16-01-993Z.log"
+    },
+    {
+      "sim": "SpecialRelativity",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:24:02.029Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T14-23-02-010Z.log"
+    },
+    {
+      "sim": "SpectroscopyLab",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:24:02.029Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T14-23-02-010Z.log"
+    },
+    {
+      "sim": "StandingWaves",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:24:02.029Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T14-23-02-010Z.log"
+    },
+    {
+      "sim": "StellarWobble",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:31:02.046Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T14-30-02-036Z.log"
+    },
+    {
+      "sim": "Stereochemistry",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:31:02.046Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T14-30-02-036Z.log"
+    },
+    {
+      "sim": "SternGerlach",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:31:02.046Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T14-30-02-036Z.log"
+    },
+    {
+      "sim": "TheRamp",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:40:02.077Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T14-37-02-048Z.log"
+    },
+    {
+      "sim": "TitrationLab",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:40:02.077Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T14-37-02-048Z.log"
+    },
+    {
+      "sim": "TrackLab",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:40:02.077Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T14-37-02-048Z.log"
+    },
+    {
+      "sim": "TransitHunter",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:47:02.104Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T14-46-02-081Z.log"
+    },
+    {
+      "sim": "VariableStarPhotometry",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:47:02.104Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T14-46-02-081Z.log"
+    },
+    {
+      "sim": "VernierScales",
+      "agent": "claude",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:47:02.104Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/claude-2026-12-15T14-46-02-081Z.log"
+    },
+    {
+      "sim": "WaveComposer",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:54:02.129Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T14-53-02-105Z.log"
+    },
+    {
+      "sim": "Zenith",
+      "agent": "codex",
+      "status": "completed",
+      "finishedAt": "2026-12-15T14:54:02.129Z",
+      "logPath": "/tmp/openlyceum-a11y-agents/logs/codex-2026-12-15T14-53-02-105Z.log"
+    }
+  ],
+  "inFlight": null,
+  "lastBatchFinishedAt": "2026-12-15T14:54:02.129Z",
+  "updatedAt": "2026-12-15T14:54:02.129Z",
+  "workspace": "/home/veillette/OpenLyceum",
+  "paceNote": "Resumed faster: batch=3 cooldown=6m one-agent-at-a-time"
+}

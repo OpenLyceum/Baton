@@ -89,3 +89,8 @@ Priority order: soft-note / gap sims first, then remaining catalog sims alphabet
 First window: **58/99** (Codex 30, Claude 28). Review: structural audit **0 gaps**; spot `npm run check` on CirculationLab / RelatedRates / OscillationsAndChaos green; ~20/58 trees have real diffs (ScreenSummary extractions, keyboard-help, pointer-only / graph gestures), ~38 already clean. Soft notes largely cleared.
 
 Resumed with **batch 3**, **6 min cooldown**, still one agent at a time, new 8h deadline. State: `doc/a11y-fleet-loop-state.json`.
+
+### 2026-12-15 — fleet loop complete
+
+All **99** catalog sims processed. Agents: Codex 50, Claude 49.
+Dispatcher exited on empty queue. Refresh: `npm run a11y:status`.
