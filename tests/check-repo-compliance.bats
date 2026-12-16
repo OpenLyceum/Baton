@@ -721,6 +721,16 @@ EOF
   refute_output --partial "root entries outside the template layout"
 }
 
+@test "a template-synced .nvmrc is part of the root layout" {
+  git -C "$SIM" init -q
+  printf '26\n' >"$SIM/.nvmrc"
+  git -C "$SIM" add -A
+  run_compliance "$SIM"
+  assert_success
+  refute_output --partial "root entries outside the template layout"
+  assert_output --partial ".nvmrc matches fleet Node 26"
+}
+
 # ── Repo path resolution ──────────────────────────────────────────────────────
 
 @test "REPO_DIR=. resolves to the fixture basename for GitHub queries" {

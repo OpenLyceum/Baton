@@ -261,7 +261,7 @@ rest are a quick manual scan.
 - [ ] `doc/model.md` + `doc/implementation-notes.md` exist and are filled. *(auto presence; manual content)*
 - [ ] `README.md` follows the six-section outline and its Tech Stack versions match `package.json`; no local `CONTRIBUTING.md` / `LICENSE`. *(auto)*
 - [ ] Template-owned files (configs, fuzz, setup, bootstrap `assert`/`brand`/`splash`, workflows) match the template: `Baton/scripts/check-template-drift.sh <Sim>`. *(auto)*
-- [ ] Root layout matches the template (extra top-level entries listed under `AGENTS.md` → `## Compliance carve-outs`). *(auto)*
+- [ ] Root layout matches the template, including the template-synced `.nvmrc` (extra top-level entries listed under `AGENTS.md` → `## Compliance carve-outs`). *(auto)*
 - [ ] The built PWA has matching HTML and manifest theme colors, valid manifest assets, and a working offline launch. *(shared CI/deploy)*
 - [ ] `biome.json` `$schema` is `./node_modules/@biomejs/biome/configuration_schema.json`; `npm run lint` is green. *(auto)*
 - [ ] Any deliberate deviation is documented in the sim's `AGENTS.md`. *(manual)*

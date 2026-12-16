@@ -835,6 +835,8 @@ PY
       AGENTS.md|README.md|CREDITS.md|SECURITY.md|package.json|package-lock.json|index.html|biome.json|biome-plugins) ;;
       tsconfig.json|tsconfig.test.json|tsconfig.scripts.json|vite.config.ts|sim.config.json|vitest.config.ts|vitest.soak.config.ts|playwright.config.ts) ;;
       .dependency-cruiser.cjs|.dependency-cruiser.local.cjs|knip.json) ;;
+      # Node version pin, template-synced; its major is checked against the fleet Node above.
+      .nvmrc) ;;
       playwright-report|test-results|coverage|.vite|.cache) ;;
       *) carved_out "$entry" || carved_out "$entry/" || stray_root="$stray_root $entry" ;;
     esac
