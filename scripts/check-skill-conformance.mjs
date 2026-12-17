@@ -115,6 +115,112 @@ const OK = { ok: true };
 const isModel = (rel) => /(^|\/)model\//.test(rel);
 const isView = (rel) => /(^|\/)view\//.test(rel) || /View\.ts$|Node\.ts$/.test(rel);
 
+// ── conditional code in shared views (keyboard-help-sections) ────────────────
+const PAIRS = { "(": ")", "[": "]", "{": "}" };
+
+/** Index of the bracket that closes the one at `open`, skipping strings (comments are already stripped). */
+function closeOf(code, open) {
+  const stack = [];
+  for (let i = open; i < code.length; i++) {
+    const ch = code[i];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      for (i++; i < code.length && code[i] !== ch; i++) if (code[i] === "\\") i++;
+    } else if (PAIRS[ch]) stack.push(PAIRS[ch]);
+    else if (ch === ")" || ch === "]" || ch === "}") {
+      stack.pop();
+      if (stack.length === 0) return i;
+    }
+  }
+  return code.length - 1;
+}
+
+const blank = (s) => s.replace(/[^\n]/g, " ");
+
+/**
+ * Blank out code that only runs on some branches: `if` / `else` bodies and bracketed or
+ * `new X(…)` ternary arms. A view shared by several screens often builds a control for one
+ * of them only (`if (drive) { new TimeControlNode(…) }`, `...(isLab ? [comboBox(…)] : [])`).
+ */
+export function stripConditional(code) {
+  let out = code;
+  const cut = (from, to) => {
+    out = out.slice(0, from) + blank(out.slice(from, to + 1)) + out.slice(to + 1);
+  };
+  // Blank the statement or block that starts at `i` (after an if condition or an else).
+  const body = (i) => {
+    while (/\s/.test(out[i] ?? "")) i++;
+    if (out[i] === "{") {
+      const end = closeOf(out, i);
+      cut(i + 1, end - 1);
+      return end + 1;
+    }
+    const semi = out.indexOf(";", i);
+    const end = semi === -1 ? out.length - 1 : semi;
+    cut(i, end);
+    return end + 1;
+  };
+  for (const m of [...code.matchAll(/\bif\s*\(/g)]) {
+    if (out.slice(m.index, m.index + 2) !== "if") continue; // already blanked
+    let i = body(closeOf(out, m.index + m[0].length - 1) + 1);
+    for (;;) {
+      const rest = /^\s*else\b\s*/.exec(out.slice(i));
+      if (!rest) break;
+      i += rest[0].length;
+      if (out.startsWith("if", i) && /\W/.test(out[i + 2] ?? " ")) i = body(closeOf(out, out.indexOf("(", i)) + 1);
+      else i = body(i);
+    }
+  }
+  // Ternary arms: `cond ? [ … ] : [ … ]`, `cond ? new X(…) : …` (not `?.`, `??` or `x?: T`).
+  const arm = (i) => {
+    while (/\s/.test(out[i] ?? "")) i++;
+    if (PAIRS[out[i]]) {
+      const end = closeOf(out, i);
+      cut(i, end);
+      return end + 1;
+    }
+    const neu = /^new\s+[\w.]+\s*(?:<[^>]*>)?\s*\(/.exec(out.slice(i));
+    if (neu) {
+      const end = closeOf(out, i + neu[0].length - 1);
+      cut(i, end);
+      return end + 1;
+    }
+    return -1;
+  };
+  for (let q = out.indexOf("?"); q !== -1; q = out.indexOf("?", q + 1)) {
+    if (out[q + 1] === "." || out[q + 1] === "?" || out[q - 1] === "?" || /^\?\s*:/.test(out.slice(q))) continue;
+    const after = arm(q + 1);
+    if (after === -1) continue;
+    const colon = /^\s*:/.exec(out.slice(after));
+    if (colon) arm(after + colon[0].length);
+  }
+  return out;
+}
+
+const HIDDEN_SLIDER = /\bsliderOptions\s*:\s*\{[^{}]*\bvisible\s*:\s*false\b/;
+
+/**
+ * Rename `new NumberControl(` calls whose slider is hidden (`sliderOptions: { visible: false }`,
+ * inline or through a spread options constant) so they do not count as sliders: what is left
+ * is a title, a readout and arrow buttons.
+ */
+export function sliderlessNumberControls(code) {
+  const hidden = new Set();
+  for (const m of code.matchAll(/\b(?:const|let)\s+(\w+)\s*(?::[^=]+)?=\s*\{/g)) {
+    const open = m.index + m[0].length - 1;
+    if (HIDDEN_SLIDER.test(code.slice(open, closeOf(code, open) + 1))) hidden.add(m[1]);
+  }
+  let out = code;
+  for (const m of [...code.matchAll(/\bnew\s+NumberControl\s*\(/g)].reverse()) {
+    const open = m.index + m[0].length - 1;
+    const args = code.slice(open, closeOf(code, open) + 1);
+    const spreads = [...args.matchAll(/\.\.\.(\w+)/g)].map((s) => s[1]);
+    if (HIDDEN_SLIDER.test(args) || spreads.some((name) => hidden.has(name))) {
+      out = `${out.slice(0, m.index)}new SliderlessNumberControl(${out.slice(open + 1)}`;
+    }
+  }
+  return out;
+}
+
 // ── import following for keyboard-help-sections ──────────────────────────────
 const IMPORT_RE = /^\s*(?:import|export(?=\s*\{))\s+(?!type\s)([^;]*?)\s+from\s+["'](\.{1,2}\/[^"']+)\.js["']/gm;
 
@@ -340,20 +446,17 @@ const PROBES = [
       const byRel = new Map(files.map((f) => [f.rel, f]));
       const screens = files.filter((f) => /Screen\.ts$/.test(f.rel) && /\bextends\s+Screen\s*</.test(f.code));
       if (screens.length === 0) return null;
-      const missing = [];
-      const extra = [];
-      let firstPath;
-      for (const screen of screens) {
-        // Follow named imports only: a shared factory module counts just for the helpers a
-        // screen's code actually imports and calls, not for every control the module can build.
+      // Follow named imports only: a shared factory module counts just for the helpers a
+      // screen's code actually imports and calls, not for every control the module can build.
+      const reachOf = (screen, codeOf) => {
         const wanted = new Map([[screen.rel, new Set(["*"])]]);
         const queue = [screen.rel];
         while (queue.length > 0) {
           const rel = queue.pop();
-          const f = byRel.get(rel);
-          if (!f) continue;
-          const body = usedCode(f.code, wanted.get(rel)).replace(IMPORT_RE, "");
-          for (const m of f.code.matchAll(IMPORT_RE)) {
+          if (!byRel.has(rel)) continue;
+          const code = codeOf(rel);
+          const body = usedCode(code, wanted.get(rel)).replace(IMPORT_RE, "");
+          for (const m of code.matchAll(IMPORT_RE)) {
             const target = join(dirname(rel), `${m[2]}.ts`).split("\\").join("/");
             if (!byRel.has(target)) continue;
             const requested = wanted.get(rel);
@@ -370,22 +473,48 @@ const PROBES = [
             if (set.size !== before) queue.push(target);
           }
         }
-        const seen = new Set(wanted.keys());
-        const reach = [...seen].filter((rel) => byRel.has(rel)).map((rel) => ({ ...byRel.get(rel), code: usedCode(byRel.get(rel).code, wanted.get(rel)) }));
+        return [...wanted.keys()].filter((rel) => byRel.has(rel)).map((rel) => ({ rel, code: usedCode(codeOf(rel), wanted.get(rel)) }));
+      };
+      const full = new Map(screens.map((s) => [s.rel, reachOf(s, (rel) => byRel.get(rel).code)]));
+      // A view reached from several screens may build a control for only some of them. Code
+      // under an if/else or a ternary arm there is optional per screen: at least one of the
+      // screens that reach it must list the family, not every one.
+      const reachCount = new Map();
+      for (const reach of full.values()) for (const { rel } of reach) reachCount.set(rel, (reachCount.get(rel) ?? 0) + 1);
+      const stripped = new Map();
+      const unconditional = (rel) => {
+        if ((reachCount.get(rel) ?? 0) < 2 || /KeyboardHelp/.test(rel)) return byRel.get(rel).code;
+        if (!stripped.has(rel)) stripped.set(rel, stripConditional(byRel.get(rel).code));
+        return stripped.get(rel);
+      };
+      const families = [
+        ["ComboBox", /\bnew\s+\w*ComboBox\s*[(<]|\bextends\s+ComboBox\b/, /ComboBox/, "ComboBox"],
+        ["NumberSpinner", /\bnew\s+NumberSpinner\s*\(|\bextends\s+NumberSpinner\b/, /Spinner/, "SpinnerControls"],
+        ["TimeControlNode", /\bnew\s+(TimeControlNode|PlayPauseStepButtonGroup)\s*\(|\bextends\s+TimeControlNode\b/, /TimeControl/, "TimeControls"],
+        ["slider", /\bnew\s+(HSlider|VSlider|Slider|NumberControl)\s*\(|\bextends\s+(HSlider|VSlider|Slider|NumberControl)\b/, /Slider/, "SliderControls"],
+      ];
+      const optional = new Map(); // family → { screens: labels lacking it, listed: some dialog lists it }
+      const missing = [];
+      const extra = [];
+      let firstPath;
+      for (const screen of screens) {
+        const reach = full.get(screen.rel);
         const help = reach.filter((f) => /KeyboardHelp/.test(f.rel));
         if (help.length === 0) continue; // keyboard-help-dialog reports a missing dialog
         const helpText = help.map((f) => f.code).join("\n");
-        const controls = reach
-          .filter((f) => !/KeyboardHelp/.test(f.rel))
-          .map((f) => f.code)
-          .join("\n");
-        const families = [
-          ["ComboBox", /\bnew\s+\w*ComboBox\s*[(<]|\bextends\s+ComboBox\b/, /ComboBox/, "ComboBox"],
-          ["NumberSpinner", /\bnew\s+NumberSpinner\s*\(|\bextends\s+NumberSpinner\b/, /Spinner/, "SpinnerControls"],
-          ["TimeControlNode", /\bnew\s+(TimeControlNode|PlayPauseStepButtonGroup)\s*\(|\bextends\s+TimeControlNode\b/, /TimeControl/, "TimeControls"],
-          ["slider", /\bnew\s+(HSlider|VSlider|Slider|NumberControl)\s*\(|\bextends\s+(HSlider|VSlider|Slider|NumberControl)\b/, /Slider/, "SliderControls"],
-        ];
-        const lacking = families.filter(([, uses, listed]) => uses.test(controls) && !listed.test(helpText)).map(([name]) => name);
+        const controlsOf = (list) => list.filter((f) => !/KeyboardHelp/.test(f.rel)).map((f) => f.code).join("\n");
+        const controls = sliderlessNumberControls(controlsOf(reach));
+        const required = sliderlessNumberControls(controlsOf(reachOf(screen, unconditional)));
+        const label = basename(screen.rel, ".ts");
+        const lacking = families.filter(([, uses, listed]) => uses.test(required) && !listed.test(helpText)).map(([name]) => name);
+        for (const [name, uses, listed] of families) {
+          if (!uses.test(controls) || uses.test(required)) continue;
+          const entry = optional.get(name) ?? { screens: [], listed: false };
+          if (listed.test(helpText)) entry.listed = true;
+          else entry.screens.push(label);
+          optional.set(name, entry);
+          if (!entry.listed) firstPath ??= screen.rel;
+        }
         if (!/BasicActionsKeyboardHelpSection/.test(helpText)) lacking.push("BasicActions");
         const sections = columnSections(helpText);
         // A shared navigation control or standalone play button can justify a
@@ -398,10 +527,12 @@ const PROBES = [
           !(section === "TimeControls" && /\bnew\s+PlayPauseButton\b/.test(possible)),
         )
           .map(([name]) => name);
-        const label = basename(screen.rel, ".ts");
         if (lacking.length || surplus.length) firstPath ??= screen.rel;
         if (lacking.length) missing.push(`${label}: ${lacking.join(", ")}`);
         if (surplus.length) extra.push(`${label}: ${surplus.join(", ")}`);
+      }
+      for (const [name, { screens: labels, listed }] of optional) {
+        if (!listed) missing.push(`${labels.join(", ")}: ${name} (built conditionally in a shared view; no screen's dialog lists it)`);
       }
       const messages = [];
       if (missing.length) messages.push(`help dialog lacks sections for controls the screen builds — ${missing.join("; ")}`);

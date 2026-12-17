@@ -33,8 +33,11 @@ missing sections and stock sections placed directly in help columns without a
 matching control. Check the named screens individually when a dialog is shared.
 
 This is a static check. Conditional spreads and visibility-controlled sections
-are skipped for the reverse check. Controls built conditionally in shared views
-can still look present on every screen. Verify the rendered dialog before
-changing it. Document unavoidable exceptions under `## Compliance carve-outs`
+are skipped for the reverse check. In a view reached from more than one screen,
+a control built only under an `if`/`else` or in a bracketed or `new X(…)` ternary
+arm is optional per screen: at least one of those screens' dialogs must list it,
+not every one. A `NumberControl` whose `sliderOptions` set `visible: false` (inline
+or through a spread options constant) does not count as a slider. Verify the
+rendered dialog before changing it. Document unavoidable exceptions under `## Compliance carve-outs`
 in the simulation's AGENTS.md with a `skill:keyboard-help-sections` bullet
 explaining the affected screen and condition.

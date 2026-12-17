@@ -102,6 +102,54 @@ class SkillConformanceTests(unittest.TestCase):
         self.write({help_path: dialog.replace("new ComboBoxKeyboardHelpSection()", "")})
         self.assertIn("DemoScreen: ComboBox", self.run_check()[1]["keyboard-help-sections"]["detail"])
 
+    def test_conditional_control_in_shared_view_needs_one_listing(self):
+        screen = ('import { %s } from "./%s.js";\n'
+                  'import { SharedView } from "./SharedView.js";\n'
+                  'export class %sScreen extends Screen<Model, View> { help = new %s(); view = new SharedView(%s); }')
+        dialog = ("export class %s extends TwoColumnKeyboardHelpContent { constructor() {"
+                  "super([%s], [new BasicActionsKeyboardHelpSection()]); } }")
+        self.write({
+            "src/demo/DriveScreen.ts": screen % ("DriveHelp", "DriveKeyboardHelp", "Drive", "DriveHelp", "true"),
+            "src/demo/AppliesScreen.ts": screen % ("AppliesHelp", "AppliesKeyboardHelp", "Applies", "AppliesHelp", "false"),
+            "src/demo/DriveKeyboardHelp.ts": dialog % ("DriveHelp", "new TimeControlsKeyboardHelpSection()"),
+            "src/demo/AppliesKeyboardHelp.ts": dialog % ("AppliesHelp", ""),
+            "src/demo/SharedView.ts": (
+                "export class SharedView { constructor(drive: boolean) {\n"
+                "  if (drive) { this.time = new TimeControlNode(p, {}); } else { this.reveal = 1; }\n"
+                "  this.children = [...(drive ? [new ComboBox(items, p)] : [])];\n"
+                "} }"
+            ),
+        })
+        probe = self.run_check()[1]["keyboard-help-sections"]
+        # TimeControl: listed by Drive, so Applies need not list it. ComboBox: listed by neither.
+        self.assertEqual(probe["status"], "gap")
+        self.assertIn("ComboBox (built conditionally in a shared view", probe["detail"])
+        self.assertNotIn("TimeControlNode", probe["detail"])
+        self.write({"src/demo/DriveKeyboardHelp.ts": dialog % (
+            "DriveHelp", "new TimeControlsKeyboardHelpSection(), new ComboBoxKeyboardHelpSection()")})
+        self.assertEqual(self.run_check()[1]["keyboard-help-sections"]["status"], "follow")
+        # An unconditional control in the shared view is still required on every screen.
+        self.write({"src/demo/SharedView.ts": "export class SharedView { constructor() { this.s = new HSlider(p, r); } }"})
+        self.assertIn("AppliesScreen: slider", self.run_check()[1]["keyboard-help-sections"]["detail"])
+
+    def test_number_control_with_hidden_slider_is_not_a_slider(self):
+        self.write({
+            "src/demo/DemoScreen.ts": (
+                'import { Help } from "./view/DemoKeyboardHelpContent.js";\n'
+                'import { OPTIONS } from "./options.js";\n'
+                "class DemoScreen extends Screen<Model, View> { help = new Help(); "
+                "c = new NumberControl(t, p, r, { ...OPTIONS, delta: 1 }); }"
+            ),
+            "src/demo/options.ts": "export const OPTIONS = { arrowButtonOptions: { scale: 1 }, sliderOptions: { visible: false } };",
+            "src/demo/view/DemoKeyboardHelpContent.ts": (
+                "export class Help extends TwoColumnKeyboardHelpContent { constructor() {"
+                "super([], [new BasicActionsKeyboardHelpSection()]); } }"
+            ),
+        })
+        self.assertEqual(self.run_check()[1]["keyboard-help-sections"]["status"], "follow")
+        self.write({"src/demo/options.ts": "export const OPTIONS = { sliderOptions: { visible: true } };"})
+        self.assertIn("DemoScreen: slider", self.run_check()[1]["keyboard-help-sections"]["detail"])
+
     def test_alternative_controls_justify_stock_help(self):
         self.write({
             "src/demo/DemoScreen.ts": (
