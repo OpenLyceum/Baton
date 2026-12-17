@@ -1695,6 +1695,23 @@
       "shortDescription": "Michelson, Mach-Zehnder, and Fabry-Perot interferometers: optical path length, phase, coherence, and interference fringes."
     },
     {
+      "name": "Keystone",
+      "displayName": "Keystone",
+      "type": "tool",
+      "isSimulation": false,
+      "lineage": null,
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Shared time controls, disposal helpers and video-analysis components for OpenLyceum simulations.",
+      "deployedUrl": null,
+      "physicsTopics": [],
+      "screens": null,
+      "status": "active"
+    },
+    {
       "name": "LadyBug",
       "displayName": "Ladybug Motion 2D",
       "type": "simulation",
