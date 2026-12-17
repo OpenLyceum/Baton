@@ -845,6 +845,12 @@ PY
       # Node version pin, template-synced; its major is checked against the fleet Node above.
       .nvmrc) ;;
       playwright-report|test-results|coverage|.vite|.cache) ;;
+      # A variant config (vitest.coverage.config.ts, playwright.browser.config.ts) is part of the
+      # layout when it builds on the template's config, as vitest.soak.config.ts does.
+      vitest.*.config.ts|playwright.*.config.ts)
+        variant_base="${entry%%.*}.config"
+        grep -qE "from ['\"]\./$variant_base(\.js|\.ts)?['\"]" "$entry" 2>/dev/null \
+          || carved_out "$entry" || stray_root="$stray_root $entry" ;;
       *) carved_out "$entry" || carved_out "$entry/" || stray_root="$stray_root $entry" ;;
     esac
   done < <(git ls-files 2>/dev/null | cut -d/ -f1 | sort -u)

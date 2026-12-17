@@ -764,6 +764,25 @@ EOF
   refute_output --partial "root entries outside the template layout"
 }
 
+@test "a root variant config that extends the template config is part of the layout" {
+  git -C "$SIM" init -q
+  printf 'import base from "./vitest.config.js";\nexport default base;\n' >"$SIM/vitest.coverage.config.ts"
+  printf 'import template from "./playwright.config.ts";\nexport default template;\n' >"$SIM/playwright.browser.config.ts"
+  git -C "$SIM" add -A
+  run_compliance "$SIM"
+  assert_success
+  refute_output --partial "root entries outside the template layout"
+}
+
+@test "a root variant config that does not extend the template config fails" {
+  git -C "$SIM" init -q
+  printf 'export default { test: {} };\n' >"$SIM/vitest.coverage.config.ts"
+  git -C "$SIM" add -A
+  run_compliance "$SIM"
+  assert_failure
+  assert_output --partial "Compliance carve-outs): vitest.coverage.config.ts"
+}
+
 @test "a template-synced .nvmrc is part of the root layout" {
   git -C "$SIM" init -q
   printf '26\n' >"$SIM/.nvmrc"
