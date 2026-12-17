@@ -93,7 +93,7 @@ The bullet text is shortened here; the full text is in each sim's AGENTS.md.
 ## What is left
 
 - **Leak-inventory gap (1):** FluidDynamics ToolboxPanel, held by the upstream `MeasuringTapeNode.dispose()` leak (sun #147). The other seven gaps were closed on 2026-12-16 with tests, and three of them needed real fixes: ACPhasor and TrackLab `ConfigurableGraph` now dispose their content subtrees, TrackLab's gesture handlers dispose their `RichDragListener`s, `CalibrationToolNode` builds its `KeypadDialog` lazily and disposes it, and `OpenCVTracker` gained a real `dispose()` (the old one, a reset, is now `reset()`).
-- **Hardcoded colours (7):** computed colours the scan cannot tell from literals (spectral tables, colormaps, gradient stops).
+- **Hardcoded colour (1):** QuantumAtom3D's black point-cloud background, which the additive rendering needs. On 2026-12-16 the scan stopped matching names that end in `rgb` (`encodeSrgb(`, `oklabToSrgb(`), which retired the DiffractionLab, FourierOptics and InterferometryLab bullets; HRDiagram and RadioWaves moved their colours into `<Prefix>Colors.ts`; LightAndAtoms' near-transparent hit area became `rgba(0,0,0,0)`.
 - **Template drift and root layout (8):** real deviations: QuantumPotential's accuracy tsconfig, TrackLab's vite config and `videos/` (two bullets), OpticsLab's icon step, MeanValueTheorem's browser-test flag, FourierOptics' browser Playwright config, RotatingSky's `data/`, Zenith's coverage config.
 
 Re-run the measurement with the harness pattern above whenever a reader changes; `list-carve-outs.mjs` gives the per-sim count.
