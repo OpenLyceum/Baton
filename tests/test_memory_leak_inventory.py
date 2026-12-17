@@ -217,6 +217,18 @@ class MemoryLeakInventoryTests(unittest.TestCase):
         code, missing, _ = self.run_check()
         self.assertEqual((code, missing), (1, ["PlainPanel"]))
 
+    def test_capability_tag_on_class_doc_is_not_flagged(self):
+        gpu = node_with_dispose("GpuEngine").replace(
+            "export class GpuEngine", "/**\n * Engine.\n * @memoryLeakRequires webgpu needs a GPUDevice\n */\nexport class GpuEngine")
+        unknown = node_with_dispose("OddEngine").replace(
+            "export class OddEngine", "/** @memoryLeakRequires quantum */\nexport class OddEngine")
+        detached = node_with_dispose("FarEngine").replace(
+            "export class FarEngine", "/** @memoryLeakRequires webgl */\nconst x = 1;\nexport class FarEngine")
+        self.write({"src/gpu/GpuEngine.ts": gpu, "src/gpu/OddEngine.ts": unknown, "src/gpu/FarEngine.ts": detached})
+        code, missing, report = self.run_check()
+        self.assertEqual((code, missing), (1, ["FarEngine", "OddEngine"]))
+        self.assertEqual(report["requiresCapability"], {"GpuEngine": "webgpu"})
+
     # ── Carve-outs ──────────────────────────────────────────────────────────
 
     def test_carve_out_hides_gap_and_orphans_are_reported(self):

@@ -107,6 +107,12 @@ same-sim parent) in the suite file or document an exception as `` `memory-leak:<
 under `## Compliance carve-outs`. The inventory check skips `*ScreenView`, `*Screen`, and
 `*Sim` classes (and any class that extends `ScreenView`, whatever its name), and warns on carve-outs it no longer needs.
 
+A class that needs a context happy-dom cannot provide (a GPU device, a WebGL context, a Web
+Audio graph) declares it in the JSDoc directly above the class instead of an AGENTS.md bullet:
+`@memoryLeakRequires webgpu|webgl|webaudio <reason>`. The inventory then lists it under
+`requiresCapability` rather than flagging it. Cover such classes with a Playwright browser spec
+where headless Chromium can run them.
+
 "Cover" means the suite uses the class: a value import, `new Foo()`, passing `Foo` to a
 helper, or a `name: "Foo …"` case. A name that only appears in an import path, a string or
 a prose comment does not count, and `import type` alone does not count. An abstract base is

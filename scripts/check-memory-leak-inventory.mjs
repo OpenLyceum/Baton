@@ -7,7 +7,9 @@
  * must be exercised by tests/memory-leak.test.ts or carved out as `memory-leak:<Class>`
  * under AGENTS.md "## Compliance carve-outs". *ScreenView / *Screen / *Sim / YourModel,
  * and any class descending from ScreenView, skip. Classes whose only cleanup is this.disposeEmitter.addListener / this.addDisposable
- * on an external base are listed in --json as disposeEmitterOnly, not flagged.
+ * on an external base are listed in --json as disposeEmitterOnly, not flagged. A class whose
+ * JSDoc says `@memoryLeakRequires webgpu|webgl|webaudio` needs a context happy-dom cannot
+ * provide; it is listed in --json as requiresCapability, not flagged.
  *
  * Baton has no TypeScript parser installed (TS 7 ships no JS API), so this uses a small
  * TypeScript-aware lexer — comments, strings, template literals (with nested ${}),
@@ -458,6 +460,26 @@ export function memoryLeakCarveOuts(agents) {
   return [...carved.keys()];
 }
 
+// ── Runtime capabilities ─────────────────────────────────────────────────────
+
+/** Contexts Vitest/happy-dom cannot provide; a class that needs one says so with a JSDoc tag. */
+export const CAPABILITIES = ["webgpu", "webgl", "webaudio"];
+
+/**
+ * Classes whose JSDoc carries `@memoryLeakRequires <capability>`: they need a real GPU device,
+ * WebGL context or Web Audio graph, so the happy-dom leak suite cannot build them. The tag must
+ * sit in the doc comment directly above the class. Returns name → capability.
+ */
+export function requiredCapabilities(src) {
+  const out = new Map();
+  const re = /\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*(?:export\s+)?(?:default\s+)?(?:abstract\s+)?class\s+([\w$]+)/g;
+  for (const m of src.matchAll(re)) {
+    const tag = /@memoryLeakRequires\s+(\w+)/.exec(m[1]);
+    if (tag && CAPABILITIES.includes(tag[1])) out.set(m[2], tag[1]);
+  }
+  return out;
+}
+
 // ── Inventory ────────────────────────────────────────────────────────────────
 
 const skipped = (name) => /(ScreenView|Screen|Sim)$/.test(name) || name === "YourModel";
@@ -481,8 +503,11 @@ export function inventory(simDir) {
   const carved = memoryLeakCarveOuts(existsSync(agentsPath) ? readFileSync(agentsPath, "utf8") : "");
 
   const classes = [];
+  const requires = new Map();
   for (const file of walkTs(join(sim, "src")).sort()) {
-    for (const c of parseClasses(readFileSync(file, "utf8"))) classes.push({ ...c, file: relative(sim, file) });
+    const src = readFileSync(file, "utf8");
+    for (const c of parseClasses(src)) classes.push({ ...c, file: relative(sim, file) });
+    for (const [name, capability] of requiredCapabilities(src)) requires.set(name, capability);
   }
   const byName = new Map();
   for (const c of classes) {
@@ -548,6 +573,7 @@ export function inventory(simDir) {
       continue;
     }
     if (covered(c)) continue;
+    if (requires.has(c.name)) continue;
     if (!flagged.has(c.name)) flagged.set(c.name, why);
   }
   const missing = [...flagged.keys()].filter((n) => !carved.includes(n)).sort();
@@ -557,6 +583,7 @@ export function inventory(simDir) {
     missing: missing.map((name) => ({ name, why: flagged.get(name) })),
     orphaned,
     disposeEmitterOnly: [...cleanupOnly].sort(),
+    requiresCapability: Object.fromEntries([...requires].sort()),
   };
 }
 
