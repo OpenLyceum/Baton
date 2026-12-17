@@ -203,7 +203,13 @@ for repo in $NAMES; do
   git -C "$workdir" -c "user.name=$GIT_NAME" -c "user.email=$GIT_EMAIL" commit -q -m "$COMMIT_MSG"
   push_args=(-q -u origin "$BRANCH")
   [[ $REPLACE -eq 1 ]] && push_args=(--force "${push_args[@]}")
-  if ! push_err="$(git -C "$workdir" push "${push_args[@]}" 2>&1)"; then
+  # `gh repo clone` authenticates through gh (GH_TOKEN), but a plain `git push` does
+  # not: on a CI runner it has no credential helper and dies with "could not read
+  # Username". Route this one push through gh's helper (the empty value clears any
+  # inherited helpers) without touching global git config the way
+  # `gh auth setup-git` would.
+  if ! push_err="$(git -C "$workdir" -c credential.helper= \
+      -c 'credential.helper=!gh auth git-credential' push "${push_args[@]}" 2>&1)"; then
     echo "  push failed:"; sed -n '1,5p' <<<"$push_err" | sed 's/^/    /'
     overall=1; cleanup; continue
   fi
