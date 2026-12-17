@@ -880,6 +880,17 @@ elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
 
   SEC_JSON=$(gh api "repos/$ORG/$REPO_NAME" --jq '.security_and_analysis // {}' 2>/dev/null || echo "{}")
   IS_PRIVATE=$(gh api "repos/$ORG/$REPO_NAME" --jq '.private' 2>/dev/null || echo "false")
+  # The catalog's "private" flag picks the monthly Dependabot variant (sync-dependabot.sh,
+  # check-template-drift.mjs). Warn when it disagrees with GitHub, e.g. after a repo goes public.
+  GH_PRIVATE=$(gh api "repos/$ORG/$REPO_NAME" --jq '.private' 2>/dev/null || echo "")
+  CATALOG_PRIVATE=$(jq -r --arg n "$REPO_NAME" 'first(.repos[] | select(.name == $n) | (.private == true) | tostring)' "$CATALOG" 2>/dev/null || echo "")
+  if [ -n "$GH_PRIVATE" ] && [ -n "$CATALOG_PRIVATE" ]; then
+    if [ "$GH_PRIVATE" = "$CATALOG_PRIVATE" ]; then
+      pass "catalog private flag matches GitHub ($GH_PRIVATE)"
+    else
+      warn "catalog says private=$CATALOG_PRIVATE but GitHub says private=$GH_PRIVATE — update \"private\" in Baton/structure/repos.json, then run scripts/sync-dependabot.sh $REPO_NAME"
+    fi
+  fi
   if [ -n "$SEC_JSON" ] && [ "$SEC_JSON" != "{}" ] && [ "$SEC_JSON" != "null" ]; then
     DEP_UPDATES=$(python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("dependabot_security_updates",{}).get("status","unknown"))' <<<"$SEC_JSON")
     if [ "$DEP_UPDATES" = "enabled" ]; then

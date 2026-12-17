@@ -245,6 +245,11 @@ Cross-repo automation, all driven from the catalog:
 - **Private simulations** — [`structure/private-sim-allowlist.txt`](structure/private-sim-allowlist.txt)
   records intentional catalog exclusions. The uncataloged-repo check honors these entries only
   while GitHub reports the repositories as private.
+  Cataloged private repos carry `"private": true` in `repos.json`. The template's `ci.yml` and
+  `deploy.yml` skip CodeQL, dependency review and deploy on private repos at no cost, and
+  `sync-dependabot.sh` and the drift checker give private repos
+  [`config/dependabot-npm-private.yml`](config/dependabot-npm-private.yml) (monthly, grouped), so
+  none of this needs a carve-out. Compliance warns when the flag disagrees with GitHub.
 - **Everyday git fan-out** — [`doc/fleet-git.md`](doc/fleet-git.md) is a cheat sheet for running
   git across your local checkouts (`pull all`, `push all`, `status all`), built on
   `parse-repos.sh paths`. Use it for ad-hoc local work; use `fleet-exec.sh` to land the same

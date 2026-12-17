@@ -64,7 +64,8 @@
           "title": "Rocket Launch"
         }
       ],
-      "status": "draft"
+      "status": "draft",
+      "private": true
     },
     {
       "name": "ACPhasor",
@@ -181,7 +182,8 @@
       "deployedUrl": null,
       "physicsTopics": [],
       "screens": null,
-      "status": "active"
+      "status": "active",
+      "private": true
     },
     {
       "name": "BasicCoordinatesAndSeasons",
@@ -485,7 +487,8 @@
           "title": "Leaving the Rim"
         }
       ],
-      "status": "draft"
+      "status": "draft",
+      "private": true
     },
     {
       "name": "CirculationLab",
@@ -612,7 +615,8 @@
           "title": "Two Skaters"
         }
       ],
-      "status": "draft"
+      "status": "draft",
+      "private": true
     },
     {
       "name": "ContourExplorer",
@@ -1021,7 +1025,8 @@
           "title": "Trampoline"
         }
       ],
-      "status": "draft"
+      "status": "draft",
+      "private": true
     },
     {
       "name": "EquilibriumLab",
@@ -1495,7 +1500,8 @@
           "title": "Speaker Disk"
         }
       ],
-      "status": "draft"
+      "status": "draft",
+      "private": true
     },
     {
       "name": "HeatTransfer",
@@ -1626,7 +1632,8 @@
           "title": "Candy Cart"
         }
       ],
-      "status": "draft"
+      "status": "draft",
+      "private": true
     },
     {
       "name": "InterferometryLab",
@@ -2397,7 +2404,8 @@
           "title": "Block on a Ramp"
         }
       ],
-      "status": "draft"
+      "status": "draft",
+      "private": true
     },
     {
       "name": "NuclideChart",
@@ -2937,7 +2945,8 @@
           "title": "Wave Packets"
         }
       ],
-      "status": "draft"
+      "status": "draft",
+      "private": true
     },
     {
       "name": "QubitSketch",
@@ -3326,7 +3335,8 @@
           "title": "Bicycle Wheel"
         }
       ],
-      "status": "draft"
+      "status": "draft",
+      "private": true
     },
     {
       "name": "SceneryStackTemplate",

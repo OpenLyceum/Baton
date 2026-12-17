@@ -5,6 +5,10 @@
     "packageName": "scenerystack-template",
     "repoName": "SceneryStackTemplate"
   },
+  "privateVariants": {
+    "$comment": "Template-owned files that repos marked \"private\": true in structure/repos.json take from Baton instead (path relative to Baton). The drift checker compares them against this file, and sync-dependabot.sh writes it.",
+    ".github/dependabot.yml": "config/dependabot-npm-private.yml"
+  },
   "exact": [
     ".gitattributes",
     ".githooks/pre-commit",

@@ -4,7 +4,8 @@
 # Targets are read from structure/repos.json (not a hardcoded list):
 #   - Baton itself          → config/dependabot-npm.yml (Baton ships a package.json with devDeps)
 #   - .github (org profile) → config/dependabot-actions.yml (actions-only; no package.json)
-#   - npm member repos      → config/dependabot-npm.yml
+#   - npm member repos      → config/dependabot-npm.yml, or config/dependabot-npm-private.yml
+#                             (monthly, grouped) for repos marked "private": true
 #       • framework == "SceneryStack" (all sims + SceneryStackTemplate)
 #       • Almanach (VitePress knowledge base)
 #
@@ -74,6 +75,11 @@ has_carve_out() {
   ' "$agents"
 }
 
+# True when the catalog marks <repo> "private": true (it then takes the monthly variant).
+is_private() {
+  jq -e --arg name "$1" '.repos[] | select(.name == $name and .private == true)' "$CATALOG" >/dev/null
+}
+
 sync_file() {
   local template="$1"
   local target="$2"
@@ -128,7 +134,11 @@ for repo in "${NPM_REPOS[@]}"; do
     npm_skipped=$((npm_skipped + 1))
     continue
   fi
-  sync_file "$CONFIG_DIR/dependabot-npm.yml" "$dir/.github/dependabot.yml"
+  if is_private "$repo"; then
+    sync_file "$CONFIG_DIR/dependabot-npm-private.yml" "$dir/.github/dependabot.yml"
+  else
+    sync_file "$CONFIG_DIR/dependabot-npm.yml" "$dir/.github/dependabot.yml"
+  fi
   npm_synced=$((npm_synced + 1))
 done
 

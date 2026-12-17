@@ -8,7 +8,9 @@
  * must be identical when a sim keeps them (`ownedIfPresent`), files a sim may only extend,
  * required package.json scripts/dependencies, resolved versions of shared direct dependencies,
  * template-only and forbidden files,
- * and docs that must not be verbatim template copies.
+ * and docs that must not be verbatim template copies. Repos marked "private": true in
+ * structure/repos.json are compared against manifest.privateVariants (Baton-owned files,
+ * e.g. the monthly Dependabot config) instead of the template copy of those paths.
  *
  * A sim approves a deviation with an explicit bullet under its AGENTS.md
  * "## Compliance carve-outs" section, e.g.
@@ -84,6 +86,16 @@ if (!existsSync(join(templateDir, "package.json"))) {
   console.error(`template not found at ${templateDir}`);
   process.exit(2);
 }
+
+// Repos marked "private": true in the catalog take manifest.privateVariants files from Baton.
+const privateRepos = new Set(
+  JSON.parse(readFileSync(process.env.FLEET_CATALOG || join(batonRoot, "structure", "repos.json"), "utf8"))
+    .repos.filter((r) => r.private === true)
+    .map((r) => r.name),
+);
+const privateVariants = Object.fromEntries(
+  Object.entries(manifest.privateVariants ?? {}).filter(([key]) => !key.startsWith("$")),
+);
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 const readText = (p) => (existsSync(p) && statSync(p).isFile() ? readFileSync(p, "utf8") : null);
@@ -243,8 +255,11 @@ function checkSim(repoName) {
 
   // exact files, plus optional starters that must stay unforked when a sim keeps them
   const ownedIfPresent = new Set(manifest.ownedIfPresent ?? []);
+  const isPrivate = privateRepos.has(repoName);
   for (const rel of [...manifest.exact, ...ownedIfPresent]) {
-    const tpl = readText(join(templateDir, rel));
+    const variant = isPrivate ? privateVariants[rel] : undefined;
+    const tplPath = variant ? join(batonRoot, variant) : join(templateDir, rel);
+    const tpl = readText(tplPath);
     if (tpl === null) continue;
     const cur = readText(join(simDir, rel));
     if (cur === null && ownedIfPresent.has(rel)) continue;
@@ -256,9 +271,12 @@ function checkSim(repoName) {
       mkdirSync(dirname(join(simDir, rel)), { recursive: true });
       writeFileSync(join(simDir, rel), fromTemplate(tpl, sim));
       // Carry the template's permission bits so a newly copied hook or script stays executable.
-      chmodSync(join(simDir, rel), statSync(join(templateDir, rel)).mode & 0o777);
+      chmodSync(join(simDir, rel), statSync(tplPath).mode & 0o777);
       fixed.push(rel);
-    } else add(cur === null ? "missing" : "differs", rel, cur === null ? "template-owned file missing" : "differs from template");
+    } else {
+      const source = variant ? `Baton ${variant} (private repo)` : "template";
+      add(cur === null ? "missing" : "differs", rel, cur === null ? "template-owned file missing" : `differs from ${source}`);
+    }
   }
 
   // index.html is sim-owned. Sync just the theme placeholder when the template uses it.
