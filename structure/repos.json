@@ -106,7 +106,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/ACPhasor",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "AC phasors for resistors, inductors, and capacitors: single elements, series RLC circuits, resonance, and AC power."
     },
     {
       "name": "Almanach",
@@ -225,7 +226,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/BasicCoordinatesAndSeasons",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Terrestrial and celestial coordinates and how Earth's axial tilt drives the seasons \u2014 a SceneryStack port of the NAAP lab."
     },
     {
       "name": "Baton",
@@ -359,7 +361,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/CapacitorLab",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Parallel-plate capacitors, dielectrics, and series/parallel combinations with live charge, voltage, E-field, and stored energy."
     },
     {
       "name": "CarnotHeatEngine",
@@ -397,7 +400,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/CarnotHeatEngine",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Carnot cycle simulation: a piston-cylinder with live PV and T\u2013S diagrams, an efficiency lab, and a reversed heat-pump/refrigerator cycle."
     },
     {
       "name": "CartCollisions",
@@ -532,6 +536,7 @@
         }
       ],
       "status": "active",
+      "shortDescription": "Vector calculus integral theorems: line integrals and work, flux, divergence and curl, Green's theorem, and Stokes' theorem.",
       "githubTopics": [
         "calculus"
       ]
@@ -648,6 +653,7 @@
         }
       ],
       "status": "active",
+      "shortDescription": "Explore gradients, directional derivatives, and level curves on interactive contour maps and 3D surfaces.",
       "githubTopics": [
         "calculus"
       ]
@@ -698,7 +704,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/CrystalLattice",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Crystal structure and diffraction: 2D Bravais lattices, cubic unit cells, close packing, Miller indices, and Penrose/hat aperiodic tilings."
     },
     {
       "name": "DataLab",
@@ -726,7 +733,8 @@
           "title": "Data Lab"
         }
       ],
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Browser lab-data plotter: import CSV or paste tables, select a range, fit proportional, linear, or quadratic models, inspect residuals, and export."
     },
     {
       "name": "DiffractionLab",
@@ -798,7 +806,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/DopplerEffect",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Visualize how sound wave fronts and observed frequency shift with relative motion between source and observer."
     },
     {
       "name": "DoubleIntegralBuilder",
@@ -834,6 +843,7 @@
         }
       ],
       "status": "active",
+      "shortDescription": "Build double Riemann sums, reverse integration bounds on curved regions, and explore polar area elements (r dr d\u03b8).",
       "githubTopics": [
         "calculus"
       ]
@@ -864,7 +874,8 @@
           "title": "Explore"
         }
       ],
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Map electric fields and potential from movable point charges using vector arrows, field lines, and a measuring probe."
     },
     {
       "name": "ElectricFieldOfDreams",
@@ -899,7 +910,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/ElectricFieldOfDreams",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Place charged particles to explore Coulomb interactions and an external electric field \u2014 a SceneryStack port of PhET Electric Field of Dreams."
     },
     {
       "name": "Electrochemistry",
@@ -978,6 +990,7 @@
         }
       ],
       "status": "active",
+      "shortDescription": "General Chemistry electron configurations: build orbital diagrams, spot periodic-table patterns, form ions, and solve configuration challenges.",
       "githubTopics": [
         "chemistry",
         "general-chemistry",
@@ -1151,7 +1164,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/ExtrasolarPlanets",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Detect exoplanets with radial-velocity Doppler wobble and transit light curves \u2014 a SceneryStack port of the NAAP Extrasolar Planets lab."
     },
     {
       "name": "FieldBoundary",
@@ -1182,7 +1196,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/FieldBoundary",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Maxwell boundary conditions for E/D and H/B at a planar interface with adjustable \u03b5\u1d63, \u03bc\u1d63, free surface charge, and surface current."
     },
     {
       "name": "FluidDynamics",
@@ -1216,7 +1231,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/FluidDynamics",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Real-time GPU fluid flow past an obstacle: laminar streamlines, K\u00e1rm\u00e1n vortex streets, and turbulent wakes."
     },
     {
       "name": "FluidPressureAndFlow",
@@ -1304,7 +1320,8 @@
           "title": "4f Optical System"
         }
       ],
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Spatial Fourier transforms with a lens: edit apertures and Fourier-plane filters in a 4f optical system and watch the image rebuild."
     },
     {
       "name": "GravitationalLensing",
@@ -1335,7 +1352,8 @@
           "title": "Microlensing"
         }
       ],
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Form gravitational arcs and Einstein rings with a foreground galaxy, and scrub through a stellar microlensing light curve."
     },
     {
       "name": "GravitationalWaves",
@@ -1377,7 +1395,8 @@
           "title": "Network"
         }
       ],
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Gravitational waves: spacetime strain, laser interferometry, extracting a black-hole chirp from noise, and sky localization with a detector network."
     },
     {
       "name": "HabitabilityLab",
@@ -1465,7 +1484,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/HabitableZones",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Compare circumstellar and galactic habitable zones with orbiting planets \u2014 a SceneryStack port of the NAAP Habitable Zones lab."
     },
     {
       "name": "HarmonicMotion",
@@ -1545,7 +1565,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/HeatTransfer",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "WebGPU thermal-field simulation of temperature, conduction, convection, heat-transport balance, and materials."
     },
     {
       "name": "HRDiagram",
@@ -1670,7 +1691,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/InterferometryLab",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Michelson, Mach-Zehnder, and Fabry-Perot interferometers: optical path length, phase, coherence, and interference fringes."
     },
     {
       "name": "LadyBug",
@@ -1705,7 +1727,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/LadyBug",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Explore 2D position, velocity, and acceleration vectors by driving a ladybug with motion traces and playback \u2014 a SceneryStack port of PhET Ladybug Motion 2D."
     },
     {
       "name": "Lasers",
@@ -1783,7 +1806,8 @@
           "title": "Challenge"
         }
       ],
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Lewis structures for General Chemistry: draw bonds and lone pairs with formal-charge and octet checks, compare resonance forms, and view 3D VSEPR shapes."
     },
     {
       "name": "LightAndAtoms",
@@ -1873,7 +1897,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/LightPropagation",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Explore light polarization and wave plates \u2014 linear, circular, and elliptical polarization through optical elements."
     },
     {
       "name": "LimitExplorer",
@@ -1908,6 +1933,7 @@
         }
       ],
       "status": "active",
+      "shortDescription": "Explore one-sided limits, epsilon\u2013delta bounds at discontinuities, and limits at infinity with interactive probes.",
       "githubTopics": [
         "calculus"
       ]
@@ -1965,7 +1991,8 @@
           "title": "SVD"
         }
       ],
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Visual linear algebra in the plane: span, matrix transforms, linear systems, eigenvectors, projections, change of basis, and the SVD."
     },
     {
       "name": "LockInAmplifier",
@@ -2010,7 +2037,8 @@
           "title": "Virtual Experiment"
         }
       ],
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Recover a weak sinusoidal signal from noise via reference mixing, low-pass filtering, and phase-sensitive detection."
     },
     {
       "name": "LunarLander",
@@ -2046,7 +2074,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/LunarLander",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Pilot a lunar module to a soft landing by balancing thrust, tilt, and gravity \u2014 a SceneryStack port of PhET Lunar Lander."
     },
     {
       "name": "MazeGame",
@@ -2081,7 +2110,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/MazeGame",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Navigate a particle through mazes using position, velocity, or acceleration vectors \u2014 a SceneryStack port of PhET Maze Game."
     },
     {
       "name": "MeanValueTheorem",
@@ -2112,6 +2142,7 @@
         }
       ],
       "status": "active",
+      "shortDescription": "Compare average and instantaneous speed along driving routes to see when and why the Mean Value Theorem holds.",
       "githubTopics": [
         "calculus"
       ]
@@ -2320,7 +2351,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/MotionsOfTheSun",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Trace the Sun's daily path, compare sidereal and solar time, and explore the zodiac \u2014 a SceneryStack port of the NAAP lab."
     },
     {
       "name": "MovingMan",
@@ -2360,7 +2392,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/MovingMan",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Explore 1D kinematics and position, velocity, and acceleration graphs \u2014 a SceneryStack port of PhET Moving Man."
     },
     {
       "name": "NewtonsSecondLaw",
@@ -2456,7 +2489,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/NuclideChart",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Chart of nuclides with real IAEA data: binding energies, magic numbers, isobar mass parabolas, half-life trends, and decay chains."
     },
     {
       "name": "OpticsLab",
@@ -2497,7 +2531,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/OpticsLab",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Geometric optics bench with ray and beam sources, mirrors, lenses, beam splitters, refraction interfaces, and diffraction."
     },
     {
       "name": "OscillationsAndChaos",
@@ -2542,7 +2577,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/OscillationsAndChaos",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Classical oscillations and chaos: single and double springs, simple pendulum, and chaotic double pendulum with phase-space views."
     },
     {
       "name": "Oscilloscope",
@@ -2572,7 +2608,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/Oscilloscope",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Bench oscilloscope with function generator or live microphone input: two channels, triggering, X-Y and FFT modes, cursors, and auto-measurements."
     },
     {
       "name": "ParticleZoo",
@@ -2644,7 +2681,8 @@
           "title": "Shielding"
         }
       ],
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Periodic trends for General Chemistry (H to Kr): atomic radius, ionization energy, electron affinity, and electronegativity via Slater shielding."
     },
     {
       "name": "PhotonInteractions",
@@ -2685,7 +2723,8 @@
           "title": "Annihilation"
         }
       ],
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Photons as particles: Compton scattering, X-ray bremsstrahlung and characteristic lines, pair production, and e\u207ae\u207b annihilation with a PET ring."
     },
     {
       "name": "PlanetaryConfigurations",
@@ -2814,7 +2853,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/Precession",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Spinning gyroscope dynamics: steady precession under gravity, nutation, and torque-free rigid-body tumbling."
     },
     {
       "name": "QuantumAtom3D",
@@ -2978,7 +3018,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/QubitSketch",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Drag-and-drop quantum circuit builder with live state simulation, Bloch spheres, amplitudes, probabilities, and measurements."
     },
     {
       "name": "RadioactivityAndStatistics",
@@ -3051,7 +3092,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/RadioWaves",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Wiggle an electron to radiate electromagnetic waves to a receiving antenna \u2014 a SceneryStack port of PhET Radio Waves & EM Fields."
     },
     {
       "name": "RelatedRates",
@@ -3091,6 +3133,7 @@
         }
       ],
       "status": "active",
+      "shortDescription": "Explore the chain rule and implicit differentiation through linked rates in a conical tank, sliding ladder, and oil slick.",
       "githubTopics": [
         "calculus"
       ]
@@ -3134,7 +3177,8 @@
           "title": "Thresholds"
         }
       ],
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Relativistic momentum and energy: approaching c (with Bertozzi's data), energy\u2013momentum four-vectors, relativistic collisions, and reaction thresholds."
     },
     {
       "name": "Resonance",
@@ -3175,7 +3219,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/Resonance",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Driven resonance in single and multiple mass-spring oscillators with phase analysis and Chladni plate patterns."
     },
     {
       "name": "RiemannSumBuilder",
@@ -3206,6 +3251,7 @@
         }
       ],
       "status": "active",
+      "shortDescription": "Build custom partitions and compare left, right, midpoint, trapezoidal, Simpson, and Darboux approximations to definite integrals.",
       "githubTopics": [
         "calculus"
       ]
@@ -3254,7 +3300,8 @@
           "title": "Brent\u2019s Method"
         }
       ],
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Step through six numerical root-finding methods \u2014 Bisection, Newton, False Position, Secant, Fixed-Point, and Brent's method."
     },
     {
       "name": "RotatingSky",
@@ -3295,7 +3342,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/RotatingSky",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Explore diurnal sky rotation linking horizon coordinates and the celestial sphere \u2014 a SceneryStack port of the NAAP Rotating Sky lab."
     },
     {
       "name": "RotationalDynamics",
@@ -3386,7 +3434,8 @@
           "title": "Global"
         }
       ],
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Pick P and S arrivals on real USGS seismograms to triangulate regional and global earthquake epicenters."
     },
     {
       "name": "SimplifiedMRI",
@@ -3469,6 +3518,7 @@
         }
       ],
       "status": "active",
+      "shortDescription": "First-order ODE explorer: sketch slope fields, compare Euler's method (with Heun and RK4) to exact curves, and model separable growth.",
       "githubTopics": [
         "calculus",
         "differential-equations"
@@ -3512,7 +3562,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/SolarSystemModels",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Compare Ptolemy's deferent-and-epicycle model with the heliocentric system and planetary configurations \u2014 a SceneryStack port of the NAAP lab."
     },
     {
       "name": "SpecialRelativity",
@@ -3561,7 +3612,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/SpecialRelativity",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Special relativity: moving light clock, Minkowski spacetime diagrams, ladder-and-barn length contraction, twin paradox, and relativistic Doppler."
     },
     {
       "name": "SpectroscopyLab",
@@ -3654,7 +3706,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/StandingWaves",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Longitudinal standing waves in open and stopped pipes: end reflection, displacement/pressure phase, and harmonic series."
     },
     {
       "name": "StellarWobble",
@@ -3743,7 +3796,8 @@
           "title": "Challenge"
         }
       ],
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Organic stereochemistry: chirality, CIP R/S assignment, Newman projections, cyclohexane chairs, and conformational energy."
     },
     {
       "name": "SternGerlach",
@@ -3775,7 +3829,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/SternGerlach",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Stern\u2013Gerlach spin lab: chain magnets, analyzers, and counters for spin-\u00bd and spin-1 atoms and compare counts with quantum theory."
     },
     {
       "name": "TheRamp",
@@ -3816,7 +3871,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/TheRamp",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Forces, friction, and energy on an inclined plane with live charts and playback \u2014 a SceneryStack port of PhET The Ramp."
     },
     {
       "name": "TitrationLab",
@@ -3884,7 +3940,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/TrackLab",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Browser video motion analysis: load a clip, calibrate distances, and auto-track moving objects across frames."
     },
     {
       "name": "TransitHunter",
@@ -3978,7 +4035,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/VariableStarPhotometry",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Register CCD star fields, blink epochs, measure aperture photometry, and find variable-star periods \u2014 a SceneryStack port of the NAAP lab."
     },
     {
       "name": "VernierScales",
@@ -4017,7 +4075,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/VernierScales",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Master the vernier principle across calipers, micrometers, and bevel protractors, with a multi-level reading practice game."
     },
     {
       "name": "WaveComposer",
@@ -4056,7 +4115,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/WaveComposer",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Real-time voice and sound analysis: compose harmonics, inspect live microphone waveforms and spectra, and explore vocal formants."
     },
     {
       "name": "Zenith",
@@ -4085,7 +4145,8 @@
         }
       ],
       "deployedUrl": "https://openlyceum.github.io/Zenith",
-      "status": "active"
+      "status": "active",
+      "shortDescription": "Interactive planetarium projecting the night sky for any observer latitude, longitude, and local sidereal time."
     }
   ]
 }
