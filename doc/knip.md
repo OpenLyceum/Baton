@@ -6,7 +6,7 @@ Run it inside the member repo after `npm ci`, using the fleet's Node 26 runtime.
 It reports unused files, exports, types, dependencies, and circular dependencies across
 the project. TypeScript and Biome remain responsible for their existing checks.
 
-Knip runs in a separate CI job with `unused-mode: required` for every SceneryStack
+Knip runs as a step of the CI build job with `unused-mode: required` for every SceneryStack
 simulation and SceneryStackTemplate (see [`knip-reviewed-baselines.md`](knip-reviewed-baselines.md)).
 Both default and production reports, stderr, and exit codes are uploaded as the
 `knip-reports` artifact. The reusable workflow still accepts `advisory` for exceptional
