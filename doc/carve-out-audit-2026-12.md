@@ -92,7 +92,7 @@ The bullet text is shortened here; the full text is in each sim's AGENTS.md.
 
 ## What is left
 
-- **Leak-inventory gaps (8):** file-private classes without a reachable parent in the suite (CartCollisions TableCellNode, ExoplanetsDatabase BoundField, RootFinding StartHandle, ACPhasor GraphInteractionHandler), classes that need a real runtime (TrackLab OpenCVTracker and CalibrationToolNode), and real retention (TrackLab KinematicsGraphNode; FluidDynamics ToolboxPanel, upstream). Each needs a test or a fix, not tooling.
+- **Leak-inventory gap (1):** FluidDynamics ToolboxPanel, held by the upstream `MeasuringTapeNode.dispose()` leak (sun #147). The other seven gaps were closed on 2026-12-16 with tests, and three of them needed real fixes: ACPhasor and TrackLab `ConfigurableGraph` now dispose their content subtrees, TrackLab's gesture handlers dispose their `RichDragListener`s, `CalibrationToolNode` builds its `KeypadDialog` lazily and disposes it, and `OpenCVTracker` gained a real `dispose()` (the old one, a reset, is now `reset()`).
 - **Hardcoded colours (7):** computed colours the scan cannot tell from literals (spectral tables, colormaps, gradient stops).
 - **Template drift and root layout (8):** real deviations: QuantumPotential's accuracy tsconfig, TrackLab's vite config and `videos/` (two bullets), OpticsLab's icon step, MeanValueTheorem's browser-test flag, FourierOptics' browser Playwright config, RotatingSky's `data/`, Zenith's coverage config.
 
