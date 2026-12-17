@@ -324,6 +324,17 @@ EOF
   assert_output --partial "no hardcoded colors outside"
 }
 
+@test "functions whose names end in rgb are not hardcoded colors" {
+  cat >"$SIM/src/intro/view/IntroNode.ts" <<'EOF'
+export function encodeSrgb(linear: number): number { return linear; }
+const red = encodeSrgb(0.5);
+const lab = oklabToSrgb(0.7, 0.1, 0.1);
+EOF
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "no hardcoded colors outside"
+}
+
 @test "rgba() with a literal channel is still a hardcoded color" {
   echo 'const c = `rgba(255, 255, 255, ${alpha})`;' >"$SIM/src/intro/view/IntroNode.ts"
   run_compliance "$SIM"

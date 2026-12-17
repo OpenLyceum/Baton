@@ -297,7 +297,8 @@ from pathlib import Path
 # Keep quoted text intact while removing comments, preserving source line numbers.
 # In particular, prose mentioning rgb() is not a CSS color declaration.
 tokens = re.compile(r'''("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|//[^\n]*|/\*[\s\S]*?\*/''')
-color = re.compile(r'"#[0-9a-fA-F]{3,8}"|rgba?\(')
+# \b keeps names that end in rgb (encodeSrgb, oklabToSrgb, a WGSL srgb()) from matching.
+color = re.compile(r'"#[0-9a-fA-F]{3,8}"|\brgba?\(')
 transparent = re.compile(r'rgba\( *0, *0, *0, *0 *\)')
 # A template literal whose three channels are all ${} interpolations is a colour computed
 # at run time (colormap, spectrum, blend), not a hardcoded value; the alpha may be a literal.
