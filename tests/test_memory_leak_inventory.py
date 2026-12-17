@@ -202,6 +202,21 @@ class MemoryLeakInventoryTests(unittest.TestCase):
         code, missing, _ = self.run_check()
         self.assertEqual((code, missing), (0, []))
 
+    def test_screen_view_descendants_are_skipped_whatever_their_name(self):
+        base = (
+            'import { ScreenView } from "scenerystack/sim";\n'
+            "export class SharedView extends ScreenView {\n"
+            "  public override dispose(): void {\n    super.dispose();\n  }\n}\n"
+        )
+        child = 'import { SharedView } from "./SharedView.js";\nexport class LessonView extends SharedView {}\n'
+        self.write({
+            "src/common/SharedView.ts": base,
+            "src/common/LessonView.ts": child,
+            "src/common/Panel.ts": node_with_dispose("PlainPanel"),
+        })
+        code, missing, _ = self.run_check()
+        self.assertEqual((code, missing), (1, ["PlainPanel"]))
+
     # ── Carve-outs ──────────────────────────────────────────────────────────
 
     def test_carve_out_hides_gap_and_orphans_are_reported(self):

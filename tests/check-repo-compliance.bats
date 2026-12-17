@@ -313,6 +313,38 @@ EOF
   assert_output --partial "no hardcoded colors outside"
 }
 
+@test "rgb() built entirely from interpolated channels is not a hardcoded color" {
+  cat >"$SIM/src/intro/view/IntroNode.ts" <<'EOF'
+const a = `rgb(${r}, ${g}, ${b})`;
+const b2 = `rgba(${Math.round(r)},${g},${b},${alpha})`;
+const c = `rgba(${r}, ${g}, ${b}, 0.5)`;
+EOF
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "no hardcoded colors outside"
+}
+
+@test "rgba() with a literal channel is still a hardcoded color" {
+  echo 'const c = `rgba(255, 255, 255, ${alpha})`;' >"$SIM/src/intro/view/IntroNode.ts"
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "WARN: possible hardcoded colors"
+}
+
+@test "hardcoded-colors carve-out with no hits warns as stale" {
+  printf '# AGENTS\n\n## Compliance carve-outs\n\n- **Hardcoded colours:** data palette.\n' >"$SIM/AGENTS.md"
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "delete the stale hardcoded-colors carve-out"
+}
+
+@test "hardcoded colors mentioned outside the carve-outs section are not stale" {
+  printf '# AGENTS\n\n## Notes\n\nNo hardcoded colors here.\n' >"$SIM/AGENTS.md"
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "no hardcoded colors outside"
+}
+
 # ── Accessibility ─────────────────────────────────────────────────────────────
 
 @test "no screen summary content warns" {

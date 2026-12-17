@@ -105,7 +105,7 @@ other `forceGC` / `expectNoListenerGrowth` tests. Missing disposal inventory ent
 a warning. Cover classes that define `dispose()` (in their own body, or inherited from a
 same-sim parent) in the suite file or document an exception as `` `memory-leak:<Class>` ``
 under `## Compliance carve-outs`. The inventory check skips `*ScreenView`, `*Screen`, and
-`*Sim` classes, and warns on carve-outs it no longer needs.
+`*Sim` classes (and any class that extends `ScreenView`, whatever its name), and warns on carve-outs it no longer needs.
 
 "Cover" means the suite uses the class: a value import, `new Foo()`, passing `Foo` to a
 helper, or a `name: "Foo …"` case. A name that only appears in an import path, a string or

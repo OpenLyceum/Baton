@@ -5,8 +5,8 @@
  * Disposal inventory for one or more SceneryStack sims: every src/ class that defines
  * dispose() (a method in its own body, or inherited from a parent class in the same sim)
  * must be exercised by tests/memory-leak.test.ts or carved out as `memory-leak:<Class>`
- * under AGENTS.md "## Compliance carve-outs". *ScreenView / *Screen / *Sim / YourModel
- * skip. Classes whose only cleanup is this.disposeEmitter.addListener / this.addDisposable
+ * under AGENTS.md "## Compliance carve-outs". *ScreenView / *Screen / *Sim / YourModel,
+ * and any class descending from ScreenView, skip. Classes whose only cleanup is this.disposeEmitter.addListener / this.addDisposable
  * on an external base are listed in --json as disposeEmitterOnly, not flagged.
  *
  * Baton has no TypeScript parser installed (TS 7 ships no JS API), so this uses a small
@@ -539,7 +539,9 @@ export function inventory(simDir) {
   const flagged = new Map(); // name → reason, before carve-outs
   const cleanupOnly = new Set();
   for (const c of classes) {
-    if (skipped(c.name)) continue;
+    // A ScreenView subclass lives for the life of the sim whatever its name (a shared base
+    // such as OpticsLab's RayTracingCommonView), so it is skipped like *ScreenView.
+    if (skipped(c.name) || ancestors(c).includes("ScreenView")) continue;
     const why = disposal(c);
     if (!why) {
       if (c.cleanupLine && !covered(c)) cleanupOnly.add(c.name);

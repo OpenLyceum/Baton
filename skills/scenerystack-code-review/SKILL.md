@@ -161,6 +161,8 @@ What the gate can't judge — check these by eye:
 - [ ] Colors go through `<Prefix>Colors.ts` `ProfileColorProperty`s, including canvas
   `fillStyle`/`addColorStop` theme chrome. Raw hex in a view fails the projector/dark
   profile (see scenerystack-color-profiles). The gate only *warns* on hardcoded colors.
+  A `rgb()`/`rgba()` template whose channels are all `${}` interpolations counts as computed,
+  not hardcoded, and a hardcoded-colors carve-out with no hits warns as stale.
 - [ ] Public-facing query parameters are marked `public: true`; debug-only ones are not (see
   scenerystack-query-parameters).
 - [ ] Any nested topical constants files (beyond the root `{Prefix}Constants.ts`) are

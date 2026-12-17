@@ -299,13 +299,17 @@ from pathlib import Path
 tokens = re.compile(r'''("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|//[^\n]*|/\*[\s\S]*?\*/''')
 color = re.compile(r'"#[0-9a-fA-F]{3,8}"|rgba?\(')
 transparent = re.compile(r'rgba\( *0, *0, *0, *0 *\)')
+# A template literal whose three channels are all ${} interpolations is a colour computed
+# at run time (colormap, spectrum, blend), not a hardcoded value; the alpha may be a literal.
+interp = r'\$\{[^}]*\}'
+computed = re.compile(rf'rgba?\(\s*{interp}\s*,\s*{interp}\s*,\s*{interp}\s*(?:,\s*(?:{interp}|[0-9.]+)\s*)?\)')
 for path in sorted(Path("src").rglob("*.ts")):
     if any(token in str(path) for token in ("Colors.ts", "Icon", "brand.ts")):
         continue
     source = path.read_text()
     code = tokens.sub(lambda m: m.group(1) if m.group(1) else "\n" * m.group(0).count("\n"), source)
     for line_number, line in enumerate(code.splitlines(), 1):
-        if color.search(transparent.sub("", line)):
+        if color.search(computed.sub("", transparent.sub("", line))):
             print(f"{path}:{line_number}:{line}")
 PYCOLORS
 )"
@@ -316,6 +320,8 @@ PYCOLORS
       warn "possible hardcoded colors outside <Prefix>Colors.ts (theme or document under AGENTS.md ## Compliance carve-outs):"
       echo "$color_hits" | sed 's/^/  /'
     fi
+  elif [ -f AGENTS.md ] && awk '/^## /{in_section = /^## Compliance carve-outs?[[:space:]]*$/} in_section' AGENTS.md | grep -qiE 'hardcoded colou?rs'; then
+    warn "no hardcoded colors outside <Prefix>Colors.ts, but AGENTS.md still carves them out — delete the stale hardcoded-colors carve-out"
   else
     pass "no hardcoded colors outside <Prefix>Colors.ts"
   fi
