@@ -340,6 +340,18 @@ PYCOLORS
     warn "no *ScreenSummaryContent.ts and no ScreenSummaryContent construction — a11y screen summaries appear unwired (ACCESSIBILITY.md)"
   fi
 
+  # Direct shape targets are candidates for review. A default outline can be appropriate.
+  if command -v node >/dev/null 2>&1; then
+    if focus_targets="$(node "$SCRIPT_DIR/check-focus-highlights.mjs")"; then
+      if [ -n "$focus_targets" ]; then
+        warn "review default focus highlights on custom controls (ACCESSIBILITY.md)"
+        printf '%s\n' "$focus_targets"
+      fi
+    else
+      warn "could not inspect custom focus highlights"
+    fi
+  fi
+
   # Keyboard help dialog (ACCESSIBILITY.md layer 2): every sim ships a
   # *KeyboardHelpContent.ts wired via createKeyboardHelpNode on each Screen.
   if [ -n "$(find src -name '*KeyboardHelpContent.ts' -print -quit)" ]; then

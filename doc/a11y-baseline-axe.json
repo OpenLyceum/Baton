@@ -1,0 +1,724 @@
+{
+ "generated": "2026-12-16",
+ "tool": "Baton/scripts/axe-smoke.spec.ts via test-axe.sh, chromium, default state of each screen, tags wcag2a/2aa/21a/21aa",
+ "sims": {
+  "ACPhasor": {
+   "screens": 4,
+   "rules": {
+    "listitem": 12,
+    "meta-viewport": 4
+   }
+  },
+  "AcceleratedMotion": {
+   "screens": 4,
+   "rules": {
+    "listitem": 49,
+    "meta-viewport": 4
+   }
+  },
+  "BackwardAcceleration": {
+   "screens": 2,
+   "rules": {
+    "button-name": 6,
+    "listitem": 14,
+    "meta-viewport": 2
+   }
+  },
+  "BasicCoordinatesAndSeasons": {
+   "screens": 3,
+   "rules": {
+    "listitem": 12,
+    "meta-viewport": 3
+   }
+  },
+  "BiomechanicsArm": {
+   "screens": 1,
+   "rules": {
+    "meta-viewport": 1
+   }
+  },
+  "CalorimetryLab": {
+   "screens": 4,
+   "rules": {
+    "listitem": 19,
+    "meta-viewport": 4
+   }
+  },
+  "CapacitorLab": {
+   "screens": 3,
+   "rules": {
+    "aria-input-field-name": 5,
+    "meta-viewport": 3,
+    "label": 1,
+    "listitem": 10
+   }
+  },
+  "CarnotHeatEngine": {
+   "screens": 3,
+   "rules": {
+    "listitem": 15,
+    "meta-viewport": 3
+   }
+  },
+  "CartCollisions": {
+   "screens": 4,
+   "rules": {
+    "listitem": 26,
+    "meta-viewport": 4,
+    "label": 2
+   }
+  },
+  "CentripetalMotion": {
+   "screens": 4,
+   "rules": {
+    "button-name": 14,
+    "listitem": 38,
+    "meta-viewport": 4,
+    "nested-interactive": 7
+   }
+  },
+  "CirculationLab": {
+   "screens": 5,
+   "rules": {
+    "meta-viewport": 5
+   }
+  },
+  "ColliderLab": {
+   "screens": 3,
+   "rules": {
+    "listitem": 13,
+    "meta-viewport": 3
+   }
+  },
+  "CollisionVideos": {
+   "screens": 4,
+   "rules": {
+    "listitem": 55,
+    "meta-viewport": 4
+   }
+  },
+  "ContourExplorer": {
+   "screens": 2,
+   "rules": {
+    "meta-viewport": 2
+   }
+  },
+  "CrystalLattice": {
+   "screens": 5,
+   "rules": {
+    "meta-viewport": 5,
+    "listitem": 9
+   }
+  },
+  "DataLab": {
+   "screens": 1,
+   "rules": {
+    "meta-viewport": 1
+   }
+  },
+  "DiffractionLab": {
+   "screens": 4,
+   "rules": {
+    "meta-viewport": 4,
+    "listitem": 9
+   }
+  },
+  "DopplerEffect": {
+   "screens": 1,
+   "rules": {
+    "listitem": 2,
+    "meta-viewport": 1
+   }
+  },
+  "DoubleIntegralBuilder": {
+   "screens": 2,
+   "rules": {
+    "meta-viewport": 2
+   }
+  },
+  "ElectricFieldMapper": {
+   "screens": 1,
+   "rules": {
+    "meta-viewport": 1
+   }
+  },
+  "ElectricFieldOfDreams": {
+   "screens": 1,
+   "rules": {
+    "listitem": 4,
+    "meta-viewport": 1
+   }
+  },
+  "Electrochemistry": {
+   "screens": 3,
+   "rules": {
+    "listitem": 9,
+    "meta-viewport": 3
+   }
+  },
+  "ElectronConfiguration": {
+   "screens": 4,
+   "rules": {
+    "button-name": 6,
+    "meta-viewport": 4,
+    "nested-interactive": 3
+   }
+  },
+  "EnergyTransformations": {
+   "screens": 4,
+   "rules": {
+    "button-name": 24,
+    "listitem": 22,
+    "meta-viewport": 4,
+    "nested-interactive": 12
+   }
+  },
+  "EquilibriumLab": {
+   "screens": 4,
+   "rules": {
+    "listitem": 18,
+    "meta-viewport": 4
+   }
+  },
+  "ExoplanetsDatabase": {
+   "screens": 4,
+   "rules": {
+    "button-name": 2,
+    "meta-viewport": 4,
+    "nested-interactive": 1,
+    "listitem": 12
+   }
+  },
+  "ExtrasolarPlanets": {
+   "screens": 2,
+   "rules": {
+    "meta-viewport": 2
+   }
+  },
+  "FieldBoundary": {
+   "screens": 2,
+   "rules": {
+    "meta-viewport": 2
+   }
+  },
+  "FluidDynamics": {
+   "screens": 2,
+   "rules": {
+    "listitem": 6,
+    "meta-viewport": 2
+   }
+  },
+  "FluidPressureAndFlow": {
+   "screens": 3,
+   "rules": {
+    "listitem": 21,
+    "meta-viewport": 3
+   }
+  },
+  "FourierOptics": {
+   "screens": 4,
+   "rules": {
+    "meta-viewport": 4,
+    "listitem": 14
+   }
+  },
+  "GravitationalLensing": {
+   "screens": 2,
+   "rules": {
+    "meta-viewport": 2
+   }
+  },
+  "GravitationalWaves": {
+   "screens": 4,
+   "rules": {
+    "listitem": 19,
+    "meta-viewport": 4
+   }
+  },
+  "HRDiagram": {
+   "screens": 4,
+   "rules": {
+    "meta-viewport": 4,
+    "listitem": 9
+   }
+  },
+  "HabitabilityLab": {
+   "screens": 5,
+   "rules": {
+    "listitem": 55,
+    "meta-viewport": 5
+   }
+  },
+  "HabitableZones": {
+   "screens": 2,
+   "rules": {
+    "listitem": 2,
+    "meta-viewport": 2
+   }
+  },
+  "HarmonicMotion": {
+   "screens": 2,
+   "rules": {
+    "button-name": 2,
+    "listitem": 31,
+    "meta-viewport": 2,
+    "nested-interactive": 1
+   }
+  },
+  "HeatTransfer": {
+   "screens": 5,
+   "rules": {
+    "listitem": 21,
+    "meta-viewport": 5
+   }
+  },
+  "ImpulseTheorem": {
+   "screens": 3,
+   "rules": {
+    "listitem": 37,
+    "meta-viewport": 3
+   }
+  },
+  "InterferometryLab": {
+   "screens": 3,
+   "rules": {
+    "meta-viewport": 3,
+    "listitem": 2
+   }
+  },
+  "LadyBug": {
+   "screens": 1,
+   "rules": {
+    "image-alt": 2,
+    "listitem": 15,
+    "meta-viewport": 1
+   }
+  },
+  "Lasers": {
+   "screens": 2,
+   "rules": {
+    "label": 2,
+    "listitem": 12,
+    "meta-viewport": 2
+   }
+  },
+  "LewisStructures": {
+   "screens": 3,
+   "rules": {
+    "meta-viewport": 3,
+    "listitem": 3
+   }
+  },
+  "LightAndAtoms": {
+   "screens": 3,
+   "rules": {
+    "meta-viewport": 3,
+    "listitem": 10
+   }
+  },
+  "LightPropagation": {
+   "screens": 4,
+   "rules": {
+    "listitem": 28,
+    "meta-viewport": 4
+   }
+  },
+  "LimitExplorer": {
+   "screens": 2,
+   "rules": {
+    "meta-viewport": 2
+   }
+  },
+  "LinearTransformations": {
+   "screens": 7,
+   "rules": {
+    "meta-viewport": 7,
+    "button-name": 44,
+    "nested-interactive": 22,
+    "listitem": 4
+   }
+  },
+  "LockInAmplifier": {
+   "screens": 5,
+   "rules": {
+    "meta-viewport": 5,
+    "listitem": 14
+   }
+  },
+  "LunarLander": {
+   "screens": 1,
+   "rules": {
+    "meta-viewport": 1
+   }
+  },
+  "MazeGame": {
+   "screens": 1,
+   "rules": {
+    "listitem": 7,
+    "meta-viewport": 1
+   }
+  },
+  "MeanValueTheorem": {
+   "screens": 2,
+   "rules": {
+    "meta-viewport": 2
+   }
+  },
+  "MercuryElongations": {
+   "screens": 2,
+   "rules": {
+    "listitem": 3,
+    "meta-viewport": 2
+   }
+  },
+  "MolScope": {
+   "screens": 3,
+   "rules": {
+    "listitem": 24,
+    "meta-viewport": 3
+   }
+  },
+  "MotionMatch": {
+   "screens": 2,
+   "rules": {
+    "meta-viewport": 2
+   }
+  },
+  "MotionSensor": {
+   "screens": 2,
+   "rules": {
+    "meta-viewport": 2
+   }
+  },
+  "MotionsOfTheSun": {
+   "screens": 3,
+   "rules": {
+    "listitem": 12,
+    "meta-viewport": 3
+   }
+  },
+  "MovingMan": {
+   "screens": 2,
+   "rules": {
+    "meta-viewport": 2,
+    "button-name": 1,
+    "listitem": 5
+   }
+  },
+  "NewtonsSecondLaw": {
+   "screens": 4,
+   "rules": {
+    "listitem": 32,
+    "meta-viewport": 4,
+    "button-name": 12,
+    "nested-interactive": 6
+   }
+  },
+  "NuclideChart": {
+   "screens": 6,
+   "rules": {
+    "meta-viewport": 6,
+    "listitem": 20
+   }
+  },
+  "OpticsLab": {
+   "screens": 4,
+   "rules": {
+    "button-name": 8,
+    "label": 4,
+    "meta-viewport": 4
+   }
+  },
+  "OscillationsAndChaos": {
+   "screens": 4,
+   "rules": {
+    "label": 21,
+    "listitem": 8,
+    "meta-viewport": 4
+   }
+  },
+  "Oscilloscope": {
+   "screens": 1,
+   "rules": {
+    "meta-viewport": 1
+   }
+  },
+  "ParticleZoo": {
+   "screens": 4,
+   "rules": {
+    "listitem": 11,
+    "meta-viewport": 4,
+    "button-name": 2,
+    "nested-interactive": 1
+   }
+  },
+  "PeriodicTrends": {
+   "screens": 2,
+   "rules": {
+    "listitem": 10,
+    "meta-viewport": 2
+   }
+  },
+  "PhotonInteractions": {
+   "screens": 4,
+   "rules": {
+    "listitem": 13,
+    "meta-viewport": 4
+   }
+  },
+  "PlanetaryConfigurations": {
+   "screens": 5,
+   "rules": {
+    "listitem": 21,
+    "meta-viewport": 5
+   }
+  },
+  "PlateTectonics": {
+   "screens": 3,
+   "rules": {
+    "listitem": 21,
+    "meta-viewport": 3
+   }
+  },
+  "Precession": {
+   "screens": 3,
+   "rules": {
+    "listitem": 6,
+    "meta-viewport": 3
+   }
+  },
+  "QuantumAtom3D": {
+   "screens": 5,
+   "rules": {
+    "button-name": 34,
+    "listitem": 27,
+    "meta-viewport": 5,
+    "nested-interactive": 17
+   }
+  },
+  "QuantumPotential": {
+   "screens": 4,
+   "rules": {
+    "button-name": 16,
+    "meta-viewport": 4,
+    "nested-interactive": 8,
+    "label": 12,
+    "listitem": 6
+   }
+  },
+  "QuantumScattering": {
+   "screens": 2,
+   "rules": {
+    "aria-allowed-attr": 4,
+    "listitem": 12,
+    "meta-viewport": 2
+   }
+  },
+  "QubitSketch": {
+   "screens": 1,
+   "rules": {
+    "button-name": 3,
+    "meta-viewport": 1
+   }
+  },
+  "RadioWaves": {
+   "screens": 1,
+   "rules": {
+    "listitem": 10,
+    "meta-viewport": 1
+   }
+  },
+  "RadioactivityAndStatistics": {
+   "screens": 2,
+   "rules": {
+    "listitem": 7,
+    "meta-viewport": 2
+   }
+  },
+  "RelatedRates": {
+   "screens": 4,
+   "rules": {
+    "meta-viewport": 4
+   }
+  },
+  "RelativisticDynamics": {
+   "screens": 4,
+   "rules": {
+    "listitem": 34,
+    "meta-viewport": 4
+   }
+  },
+  "Resonance": {
+   "screens": 4,
+   "rules": {
+    "aria-allowed-attr": 6,
+    "label": 18,
+    "listitem": 10,
+    "meta-viewport": 4,
+    "role-img-alt": 5,
+    "button-name": 4,
+    "nested-interactive": 2
+   }
+  },
+  "RiemannSumBuilder": {
+   "screens": 2,
+   "rules": {
+    "listitem": 7,
+    "meta-viewport": 2
+   }
+  },
+  "RootFinding": {
+   "screens": 6,
+   "rules": {
+    "meta-viewport": 6
+   }
+  },
+  "RotatingSky": {
+   "screens": 3,
+   "rules": {
+    "label": 4,
+    "listitem": 12,
+    "meta-viewport": 3
+   }
+  },
+  "RotationalDynamics": {
+   "screens": 3,
+   "rules": {
+    "listitem": 51,
+    "meta-viewport": 3,
+    "button-name": 4,
+    "nested-interactive": 2
+   }
+  },
+  "SeismologyLab": {
+   "screens": 3,
+   "rules": {
+    "listitem": 3,
+    "meta-viewport": 3,
+    "button-name": 2,
+    "label": 2
+   }
+  },
+  "SimplifiedMRI": {
+   "screens": 3,
+   "rules": {
+    "listitem": 7,
+    "meta-viewport": 3
+   }
+  },
+  "SlopeFields": {
+   "screens": 3,
+   "rules": {
+    "meta-viewport": 3,
+    "listitem": 5
+   }
+  },
+  "SolarSystemModels": {
+   "screens": 2,
+   "rules": {
+    "listitem": 5,
+    "meta-viewport": 2
+   }
+  },
+  "SpecialRelativity": {
+   "screens": 5,
+   "rules": {
+    "listitem": 14,
+    "meta-viewport": 5
+   }
+  },
+  "SpectroscopyLab": {
+   "screens": 4,
+   "rules": {
+    "meta-viewport": 4,
+    "listitem": 9
+   }
+  },
+  "StandingWaves": {
+   "screens": 4,
+   "rules": {
+    "listitem": 19,
+    "meta-viewport": 4
+   }
+  },
+  "StellarWobble": {
+   "screens": 4,
+   "rules": {
+    "meta-viewport": 4,
+    "listitem": 9
+   }
+  },
+  "Stereochemistry": {
+   "screens": 5,
+   "rules": {
+    "meta-viewport": 5,
+    "listitem": 2
+   }
+  },
+  "SternGerlach": {
+   "screens": 1,
+   "rules": {
+    "listitem": 5,
+    "meta-viewport": 1
+   }
+  },
+  "TheRamp": {
+   "screens": 2,
+   "rules": {
+    "label": 8,
+    "listitem": 9,
+    "meta-viewport": 2
+   }
+  },
+  "TitrationLab": {
+   "screens": 3,
+   "rules": {
+    "listitem": 3,
+    "meta-viewport": 3
+   }
+  },
+  "TrackLab": {
+   "screens": 1,
+   "rules": {
+    "listitem": 2,
+    "meta-viewport": 1
+   }
+  },
+  "TransitHunter": {
+   "screens": 5,
+   "rules": {
+    "listitem": 26,
+    "meta-viewport": 5
+   }
+  },
+  "VariableStarPhotometry": {
+   "screens": 4,
+   "rules": {
+    "listitem": 4,
+    "meta-viewport": 4
+   }
+  },
+  "VernierScales": {
+   "screens": 4,
+   "rules": {
+    "meta-viewport": 4,
+    "listitem": 6,
+    "button-name": 1
+   }
+  },
+  "WaveComposer": {
+   "screens": 3,
+   "rules": {
+    "label": 4,
+    "meta-viewport": 3,
+    "listitem": 2
+   }
+  },
+  "Zenith": {
+   "screens": 1,
+   "rules": {
+    "meta-viewport": 1
+   }
+  }
+ }
+}

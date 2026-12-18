@@ -76,6 +76,14 @@ sliders. Good fleet references: `FourierOptics`, `MazeGame`, and `BasicCoordinat
   directly (the PhET-idiomatic structure, as in OscillationsAndChaos). Pick one per sim.
 - Every draggable object is operable from the keyboard via `KeyboardDragListener`
   (or `KeyboardListener` for discrete controls).
+- Tab to each custom control and move it with the keyboard. For a small or nonrectangular
+  target, set `focusHighlight` in local coordinates, for example `Shape.circle(0, 0, radius + 5)`
+  for a centered disk. Translation and rotation carry the outline with the node. Update the
+  shape when its local geometry changes. Check that the ring stays visible in both color
+  profiles. A mouse or touch area alone does not set the keyboard outline.
+- The compliance check warns about directly constructed focusable circles, lines and paths
+  without an explicit highlight. Review these manually. It cannot check visual contrast,
+  infer geometry inside composite nodes or verify that a custom outline tracks a moving target.
 - Each screen provides a `*KeyboardHelpContent` (extends `TwoColumnKeyboardHelpContent`)
   wired through `createKeyboardHelpNode` in the `Screen`, starting from a
   `BasicActionsKeyboardHelpSection` plus sim-specific sections.

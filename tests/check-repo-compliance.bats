@@ -919,3 +919,32 @@ STUB
   refute_output --partial "bootstrap chain"
   refute_output --partial "src/preferences/ is missing"
 }
+
+@test "default focus highlights on custom shapes warn without failing compliance" {
+  cat >"$SIM/src/Handles.ts" <<'TS'
+const first = new Circle(5, { focusable: true });
+const second = new (InteractiveHighlighting(Circle))(5, { focusable: true });
+const third = new Path(shape, { focusable: true, focusHighlight: shape });
+const cursor = new Line(0, 0, 10, 0, { focusable: true });
+cursor.focusHighlight = outline;
+const plot = new Rectangle(0, 0, 100, 100, { focusable: true });
+// new Circle(5, { focusable: true });
+function one() { const knob = new Circle(6, { focusable: true }); }
+function two() { const knob = new Circle(6, { focusable: true }); knob.focusHighlight = outline; }
+const point = new Circle(5, { tagName: "button" });
+const inactive = new Circle(5, { tagName: "button", focusable: false });
+TS
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "WARN: review default focus highlights"
+  assert_output --partial "src/Handles.ts:1 (Circle)"
+  assert_output --partial "src/Handles.ts:2 (Circle)"
+  refute_output --partial "src/Handles.ts:3"
+  refute_output --partial "src/Handles.ts:4"
+  refute_output --partial "src/Handles.ts:6"
+  refute_output --partial "src/Handles.ts:7"
+  assert_output --partial "src/Handles.ts:8 (Circle)"
+  refute_output --partial "src/Handles.ts:9"
+  assert_output --partial "src/Handles.ts:10 (Circle)"
+  refute_output --partial "src/Handles.ts:11"
+}
