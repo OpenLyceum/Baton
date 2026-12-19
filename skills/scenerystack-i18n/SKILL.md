@@ -103,7 +103,7 @@ This only works if every visible string is a `StringProperty` passed to its node
 
 - Adding a key to `strings_en.json` only → `npm run check` fails (good — fix the other files).
 - `` `${value} m/s` `` or `label + unit` → not translatable; use a pattern string.
-- `pattern.replace("{{x}}", …)` by hand → use `StringUtils.fillIn` (or `PatternStringProperty`).
+- `pattern.replace("{{x}}", …)` by hand → use `StringUtils.fillIn` (or `PatternStringProperty`); the `no-manual-placeholder-replace` Biome plugin flags it.
 - Caching `stringProperty.value` once at construction → text won't follow a locale change.
 
 Related skills: scenerystack-strings, scenerystack-preferences.

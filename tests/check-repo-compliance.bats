@@ -435,6 +435,21 @@ EOF
   assert_output --partial "missing locale file(s): strings_fr.json"
 }
 
+@test "flat a11y.screenSummary warns" {
+  echo '{"title":"Fixture","screens":{"intro":"Intro"},"a11y":{"screenSummary":{}},"preferences":{}}' \
+    >"$SIM/src/i18n/strings_en.json"
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "WARN: strings A11Y-SHAPE: flat a11y.screenSummary"
+}
+
+@test "String.replace on a {{placeholder}} warns" {
+  echo 'export const a = (p: string) => p.replace("{{value}}", "1");' >"$SIM/src/intro/view/Fill.ts"
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "WARN: strings MANUAL-FILL: 1 site(s), e.g. src/intro/view/Fill.ts:1"
+}
+
 # ── Tests / hooks ─────────────────────────────────────────────────────────────
 
 @test "test co-located under src/ fails" {
