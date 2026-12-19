@@ -16,7 +16,9 @@
     "a11y:loop:init": "node scripts/a11y-fleet-loop.mjs --init",
     "a11y:loop": "node scripts/a11y-fleet-loop.mjs --run",
     "a11y:loop:status": "node scripts/a11y-fleet-loop.mjs --status",
-    "a11y:loop:tick": "node scripts/a11y-fleet-loop.mjs --tick"
+    "a11y:loop:tick": "node scripts/a11y-fleet-loop.mjs --tick",
+    "strings:audit": "node scripts/audit-strings.mjs",
+    "strings:status": "node scripts/audit-strings.mjs --write-status"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

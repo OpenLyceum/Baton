@@ -93,7 +93,7 @@ sliders. Good fleet references: `FourierOptics`, `MazeGame`, and `BasicCoordinat
 ```
 src/
   i18n/
-    StringManager.ts          → add getA11yStrings() returning stringProperties.a11y
+    StringManager.ts          → getA11yStrings() (whole tree) + get<Screen>A11yStrings()
     strings_en.json           → add an "a11y" group (see below)
     strings_fr.json           → same keys, translated  (build fails otherwise)
     strings_es.json           → same keys, translated
@@ -103,19 +103,25 @@ src/
     <Sim>KeyboardHelpContent.ts
 ```
 
-The `a11y` string group, at minimum:
+The `a11y` string group, at minimum — one group per screen, keyed like `"screens"`
+(here a single screen `intro`), with shared text in `"common"` if needed:
 
 ```json
 "a11y": {
-  "screenSummary": {
-    "playArea": "...",
-    "controlArea": "...",
-    "interactionHint": "..."
-  },
-  "currentDetails": "...",
-  "controls": { "<name>Name": "...", "<name>HelpText": "..." }
+  "intro": {
+    "screenSummary": {
+      "playArea": "...",
+      "controlArea": "...",
+      "interactionHint": "..."
+    },
+    "currentDetails": "...",
+    "controls": { "<name>Name": "...", "<name>HelpText": "..." }
+  }
 }
 ```
+
+A screen reads its own group: `StringManager.getInstance().getIntroA11yStrings()`
+(`= stringProperties.a11y.intro`). Full JSON and getter layout: [CONVENTIONS.md §4](CONVENTIONS.md#4-internationalization).
 
 The compile-time `satisfies` parity checks in `StringManager.ts` guarantee no locale is
 missing an `a11y` key — a missing translation is a **build error**, not a silent gap.
@@ -142,7 +148,7 @@ sim (or after `create-sim` / template fork), clear them:
 | Trap | Why it happens | What “done” looks like |
 |---|---|---|
 | Keyboard-help **stub** | Template ships `BasicActions` only | Slider / time / combo / move sections, or `fromHotkeyData` / `create*KeyboardHelpSection` for real interactions |
-| Flat or nested a11y keys | Strings stuffed under `solver.a11y*` or `resonance.a11y` | Top-level `"a11y"` with `screenSummary` + `getA11yStrings()` (or per-screen `*A11yStrings`) |
+| Flat or nested a11y keys | Strings stuffed under `solver.a11y*` or `resonance.a11y` | Top-level `"a11y"` nested per screen (`a11y.<screenKey>.screenSummary`), `getA11yStrings()` + `get<Screen>A11yStrings()` |
 | Pointer `DragListener` only | Grip/orbit chrome without documenting the keyboard path | `RichDragListener` / `KeyboardDragListener` / `AccessibleSlider`, **or** a `pointer-only` comment naming the slider/hotkey that owns arrows |
 | Inline-only screen summary | `new ScreenSummaryContent({…})` inside LabView | Prefer a dedicated `*ScreenSummaryContent.ts` (compliance allows inline; template pattern does not) |
 

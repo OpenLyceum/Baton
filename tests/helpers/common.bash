@@ -184,13 +184,27 @@ EOF
   echo "export default {};" >"$dir/src/preferences/fixtureSimQueryParameters.ts"
 
   cat >"$dir/src/i18n/StringManager.ts" <<'EOF'
+/**
+ * ── How to add a string ──
+ */
 void (stringsEs satisfies typeof stringsEn);
 void (stringsEn satisfies typeof stringsEs);
 void (stringsFr satisfies typeof stringsEn);
 void (stringsEn satisfies typeof stringsFr);
+const stringProperties = LocalizedString.getNestedStringProperties({ en: stringsEn, fr: stringsFr, es: stringsEs });
+export class StringManager {
+  private static instance: StringManager | null = null;
+  private constructor() {}
+  public getTitleStringProperty() { return stringProperties.titleStringProperty; }
+  public getScreenNames() { return stringProperties.screens; }
+  public getA11yStrings() { return stringProperties.a11y; }
+  public getIntroA11yStrings() { return stringProperties.a11y.intro; }
+  public getPreferences() { return stringProperties.preferences; }
+}
 EOF
   for loc in en es fr; do
-    echo '{}' >"$dir/src/i18n/strings_$loc.json"
+    echo '{"title":"Fixture","screens":{"intro":"Intro"},"a11y":{"intro":{"screenSummary":{"playArea":"Play"}}},"preferences":{"title":"Simulation"}}' \
+      >"$dir/src/i18n/strings_$loc.json"
   done
 
   echo 'export class FixtureModel { public dispose(): void {} }' >"$dir/src/intro/model/FixtureModel.ts"
