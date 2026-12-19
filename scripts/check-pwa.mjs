@@ -207,13 +207,15 @@ try {
 
   if (args["check-single"] && packageJson.scripts?.["build:single"]) {
     const single = new URL(`${args.repo}-single.html`, app);
-    await fileSize(single);
+    const singleSize = await fileSize(single);
     assert.ok(!cachedFiles.has(single.pathname), "The single-file build must stay out of the precache");
     await context.setOffline(false);
     const downloadPage = await page.goto(single.href);
     assert.equal(downloadPage.status(), 200, "Single-file build must be reachable");
     assert.ok(!downloadPage.fromServiceWorker(), "Single-file build must bypass the app-shell fallback");
-    assert.equal(await downloadPage.text(), await readFile(localFile(single), "utf8"));
+    // Chromium evicts multi-megabyte bodies from the inspector cache, so response.text() is unreliable here.
+    const received = await page.evaluate(() => performance.getEntriesByType("navigation")[0]?.decodedBodySize);
+    assert.equal(received, singleSize, "Single-file navigation must return the complete file");
     console.log("Single-file navigation passed");
   }
 } finally {
