@@ -26,9 +26,44 @@ default.
 > video scrubbers, decorative hit-targets) may stay mouse/touch-only when an equivalent
 > keyboard path already exists elsewhere (sliders, toolbar pan, hotkeys).
 
+## Feature flags (the same in every sim)
+
+The accessibility features a sim offers are switched on in two files that must agree:
+`src/init.ts` (the SceneryStack `init()` call, which sets `phet.chipper.simFeatures`) and the
+`PreferencesModel` in `src/main.ts` (which builds the Preferences dialog). The compliance check
+enforces this table.
+
+| Feature | `src/init.ts` | `src/main.ts` `PreferencesModel` | Standard |
+|---|---|---|---|
+| Interactive description (PDOM, screen readers) | leave unset (defaults to `true`) | — | **required on** |
+| Interactive highlights (mouse/touch hover outlines, toggle in Preferences → Visual) | leave unset (defaults to `true`) | `visualOptions.supportsInteractiveHighlights: true` | **required on** |
+| Projector mode (high-contrast light profile) | `colorProfiles: ["default", "projector"]` | `visualOptions.supportsProjectorMode: true` | **required on** |
+| Pan and zoom | leave unset (defaults to `true`) | — | **required on** |
+| Sound | `supportsSound: true` | `audioOptions.supportsSound: true` | opt-in; both or neither |
+| Voicing (text-to-speech) | `supportsVoicing: true` | `audioOptions.supportsVoicing: true` | opt-in; both or neither |
+| Core Voicing | — | — | **never** (PhET-internal; asserts against `supportsVoicing`) |
+| Gesture control | — | `inputOptions.supportsGestureControl: true` | opt-in |
+
+Rules:
+
+- **Never set a required feature to `false`**, in either file or through a computed value. The
+  framework defaults are the standard, so `init.ts` does not repeat them.
+- Keyboard **focus** highlights are always on and are not a flag. `supportsInteractiveHighlights`
+  only controls the extra highlights that follow the mouse or a finger.
+- Sound and Voicing are each enabled in **both** files or in neither. `init.ts` turns the feature
+  on for the runtime; `main.ts` adds its Preferences → Audio controls. One without the other
+  leaves a dead toggle or an unreachable feature.
+- Voicing is optional while the fleet completes the three required layers below. A sim that opts
+  in (MazeGame, OscillationsAndChaos, Resonance and WaveComposer as of 2026-12-20) still needs
+  those layers in full.
+- Sim-specific controls go in a single `<Prefix>PreferencesNode` under `customPreferences` on the
+  tab they belong to (usually `simulationOptions`), not in new feature flags.
+
+Reference: `SceneryStackTemplate/src/init.ts` and `SceneryStackTemplate/src/main.ts`.
+
 ## The three required layers (this phase)
 
-Voicing / sonification is deferred to a later phase. Every sim must implement these three:
+Voicing / sonification is optional for now (see [Feature flags](#feature-flags-the-same-in-every-sim)). Every sim must implement these three:
 
 ### 1. PDOM names & help text
 
@@ -130,6 +165,7 @@ missing an `a11y` key — a missing translation is a **build error**, not a sile
 
 Copy this into each sim's accessibility PR and tick every box:
 
+- [ ] Feature flags match the [table](#feature-flags-the-same-in-every-sim); the compliance check passes.
 - [ ] `a11y` string group added to `StringManager` and **all** locale JSON files; build is green.
 - [ ] Every interactive node has an `accessibleName`, and every non-obvious control has an `accessibleHelpText`.
 - [ ] A `*ScreenSummaryContent` exists for each screen and is registered via `screenSummaryContent`.

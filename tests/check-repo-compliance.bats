@@ -636,6 +636,43 @@ strict_compliance() {
   assert_output --partial "must take version from package.json"
 }
 
+@test "main.ts without interactive highlights fails the a11y flags rule" {
+  sed -i 's/supportsInteractiveHighlights: true/supportsInteractiveHighlights: false/' "$SIM/src/main.ts"
+  strict_compliance "$SIM"
+  assert_failure
+  assert_output --partial "main.ts lacks supportsInteractiveHighlights: true"
+  assert_output --partial "required feature not literally true: supportsInteractiveHighlights"
+}
+
+@test "init.ts disabling interactive description fails the a11y flags rule" {
+  echo 'const o = { supportsInteractiveDescription: false };' >>"$SIM/src/init.ts"
+  strict_compliance "$SIM"
+  assert_failure
+  assert_output --partial "required feature not literally true: supportsInteractiveDescription"
+}
+
+@test "voicing in init.ts without the Preferences toggle fails the a11y flags rule" {
+  echo 'const o = { supportsVoicing: true };' >>"$SIM/src/init.ts"
+  strict_compliance "$SIM"
+  assert_failure
+  assert_output --partial "supportsVoicing must be true in both init.ts and main.ts audioOptions"
+}
+
+@test "sound enabled in both init.ts and main.ts passes the a11y flags rule" {
+  echo 'const o = { supportsSound: true };' >>"$SIM/src/init.ts"
+  echo 'const a = { audioOptions: { supportsSound: true } };' >>"$SIM/src/main.ts"
+  strict_compliance "$SIM"
+  assert_success
+  assert_output --partial "accessibility feature flags follow ACCESSIBILITY.md"
+}
+
+@test "supportsCoreVoicing fails the a11y flags rule" {
+  echo 'const a = { audioOptions: { supportsCoreVoicing: true } };' >>"$SIM/src/main.ts"
+  strict_compliance "$SIM"
+  assert_failure
+  assert_output --partial "supportsCoreVoicing is PhET-internal"
+}
+
 @test "leftover exampleToggle fails in strict mode" {
   echo 'export const exampleToggle = true;' >>"$SIM/src/preferences/fixtureSimQueryParameters.ts"
   strict_compliance "$SIM"

@@ -729,6 +729,36 @@ PY
     pass "init.ts version comes from package.json"
   fi
 
+  # Accessibility feature flags (ACCESSIBILITY.md → Feature flags). init.ts and the
+  # PreferencesModel in main.ts must agree, and required features are never switched off.
+  if [ -f src/init.ts ] && [ -f src/main.ts ]; then
+    a11y_init="$(grep -vE '^\s*(//|\*|/\*)' src/init.ts)"
+    a11y_main="$(grep -vE '^\s*(//|\*|/\*)' src/main.ts)"
+    a11y_both="$a11y_init
+$a11y_main"
+    a11y_bad=""
+    for flag in supportsInteractiveHighlights supportsProjectorMode; do
+      grep -qE "\b${flag}:\s*true\b" <<<"$a11y_main" || a11y_bad="$a11y_bad; main.ts lacks ${flag}: true"
+    done
+    off="$(grep -ohE '\bsupports(InteractiveDescription|InteractiveHighlights|PanAndZoom|ProjectorMode):\s*[^,}[:space:]]+' <<<"$a11y_both" \
+      | grep -vE ':\s*true$' | sed -E 's/:.*//' | sort -u | xargs || true)"
+    [ -n "$off" ] && a11y_bad="$a11y_bad; required feature not literally true: $off"
+    grep -qE '\bsupportsCoreVoicing\b' <<<"$a11y_both" \
+      && a11y_bad="$a11y_bad; supportsCoreVoicing is PhET-internal, use supportsVoicing"
+    for flag in supportsSound supportsVoicing; do
+      in_init=0; in_main=0
+      grep -qE "\b${flag}:\s*true\b" <<<"$a11y_init" && in_init=1
+      grep -qE "\b${flag}:\s*true\b" <<<"$a11y_main" && in_main=1
+      [ "$in_init" != "$in_main" ] \
+        && a11y_bad="$a11y_bad; ${flag} must be true in both init.ts and main.ts audioOptions, or in neither"
+    done
+    if [ -n "$a11y_bad" ]; then
+      new_rule "accessibility feature flags (ACCESSIBILITY.md → Feature flags):${a11y_bad#;}"
+    else
+      pass "accessibility feature flags follow ACCESSIBILITY.md"
+    fi
+  fi
+
   # Template leftovers — placeholder preference/a11y strings and Sim* files (the template itself ships them).
   if grep -q '"name": "scenerystack-template"' package.json; then
     leftovers=""

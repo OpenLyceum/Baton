@@ -164,6 +164,7 @@ EOF
   cat >"$dir/src/main.ts" <<'EOF'
 import "./brand.js";
 import "./init.js";
+const preferences = { visualOptions: { supportsProjectorMode: true, supportsInteractiveHighlights: true } };
 EOF
   for f in assert splash brand; do
     echo "export {};" >"$dir/src/$f.ts"
