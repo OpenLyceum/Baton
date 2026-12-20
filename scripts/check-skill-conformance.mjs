@@ -227,7 +227,52 @@ export function sliderlessNumberControls(code) {
 }
 
 // ── import following for keyboard-help-sections ──────────────────────────────
-const IMPORT_RE = /^\s*(?:import|export(?=\s*\{))\s+(?!type\s)([^;]*?)\s+from\s+["'](\.{1,2}\/[^"']+)\.js["']/gm;
+const IMPORT_RE = /^\s*(?:import|export(?=\s*\{))\s+(?!type\s)([^;]*?)\s+from\s+["'](\.{1,2}\/[^"']+|@openlyceum\/[^"']+)\.js["']/gm;
+
+/**
+ * Where an import specifier points, as a rel path. A shared fleet package
+ * (`@openlyceum/<pkg>/<path>.js`, e.g. Keystone's video-analysis engine) maps to the
+ * TypeScript source it ships under node_modules/@openlyceum/<pkg>/src/.
+ */
+function importTarget(fromRel, spec) {
+  const pkg = spec.match(/^@openlyceum\/([^/]+)\/(.+)$/);
+  const rel = pkg ? `node_modules/@openlyceum/${pkg[1]}/src/${pkg[2]}.ts` : join(dirname(fromRel), `${spec}.ts`);
+  return rel.split("\\").join("/");
+}
+
+/**
+ * Load a shared-package source file on demand. Reads the sim's installed copy, or the
+ * package's own checkout beside the sim (Keystone/ for @openlyceum/keystone) when the sim
+ * has not run npm install. Returns undefined when neither exists.
+ */
+function packageFile(simDir, rel) {
+  const m = rel.match(/^node_modules\/@openlyceum\/([^/]+)\/(src\/.+)$/);
+  if (!m) return undefined;
+  const repo = m[1].charAt(0).toUpperCase() + m[1].slice(1);
+  for (const p of [join(simDir, rel), join(simDir, "..", repo, m[2])]) {
+    if (existsSync(p)) {
+      const raw = readFileSync(p, "utf8");
+      return { rel, raw, code: stripComments(raw) };
+    }
+  }
+  return undefined;
+}
+
+/** Each help file's code followed by the shared-package help class it extends, if any. */
+function helpCodeWithBases(help, simDir) {
+  return help.map((f) => {
+    const bases = [];
+    for (const m of f.code.matchAll(IMPORT_RE)) {
+      if (!m[2].startsWith("@openlyceum/")) continue;
+      const extended = importedNames(m[1]).filter(({ local }) =>
+        /KeyboardHelp/.test(local) && new RegExp(`\\bextends\\s+${local}\\b`).test(f.code),
+      );
+      const base = extended.length ? packageFile(simDir, importTarget(f.rel, m[2])) : undefined;
+      if (base) bases.push(base.code);
+    }
+    return [f.code, ...bases].join("\n");
+  });
+}
 
 /** The names an import clause brings in: `{ a, b as c }`, a default, or `* as ns` ("*"). */
 function importedNames(clause) {
@@ -428,12 +473,13 @@ const PROBES = [
     id: "keyboard-help-dialog",
     level: "warn",
     skill: "scenerystack-keyboard-help-dialog",
-    run(files) {
+    run(files, simDir) {
       const help = files.filter((f) => /KeyboardHelpContent\.ts$/.test(f.rel));
       if (help.length === 0) return gap("src/", "no *KeyboardHelpContent.ts");
-      // Anything beyond the template's BasicActionsKeyboardHelpSection counts as real content.
-      const real = help.some((f) =>
-        /fromHotkeyData|\w*KeyboardHelpSection(Row)?\b/.test(f.code.replace(/BasicActionsKeyboardHelpSection/g, "")),
+      // Anything beyond the template's BasicActionsKeyboardHelpSection counts as real content,
+      // including sections a shared-package base class (Keystone) supplies.
+      const real = helpCodeWithBases(help, simDir).some((code) =>
+        /fromHotkeyData|\w*KeyboardHelpSection(Row)?\b/.test(code.replace(/BasicActionsKeyboardHelpSection/g, "")),
       );
       return real ? OK : gap(help[0].rel, "template stub only (BasicActionsKeyboardHelpSection)");
     },
@@ -447,8 +493,16 @@ const PROBES = [
     id: "keyboard-help-sections",
     level: "warn",
     skill: "scenerystack-keyboard-help-dialog",
-    run(files) {
+    run(files, simDir) {
       const byRel = new Map(files.map((f) => [f.rel, f]));
+      // Shared-package sources join the map the first time an import reaches them.
+      const known = (rel) => {
+        if (!byRel.has(rel)) {
+          const f = packageFile(simDir, rel);
+          if (f) byRel.set(rel, f);
+        }
+        return byRel.has(rel);
+      };
       const screens = files.filter((f) => /Screen\.ts$/.test(f.rel) && /\bextends\s+Screen\s*</.test(f.code));
       if (screens.length === 0) return null;
       // Follow named imports only: a shared factory module counts just for the helpers a
@@ -458,12 +512,12 @@ const PROBES = [
         const queue = [screen.rel];
         while (queue.length > 0) {
           const rel = queue.pop();
-          if (!byRel.has(rel)) continue;
+          if (!known(rel)) continue;
           const code = codeOf(rel);
           const body = usedCode(code, wanted.get(rel)).replace(IMPORT_RE, "");
           for (const m of code.matchAll(IMPORT_RE)) {
-            const target = join(dirname(rel), `${m[2]}.ts`).split("\\").join("/");
-            if (!byRel.has(target)) continue;
+            const target = importTarget(rel, m[2]);
+            if (!known(target)) continue;
             const requested = wanted.get(rel);
             const names = importedNames(m[1]).filter(({ local }) =>
               m[0].trimStart().startsWith("export")

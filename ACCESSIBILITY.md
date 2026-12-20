@@ -17,7 +17,8 @@ default.
 >
 > **Fleet status:** structural Layer 1–2 coverage and Layer-3 keyboard drag for play-area
 > objects are expected on every active sim. Automation covers only part of this: the weekly
-> compliance audit checks that screen-summary and keyboard-help content exist, and the fuzz
+> compliance audit checks that screen-summary and keyboard-help content exist and that every
+> `Screen` wires its keyboard help itself, and the fuzz
 > smoke's keyboard run (`?fuzzBoard`) drives the parallel DOM; everything else is a manual
 > PDOM/keyboard review. Layer-3 keyboard drag is
 > required for **play-area objects and
@@ -121,7 +122,10 @@ sliders. Good fleet references: `FourierOptics`, `MazeGame`, and `BasicCoordinat
   infer geometry inside composite nodes or verify that a custom outline tracks a moving target.
 - Each screen provides a `*KeyboardHelpContent` (extends `TwoColumnKeyboardHelpContent`)
   wired through `createKeyboardHelpNode` in the `Screen`, starting from a
-  `BasicActionsKeyboardHelpSection` plus sim-specific sections.
+  `BasicActionsKeyboardHelpSection` plus sim-specific sections. Every `Screen` subclass
+  writes `createKeyboardHelpNode: () => new <Name>KeyboardHelpContent(…)` itself, never in a
+  shared screen factory, `main.ts` or `init.ts`; compliance fails otherwise. A class may extend
+  a shared base (a sim's `common/view` class or Keystone's `VideoAnalysisKeyboardHelpContent`).
 
 ## Required file & string structure (mirror the template)
 

@@ -392,6 +392,42 @@ EOF
   assert_output --partial "a11y screen summaries appear unwired"
 }
 
+@test "Screen that wires its KeyboardHelpContent passes" {
+  cat >"$SIM/src/intro/IntroScreen.ts" <<'EOF'
+export class IntroScreen extends Screen<IntroModel, IntroScreenView> {
+  public constructor() {
+    super(m, v, {
+      createKeyboardHelpNode: () =>
+        new IntroKeyboardHelpContent({ sliders: true }),
+    });
+  }
+}
+EOF
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "each Screen wires its *KeyboardHelpContent via createKeyboardHelpNode"
+}
+
+@test "Screen without createKeyboardHelpNode fails" {
+  cat >"$SIM/src/intro/IntroScreen.ts" <<'EOF'
+// createKeyboardHelpNode: () => new IntroKeyboardHelpContent() is only a comment here.
+export class IntroScreen extends Screen<IntroModel, IntroScreenView> {
+  public constructor() { super(...sharedScreenArgs()); }
+}
+EOF
+  run_compliance "$SIM"
+  assert_failure
+  assert_output --partial "keyboard help not wired in the Screen"
+  assert_output --partial "src/intro/IntroScreen.ts"
+}
+
+@test "keyboard help wired in main.ts fails" {
+  echo 'const s = new Sim(t, [screen], { createKeyboardHelpNode: () => new H() });' >>"$SIM/src/main.ts"
+  run_compliance "$SIM"
+  assert_failure
+  assert_output --partial "src/main.ts"
+}
+
 @test "missing KeyboardHelpContent fails" {
   rm "$SIM/src/FixtureSimKeyboardHelpContent.ts"
   run_compliance "$SIM"

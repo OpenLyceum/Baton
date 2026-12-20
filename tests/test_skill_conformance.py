@@ -176,6 +176,40 @@ class SkillConformanceTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(probes["keyboard-help-dialog"]["status"], "gap")
 
+    def test_help_extending_a_shared_package_base_reads_the_base(self):
+        self.write({
+            "src/demo/DemoScreen.ts": (
+                'import { DemoKeyboardHelpContent } from "./view/DemoKeyboardHelpContent.js";\n'
+                'import { DemoScreenView } from "./view/DemoScreenView.js";\n'
+                "export class DemoScreen extends Screen<M, V> { c = () => new DemoScreenView(); "
+                "h = () => new DemoKeyboardHelpContent(); }\n"
+            ),
+            "src/demo/view/DemoScreenView.ts": (
+                'import { VideoScreenView } from "@openlyceum/keystone/video/view/VideoScreenView.js";\n'
+                "export class DemoScreenView extends VideoScreenView {}\n"
+            ),
+            "src/demo/view/DemoKeyboardHelpContent.ts": (
+                'import { VideoKeyboardHelpContent } from "@openlyceum/keystone/video/view/VideoKeyboardHelpContent.js";\n'
+                "export class DemoKeyboardHelpContent extends VideoKeyboardHelpContent {}\n"
+            ),
+        })
+        code, probes = self.run_check()
+        self.assertEqual(probes["keyboard-help-dialog"]["status"], "gap")
+        self.assertIn("DemoScreen: BasicActions", probes["keyboard-help-sections"]["detail"])
+        self.write({
+            "node_modules/@openlyceum/keystone/src/video/view/VideoKeyboardHelpContent.ts": (
+                "export class VideoKeyboardHelpContent extends TwoColumnKeyboardHelpContent {\n"
+                "  constructor() { super([new SliderControlsKeyboardHelpSection()], "
+                "[new BasicActionsKeyboardHelpSection()]); }\n}\n"
+            ),
+            "node_modules/@openlyceum/keystone/src/video/view/VideoScreenView.ts": (
+                "export class VideoScreenView { s = new HSlider(p, r); }\n"
+            ),
+        })
+        code, probes = self.run_check()
+        self.assertEqual(probes["keyboard-help-dialog"]["status"], "follow")
+        self.assertEqual(probes["keyboard-help-sections"]["status"], "follow")
+
     def test_model_view_transform_in_model_is_a_gap(self):
         self.write({"src/demo/model/DemoModel.ts": "export const t = ModelViewTransform2.createIdentity();\n"})
         _, probes = self.run_check()

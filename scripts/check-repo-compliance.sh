@@ -448,6 +448,28 @@ PYCOLORS
   else
     fail "no *KeyboardHelpContent.ts under src/ (ACCESSIBILITY.md — Keyboard Shortcuts dialog)"
   fi
+  # One wiring shape fleet-wide: each Screen subclass passes
+  # `createKeyboardHelpNode: () => new <Name>KeyboardHelpContent(…)` itself, not a shared
+  # factory, main.ts or init.ts.
+  kbd_unwired="$(python3 - <<'PY'
+import pathlib, re
+strip = lambda t: re.sub(r"/\*[\s\S]*?\*/|(?<![:\"'`\\])//.*", "", t)
+wired = re.compile(r"createKeyboardHelpNode\s*:\s*\(\)\s*=>\s*new\s+\w+KeyboardHelpContent\s*\(")
+for p in sorted(pathlib.Path("src").rglob("*.ts")):
+    if p.name.endswith(".d.ts"):
+        continue
+    code = strip(p.read_text(encoding="utf-8"))
+    if re.search(r"\bextends\s+Screen\s*<", code) and not wired.search(code):
+        print(p)
+    elif p.as_posix() in ("src/main.ts", "src/init.ts") and "createKeyboardHelpNode" in code:
+        print(p)
+PY
+)"
+  if [ -n "$kbd_unwired" ]; then
+    fail "keyboard help not wired in the Screen as createKeyboardHelpNode: () => new <Name>KeyboardHelpContent(): $(echo "$kbd_unwired" | tr '\n' ' ')"
+  else
+    pass "each Screen wires its *KeyboardHelpContent via createKeyboardHelpNode"
+  fi
 
   PROBE=preferences
   if [ ! -d src/preferences ]; then
