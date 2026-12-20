@@ -6,6 +6,10 @@ import tempfile
 import unittest
 
 BATON = Path(__file__).resolve().parents[1]
+SHAPED = {
+    "shell-main", "shell-init", "shell-i18n", "shell-preferences", "shell-screens", "catalog-screens",
+    "sim-config", "docs-readme", "docs-agents", "docs-credits", "test-floor",
+}
 
 PASSING = {
     "src/main.ts": 'import "./brand.js";\n',
@@ -44,9 +48,10 @@ class SkillConformanceTests(unittest.TestCase):
         return result.returncode, probes
 
     def test_template_shaped_sim_follows_every_probe(self):
+        # Shaped probes need a whole sim shell; tests/test_conformance.py covers them.
         code, probes = self.run_check()
         self.assertEqual(code, 0)
-        self.assertEqual({p["status"] for p in probes.values()}, {"follow", "n/a"})
+        self.assertEqual({p["status"] for i, p in probes.items() if i not in SHAPED}, {"follow", "n/a"})
 
     def test_enum_is_a_failing_gap(self):
         self.write({"src/demo/model/Mode.ts": "export enum Mode { A, B }\n"})

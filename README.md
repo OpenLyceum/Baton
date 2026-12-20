@@ -34,6 +34,7 @@ Pages simulation landing page.
 | [`.github/workflows/fleet-exec.yml`](.github/workflows/fleet-exec.yml) | Fan a command across many repos and open one PR each (manual dispatch) |
 | [`.github/workflows/template-sync.yml`](.github/workflows/template-sync.yml) | Weekly: `check-template-drift.mjs --fix` across **active** sims, opening or updating one `chore/template-sync` PR each (dry-run without `FLEET_PAT`) |
 | [`.github/workflows/fleet-health.yml`](.github/workflows/fleet-health.yml) | Weekly lint, type checks, architecture checks, Knip, build, unit tests, and fuzz for every `active` simulation |
+| [`.github/workflows/conformance-report.yml`](.github/workflows/conformance-report.yml) | Trusted merge of the compliance and health JSON into the conformance scorecard, `conformance: <Sim>` issues and the Pages scorecard ([`doc/conformance.md`](doc/conformance.md)) |
 | [`.github/workflows/gitlab-mirror.yml`](.github/workflows/gitlab-mirror.yml) | Daily push of every repo's git history to the GitLab backup group |
 | [`.github/workflows/sync-dependabot.yml`](.github/workflows/sync-dependabot.yml) | Validate the Dependabot templates |
 | [`.github/workflows/baton-selfcheck.yml`](.github/workflows/baton-selfcheck.yml) | Validate Baton's own invariants (skills, catalog schema, Node-version sync, script syntax) and lint workflows with actionlint |
@@ -57,6 +58,7 @@ Pages simulation landing page.
 | [`doc/dependency-cruiser.md`](doc/dependency-cruiser.md) | Architecture boundaries, template enforcement and fleet adoption |
 | [`doc/fleet-auth.md`](doc/fleet-auth.md) | Setting up the `FLEET_PAT` / GitHub App that lets `fleet-exec` open PRs |
 | [`doc/gitlab-mirror.md`](doc/gitlab-mirror.md) | GitLab backup mirror: setup, initial import, periodic sync, restore |
+| [`doc/conformance.md`](doc/conformance.md) | Conformance levels L0–L3, finding IDs, shaped probes and the reporting data path |
 
 ## Claude Code plugin
 

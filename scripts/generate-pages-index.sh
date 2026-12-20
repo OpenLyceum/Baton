@@ -573,6 +573,7 @@ done
       <div class="links">
         <a href="https://github.com/$ORG">GitHub</a>
         <a href="https://github.com/$ORG/.github/blob/main/CONTRIBUTING.md">Contributing</a>
+        <a href="conformance.html">Conformance</a>
         <label class="theme-control" hidden>
           <input id="light-mode" type="checkbox" role="switch"> Light mode
         </label>

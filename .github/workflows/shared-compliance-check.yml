@@ -65,10 +65,12 @@ jobs:
           elif [ -f src/main.ts ]; then
             is_sim="true"
           fi
-          echo "repo=$REPO" >> "$GITHUB_OUTPUT"
-          echo "approved_revision=$approved_rev" >> "$GITHUB_OUTPUT"
-          echo "is_template=$is_template" >> "$GITHUB_OUTPUT"
-          echo "is_sim=$is_sim" >> "$GITHUB_OUTPUT"
+          {
+            echo "repo=$REPO"
+            echo "approved_revision=$approved_rev"
+            echo "is_template=$is_template"
+            echo "is_sim=$is_sim"
+          } >> "$GITHUB_OUTPUT"
 
       # Inputs and event fields reach the script through env, never by direct
       # ${{ }} interpolation into the shell.
@@ -105,6 +107,16 @@ jobs:
             echo "::warning title=Template drift::$REPO differs from SceneryStackTemplate ($APPROVED_REVISION) — run Baton/scripts/check-template-drift.sh --fix $REPO (or add a Compliance carve-out)"
             exit 1
           fi
+
+      # Shaped probes parse the sim shell with Baton's pinned TypeScript. Install only that
+      # package into a side prefix; without it those probes report "unknown", never green.
+      - name: Install the skill-probe parser
+        if: steps.meta.outputs.is_sim == 'true'
+        run: |
+          set -euo pipefail
+          ts_version="$(jq -r '.devDependencies.typescript' .org-compliance/package.json)"
+          npm install --prefix "$RUNNER_TEMP/baton-ts" --no-audit --no-fund --silent "typescript@$ts_version"
+          echo "NODE_PATH=$RUNNER_TEMP/baton-ts/node_modules" >> "$GITHUB_ENV"
 
       # Required conventions can fail here. Heuristic probes report warnings.
       - name: Skill conformance
@@ -177,6 +189,13 @@ jobs:
           # Mirrors the fleet Node default — bump all setup-node workflows together.
           node-version: "26"
 
+      - name: Install the skill-probe parser
+        run: |
+          set -euo pipefail
+          ts_version="$(jq -r '.devDependencies.typescript' package.json)"
+          npm install --prefix "$RUNNER_TEMP/baton-ts" --no-audit --no-fund --silent "typescript@$ts_version"
+          echo "NODE_PATH=$RUNNER_TEMP/baton-ts/node_modules" >> "$GITHUB_ENV"
+
       - name: Audit ${{ matrix.sim }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -214,6 +233,11 @@ jobs:
           # being approved one bullet at a time (scripts/list-carve-outs.mjs).
           carve_outs=$(node scripts/list-carve-outs.mjs --count --dir "$WORKDIR" --name "$SIM")
           echo "| $SIM | $compliance | $drift | $skills | $carve_outs |" > "row-$SIM.md"
+          # Machine-readable record for the trusted Conformance Report workflow
+          # (scripts/conformance-score.mjs, doc/conformance.md). Keyed by the audited sha inside.
+          GITHUB_REPOSITORY="$OWNER/$SIM" node scripts/conformance-score.mjs --live --json \
+            --template .org-template --revision "$APPROVED_REVISION" \
+            --dir "$WORKDIR" --name "$SIM" > "conformance-$SIM.json" || rm -f "conformance-$SIM.json"
           rm -rf "$WORKDIR"
           exit "$rc"
 
@@ -224,6 +248,39 @@ jobs:
           name: compliance-row-${{ matrix.sim }}
           path: row-${{ matrix.sim }}.md
           if-no-files-found: ignore
+
+      - name: Upload conformance record
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: conformance-json-${{ matrix.sim }}
+          path: conformance-${{ matrix.sim }}.json
+          if-no-files-found: ignore
+
+  # Planned GitHub metadata/settings changes are conformance findings (PLAN.md §5.2).
+  # Check mode only: GET requests, no writes. Settings needs admin read, so a missing
+  # FLEET_PAT surfaces as PERMISSION items, which the report treats as unknown.
+  github-config:
+    needs: discover-all
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Check repository metadata and settings
+        env:
+          GH_TOKEN: ${{ secrets.FLEET_PAT || github.token }}
+        run: |
+          set -uo pipefail
+          mkdir -p github-config
+          scripts/sync-github-metadata.sh --simulation --check > github-config/metadata.txt 2>&1 || true
+          scripts/sync-github-settings.sh --simulation --check > github-config/settings.txt 2>&1 || true
+          tail -n 1 github-config/metadata.txt github-config/settings.txt
+
+      - name: Upload GitHub config check
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: conformance-github-config
+          path: github-config/
 
   report-all:
     needs: [discover-all, audit]

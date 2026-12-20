@@ -77,7 +77,20 @@ jobs:
       - name: Check fleet Node version is in sync
         run: scripts/check-node-version.sh
 
-      - name: Test Knip inventory, template drift, and skill probes
+      - uses: actions/setup-node@v7.2.0
+        with:
+          # Mirrors the fleet Node default — bump all setup-node workflows together.
+          node-version: "26"
+
+      # The shaped-probe tests need Baton's pinned TypeScript parser (doc/conformance.md).
+      - name: Install the skill-probe parser
+        run: |
+          set -euo pipefail
+          ts_version="$(jq -r '.devDependencies.typescript' package.json)"
+          npm install --prefix "$RUNNER_TEMP/baton-ts" --no-audit --no-fund --silent "typescript@$ts_version"
+          echo "NODE_PATH=$RUNNER_TEMP/baton-ts/node_modules" >> "$GITHUB_ENV"
+
+      - name: Test Knip inventory, template drift, skill probes, and conformance
         run: python3 -m unittest discover -s tests -p 'test_*.py'
 
       - name: Detect uncataloged repos

@@ -118,11 +118,14 @@ jobs:
           dir="$(mktemp -d)"
           row=""
           status=0
+          sha=""
+          inst=3 lint=3 chk=3 arch=3 knip=3 bld=3 tst=3 browser=3 fz=3
 
           if ! gh repo clone "${{ github.repository_owner }}/$SIM" "$dir" -- --depth 1 --quiet; then
             row="| $SIM | ❌ clone | — | — | — | — | — | — | — | — |"
             status=1
           else
+            sha="$(git -C "$dir" rev-parse HEAD)"
             # Reproducible install when a lockfile is present; fall back otherwise.
             if [ -f "$dir/package-lock.json" ]; then
               ( cd "$dir" && npm ci --no-audit --no-fund >/dev/null 2>&1 ) && inst=0 || inst=1
@@ -181,6 +184,18 @@ jobs:
           rm -rf "$dir"
           echo "$row" > "row-$SIM.md"
           echo "$row"
+
+          # Machine-readable row for the Conformance Report workflow (doc/conformance.md).
+          word() { case "$1" in 0) echo pass ;; 1) echo fail ;; 2) echo absent ;; *) echo unknown ;; esac; }
+          jq -n --arg sim "$SIM" --arg sha "$sha" --arg at "$(date -u +%FT%TZ)" \
+            --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --arg status "$([ "$status" -eq 0 ] && echo pass || echo fail)" \
+            --arg install "$(word "$inst")" --arg lint "$(word "$lint")" --arg check "$(word "$chk")" \
+            --arg architecture "$(word "$arch")" --arg knip "$(word "$knip")" --arg build "$(word "$bld")" \
+            --arg test "$(word "$tst")" --arg browser "$(word "$browser")" --arg fuzz "$(word "$fz")" \
+            '{sim: $sim, sha: (if $sha == "" then null else $sha end), generatedAt: $at, runUrl: $url, status: $status,
+              steps: {install: $install, lint: $lint, check: $check, architecture: $architecture, knip: $knip,
+                      build: $build, test: $test, browser: $browser, fuzz: $fuzz}}' > "health-$SIM.json"
           exit "$status"
 
       - name: Upload row
@@ -189,6 +204,14 @@ jobs:
         with:
           name: health-row-${{ matrix.sim }}
           path: row-${{ matrix.sim }}.md
+          if-no-files-found: ignore
+
+      - name: Upload health record
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: health-json-${{ matrix.sim }}
+          path: health-${{ matrix.sim }}.json
           if-no-files-found: ignore
 
       - name: Upload fuzz failure artifacts

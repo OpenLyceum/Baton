@@ -8,6 +8,7 @@
 # exactly one rule, and asserts the audit fails with that rule's message.
 
 setup() {
+  bats_require_minimum_version 1.5.0
   load 'helpers/common'
   stub_gh
   SIM="$BATS_TEST_TMPDIR/sim"
@@ -1071,4 +1072,32 @@ TS
   refute_output --partial "src/Handles.ts:9"
   assert_output --partial "src/Handles.ts:10 (Circle)"
   refute_output --partial "src/Handles.ts:11"
+}
+
+# ── --json (doc/conformance.md) ───────────────────────────────────────────────
+
+@test "--json on the compliant fixture prints one passing record and nothing else on stdout" {
+  run --separate-stderr env PATH="$STUB_BIN:$PATH" "$BATON_ROOT/scripts/check-repo-compliance.sh" --json "$SIM"
+  assert_success
+  [ "$(jq -r '.source' <<<"$output")" = "compliance" ]
+  [ "$(jq -r '.sim' <<<"$output")" = "sim" ]
+  [ "$(jq -r '.result' <<<"$output")" = "warn" ]
+  [ "$(jq -r '[.findings[] | select(.level == "fail")] | length' <<<"$output")" -eq 0 ]
+  [[ "$stderr" == *"WARN: gh not available"* ]]
+}
+
+@test "--json names the failing probe with a stable finding ID" {
+  touch "$SIM/LICENSE"
+  run --separate-stderr env PATH="$STUB_BIN:$PATH" "$BATON_ROOT/scripts/check-repo-compliance.sh" --json "$SIM"
+  assert_failure
+  [ "$(jq -r '.result' <<<"$output")" = "fail" ]
+  [ "$(jq -r '.findings[] | select(.level == "fail") | .id' <<<"$output")" = "compliance/org-defaults:sim:license-must-not-exist-at-repo-root-use-org-default-from-openlyceum-github" ]
+  [ "$(jq -r '.findings[] | select(.level == "fail") | .probe' <<<"$output")" = "compliance/org-defaults" ]
+}
+
+@test "--json on a missing directory still prints a failing record" {
+  run --separate-stderr env PATH="$STUB_BIN:$PATH" "$BATON_ROOT/scripts/check-repo-compliance.sh" --json "$BATS_TEST_TMPDIR/does-not-exist"
+  assert_failure
+  [ "$(jq -r '.result' <<<"$output")" = "fail" ]
+  [ "$(jq -r '.findings | length' <<<"$output")" -eq 1 ]
 }

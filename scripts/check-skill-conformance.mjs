@@ -30,10 +30,15 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readCarveOuts } from "./lib/carve-outs.mjs";
+import { finding } from "./lib/findings.mjs";
+import { SHAPED_PROBES } from "./lib/shaped-probes.mjs";
+import { ShellIndex, typescript } from "./lib/ts-shell.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const batonRoot = resolve(here, "..");
 const workspace = resolve(process.env.FLEET_WORKSPACE || process.env.OPENPHYSICS_WORKSPACE || join(batonRoot, ".."));
+const catalogPath = process.env.FLEET_CATALOG || join(batonRoot, "structure", "repos.json");
 
 // ── args ──────────────────────────────────────────────────────────────────────
 const args = process.argv.slice(2);
@@ -59,8 +64,8 @@ for (let i = 0; i < args.length; i++) {
     process.exit(2);
   } else sims.push(a);
 }
+const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
 if (all) {
-  const catalog = JSON.parse(readFileSync(join(batonRoot, "structure", "repos.json"), "utf8"));
   for (const r of catalog.repos) {
     if (r.isSimulation && r.framework === "SceneryStack" && existsSync(join(workspace, r.name, "src"))) sims.push(r.name);
   }
@@ -655,7 +660,10 @@ const PROBES = [
 ];
 
 // ── run ───────────────────────────────────────────────────────────────────────
+PROBES.push(...SHAPED_PROBES);
 if (unusedStrings) PROBES.push({ id: "unused-strings", level: "warn", run: unusedStringKeys });
+const ts = typescript();
+if (!ts) console.error("check-skill-conformance: typescript is not installed in Baton (npm ci); parser-backed probes report unknown");
 const results = [];
 for (const sim of sims) {
   const simDir = dirOverride && sim === (nameOverride ?? basename(dirOverride)) ? dirOverride : join(workspace, sim);
@@ -669,26 +677,35 @@ for (const sim of sims) {
     code: stripComments(readFileSync(p, "utf8")),
   }));
   const approved = carveOuts(simDir);
+  const ctx = {
+    index: ts ? new ShellIndex(ts, files) : null,
+    entry: catalog.repos.find((r) => r.name === sim),
+    carveTokens: new Set(readCarveOuts(simDir).flatMap((b) => b.tokens)),
+  };
   const probes = PROBES.map((probe) => {
-    const r = probe.run(files, simDir, sim);
+    const r = probe.run(files, simDir, sim, ctx);
     const base = { id: probe.id, level: probe.level };
     if (r === null) return { ...base, status: "n/a" };
+    if (r.unknown) return { ...base, status: "unknown", detail: r.detail };
     if (r.ok) return { ...base, status: "follow" };
-    if (approved.has(probe.id)) return { ...base, status: "carved-out", path: r.path, detail: r.detail };
-    return { ...base, status: "gap", path: r.path, detail: r.detail };
+    const ids = finding({ source: "skill", probe: probe.id, sim, level: probe.level, token: r.token ?? r.path, path: r.path, detail: r.detail });
+    if (approved.has(probe.id)) return { ...base, status: "carved-out", path: r.path, detail: r.detail, findingId: ids.id };
+    return { ...base, status: "gap", path: r.path, detail: r.detail, findingId: ids.id };
   });
-  results.push({ sim, probes });
+  results.push({ sim, source: "skill", probes });
 }
 
 const gaps = (r) => r.probes.filter((p) => p.status === "gap");
 if (json) {
   console.log(JSON.stringify(results, null, 2));
 } else if (summary) {
-  console.log("| Probe | Level | follow | gap | carved-out | n/a |");
-  console.log("|---|---|---:|---:|---:|---:|");
+  console.log("| Probe | Level | follow | gap | carved-out | n/a | unknown |");
+  console.log("|---|---|---:|---:|---:|---:|---:|");
   for (const probe of PROBES) {
     const count = (s) => results.filter((r) => r.probes.some((p) => p.id === probe.id && p.status === s)).length;
-    console.log(`| ${probe.id} | ${probe.level} | ${count("follow")} | ${count("gap")} | ${count("carved-out")} | ${count("n/a")} |`);
+    console.log(
+      `| ${probe.id} | ${probe.level} | ${count("follow")} | ${count("gap")} | ${count("carved-out")} | ${count("n/a")} | ${count("unknown")} |`,
+    );
   }
 } else {
   for (const r of results) {
@@ -706,4 +723,4 @@ if (json) {
   }
 }
 const failing = results.some((r) => r.error || gaps(r).some((p) => strict || p.level === "fail"));
-process.exit(failing ? 1 : 0);
+process.exitCode = failing ? 1 : 0;

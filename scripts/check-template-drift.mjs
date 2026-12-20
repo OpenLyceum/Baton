@@ -40,6 +40,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, st
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { finding } from "./lib/findings.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const batonRoot = resolve(here, "..");
@@ -729,7 +730,16 @@ function checkSim(repoName) {
 // ── run ───────────────────────────────────────────────────────────────────────
 const results = sims.map(checkSim);
 if (json) {
-  console.log(JSON.stringify(results, null, 2));
+  const withIds = results.map((r) => ({
+    ...r,
+    source: "drift",
+    result: r.issues.length ? "fail" : "pass",
+    issues: r.issues.map((i) => ({
+      ...i,
+      ...finding({ source: "drift", probe: i.kind, sim: r.sim, level: "fail", token: i.path, path: i.path, detail: i.detail }),
+    })),
+  }));
+  console.log(JSON.stringify(withIds, null, 2));
 } else {
   for (const r of results) {
     if (r.fixed.length) console.log(`🔧 ${r.sim}: fixed ${r.fixed.join(", ")}`);
@@ -746,4 +756,4 @@ if (json) {
     console.log(`\n${results.length - bad}/${results.length} sims match ${scope}.`);
   }
 }
-process.exit(results.some((r) => r.issues.length) ? 1 : 0);
+process.exitCode = results.some((r) => r.issues.length) ? 1 : 0;
