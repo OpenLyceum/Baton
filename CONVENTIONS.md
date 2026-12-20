@@ -89,6 +89,36 @@ All three locales ship in every sim; a missing key in any locale is a **build er
 (enforced by `satisfies` parity checks in `StringManager.ts`). Never hardcode display text in
 views. Accessibility strings live under an `a11y` group — see [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
+**JSON layout.** Top-level keys, in this order: `"title"` (string), `"screens"` (one key per
+screen), the sim's domain groups, `"a11y"`, `"preferences"`. All four reserved keys exist in
+every sim, single-screen included. Accessibility text is nested per screen:
+`"a11y.<screenKey>"` uses the same key as `"screens.<screenKey>"` and holds
+`screenSummary.{playArea, controlArea, interactionHint}` plus that screen's `currentDetails*`,
+`controls` and `responses`; text shared by several screens goes in `"a11y.common"`. Every key is a
+valid JS identifier (camelCase for prose; data symbols such as `Fe` or `CO2` are fine).
+
+**`StringManager` API.** The header, imports, parity block, module-level `stringProperties` and
+`StringManager | null` singleton match the template. Getters:
+
+| Getter | Returns |
+|---|---|
+| `getTitleStringProperty()` | `stringProperties.titleStringProperty` |
+| `getScreenNames()` | the screen name properties |
+| `getA11yStrings()` | the whole `a11y` tree (required) |
+| `get<Screen>A11yStrings()` | `stringProperties.a11y.<screenKey>` (optional convenience) |
+| `getPreferences()` | `stringProperties.preferences` |
+| `get<Group>Strings()` | one top-level domain group, e.g. `getUnitStrings()`, `getControlStrings()` |
+
+No `getAllStringProperties()`, no getter returning the whole tree, no per-string getters.
+
+**Interpolation.** `{{name}}` placeholders, filled with `PatternStringProperty` (displayed text)
+or `StringUtils.fillIn` (strings built on demand) — never `String.replace`. The template-owned
+`no-manual-placeholder-replace` Biome plugin enforces it.
+
+Audit: `npm run strings:audit` (Baton) and the live table in
+[doc/strings-fleet-status.md](doc/strings-fleet-status.md); `check-repo-compliance.sh` reports
+deviations as `WARN: strings …`.
+
 ## 5. Tests (fleet-standard)
 
 Every SceneryStack sim ships Vitest unit tests under root `tests/` and a `test` script in
@@ -248,6 +278,7 @@ rest are a quick manual scan.
 - [ ] Screen folders are kebab-case with `model/` + `view/`; no top-level `src/model/` or `src/view/`. *(top-level folders auto; the rest manual)*
 - [ ] `src/preferences/` has `<Prefix>PreferencesModel.ts`, `<prefix>QueryParameters.ts`, and ≥1 `*PreferencesNode.ts`. *(auto)*
 - [ ] `src/i18n/` has `StringManager.ts` + `strings_{en,es,fr}.json`, with a two-way `satisfies` key-parity pair for every non-English locale; `npm run check` is green. *(auto)*
+- [ ] Locale JSON and `StringManager` follow the §4 layout (`npm run strings:audit -- <Sim>` reports on-target). *(auto, warn)*
 - [ ] `src/init.ts` takes `version` from `package.json`; no template placeholders (`exampleToggle`, `Sim*.ts`) remain. *(auto)*
 - [ ] TypeScript: named exports only (no `export default class`); relative imports end in `.js`; `<Prefix>Constants.ts` registers with the namespace. *(auto)*
 - [ ] Any tests live only under root `tests/` with `tests/setup.ts`; no co-located / `__tests__/`; a `test` script exists. *(auto)*

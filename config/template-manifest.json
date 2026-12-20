@@ -45,6 +45,7 @@
     "biome-plugins/no-screen-view-pdom-order.grit",
     "biome-plugins/require-property-suffix.grit",
     "biome-plugins/no-hardcoded-text.grit",
+    "biome-plugins/no-manual-placeholder-replace.grit",
     "biome-plugins/no-inline-color.grit",
     "tests/biome-plugins.node-test.ts"
   ],

@@ -709,6 +709,19 @@ PY
     fi
   fi
 
+  # String JSON and StringManager shape (CONVENTIONS.md §4). Warnings until the 2026-12
+  # strings alignment reaches every sim (doc/strings-fleet-status.md), then new_rule.
+  if [ -f src/i18n/StringManager.ts ] && [ -f src/i18n/strings_en.json ] && command -v node >/dev/null 2>&1; then
+    strings_out="$(node "$SCRIPT_DIR/audit-strings.mjs" --compliance "$PWD" 2>&1 || true)"
+    if [ -n "$strings_out" ]; then
+      while IFS= read -r line; do
+        warn "${line#WARN: }"
+      done <<<"$strings_out"
+    else
+      pass "strings JSON and StringManager follow CONVENTIONS.md §4"
+    fi
+  fi
+
   # Version: init.ts reads it from package.json so releases cannot leave it stale.
   if [ -f src/init.ts ] && ! grep -q 'from "../package.json"' src/init.ts; then
     new_rule "src/init.ts must take version from package.json (import { version } from \"../package.json\")"

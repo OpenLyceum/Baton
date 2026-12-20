@@ -9,25 +9,34 @@ description: Use whenever a view needs display text or you add/rename user-visib
 
 ## The three pieces
 
-1. **`src/i18n/strings_en.json`** (and one file per locale) — the source text, nested by category:
+1. **`src/i18n/strings_en.json`** (and one file per locale) — the source text, nested by category.
+   Top-level order is fixed: `title`, `screens`, domain groups, `a11y`, `preferences`
+   (see [CONVENTIONS.md §4](../../CONVENTIONS.md#4-internationalization)):
 
 ```json
 {
   "title": "Doppler Effect",
-  "source": "Source",
+  "screens": { "sim": "Doppler Effect" },
   "selectedObject": "Selected: {{object}}",
   "controls": {
     "values": "Values",
     "soundSpeed": "Speed of Sound"
   },
   "a11y": {
-    "controlPanel": "Sound controls",
-    "controlPanelHelp": "Adjust the speed of sound."
-  }
+    "sim": {
+      "screenSummary": { "playArea": "…", "controlArea": "…", "interactionHint": "…" },
+      "controlPanel": "Sound controls",
+      "controlPanelHelp": "Adjust the speed of sound."
+    }
+  },
+  "preferences": { "title": "Simulation" }
 }
 ```
 
-2. **`src/i18n/StringManager.ts`** — a singleton that turns the JSON into nested `StringProperty`s and exposes typed getters:
+Accessibility text is nested per screen: `a11y.<screenKey>` matches `screens.<screenKey>`;
+text shared by several screens goes in `a11y.common`.
+
+2. **`src/i18n/StringManager.ts`** — a singleton that turns the JSON into nested `StringProperty`s and exposes typed getters. Copy the template's file; its header, parity block and singleton are the fleet standard:
 
 ```typescript
 import { LocalizedString } from "scenerystack/chipper";
@@ -35,33 +44,55 @@ import stringsEn from "./strings_en.json";
 import stringsEs from "./strings_es.json";
 import stringsFr from "./strings_fr.json";
 
+// biome-ignore lint/complexity/noVoid: intentional compile-time type assertion
+void (stringsFr satisfies typeof stringsEn);
+// … the same two-way pair for every locale (see scenerystack-i18n)
+
 // nesting mirrors the JSON; each leaf becomes a <leaf>StringProperty.
-// Module-level so getters can reference it directly (canonical template pattern).
 const stringProperties = LocalizedString.getNestedStringProperties({
   en: stringsEn,
-  es: stringsEs,
   fr: stringsFr,
+  es: stringsEs,
 });
 
 export class StringManager {
-  private static instance: StringManager;
+  private static instance: StringManager | null = null;
 
-  private constructor() {} // obtain via getInstance()
+  private constructor() {
+    // Private — obtain via getInstance()
+  }
 
   public static getInstance(): StringManager {
-    return (StringManager.instance ??= new StringManager());
+    if (StringManager.instance === null) {
+      StringManager.instance = new StringManager();
+    }
+    return StringManager.instance;
   }
 
-  public getControlPanelStrings() {
-    return {
-      valuesStringProperty: stringProperties.controls.valuesStringProperty,
-      soundSpeedStringProperty: stringProperties.controls.soundSpeedStringProperty,
-    };
+  public getTitleStringProperty() {
+    return stringProperties.titleStringProperty;
   }
 
-  // accessibility strings live under the a11y group (see ACCESSIBILITY.md)
+  public getScreenNames() {
+    return { simStringProperty: stringProperties.screens.simStringProperty };
+  }
+
+  // one get<Group>Strings() per top-level domain group
+  public getControlStrings() {
+    return stringProperties.controls;
+  }
+
+  // the whole a11y tree (required), plus one getter per screen (see ACCESSIBILITY.md)
   public getA11yStrings() {
     return stringProperties.a11y;
+  }
+
+  public getSimA11yStrings() {
+    return stringProperties.a11y.sim;
+  }
+
+  public getPreferences() {
+    return stringProperties.preferences;
   }
 }
 ```
@@ -71,7 +102,7 @@ export class StringManager {
 3. **The view** — pull strings from the manager and pass the `Property` straight to the node:
 
 ```typescript
-const strings = StringManager.getInstance().getControlPanelStrings();
+const strings = StringManager.getInstance().getControlStrings();
 const label = new Text(strings.soundSpeedStringProperty, { font, fill: SimColors.textColorProperty });
 ```
 
@@ -80,8 +111,9 @@ const label = new Text(strings.soundSpeedStringProperty, { font, fill: SimColors
 ## Rules
 
 - Add a key once in **every** `strings_*.json` file (see scenerystack-i18n for the locale-parity contract).
-- Expose strings through a `StringManager` getter grouped by consumer (control panel, graphs, a11y…). Views never `import` a JSON file directly.
-- Use `{{placeholder}}` for interpolation; render it with a pattern property (see scenerystack-i18n), not string concatenation.
+- Expose strings through getters named by the standard: `getTitleStringProperty`, `getScreenNames`, `getA11yStrings` (whole tree), `get<Screen>A11yStrings`, `getPreferences`, and `get<Group>Strings` returning one top-level group. No `getAllStringProperties()` or per-string getters. Views never `import` a JSON file at runtime (`import type` for key types is fine).
+- Use `{{placeholder}}` for interpolation; fill it with `PatternStringProperty` or `StringUtils.fillIn` (see scenerystack-i18n), never concatenation or `String.replace` — the `no-manual-placeholder-replace` lint flags the latter.
+- Keep every JSON key a valid JS identifier. Audit a sim with `npm run strings:audit -- <Sim>` from Baton.
 - The screen/title name property is read in `main.ts` from the manager (`stringManager.getTitleStringProperty()`).
 
 ## Common mistakes
