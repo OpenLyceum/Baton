@@ -7,7 +7,9 @@
  * (after substituting the sim's package/repo name), optional starter files that
  * must be identical when a sim keeps them (`ownedIfPresent`), files a sim may only extend,
  * required package.json scripts/dependencies, resolved versions of shared direct dependencies,
- * template-only and forbidden files,
+ * additions beyond the template (package.json scripts, dependencies, overrides and keys, and
+ * values at the extendable JSON paths), which must be a manifest.fleetExtensions pattern or a
+ * carve-out, template-only and forbidden files,
  * and docs that must not be verbatim template copies. Repos marked "private": true in
  * structure/repos.json are compared against manifest.privateVariants (Baton-owned files,
  * e.g. the monthly Dependabot config) instead of the template copy of those paths.
@@ -252,6 +254,11 @@ function checkSim(repoName) {
   const add = (kind, path, detail) => {
     if (!approved.has(path)) issues.push({ kind, path, detail });
   };
+  const simDeps = { ...pkg.dependencies, ...pkg.devDependencies };
+  const meetsRequires = (req) =>
+    !req || ((!req.dependency || req.dependency in simDeps) && (!req.script || pkg.scripts?.[req.script] !== undefined));
+  const describeRequires = (req) =>
+    [req?.dependency && `dependency ${req.dependency}`, req?.script && `script ${req.script}`].filter(Boolean).join(" and ");
 
   // exact files, plus optional starters that must stay unforked when a sim keeps them
   const ownedIfPresent = new Set(manifest.ownedIfPresent ?? []);
@@ -322,9 +329,26 @@ function checkSim(repoName) {
     const tpl = JSON.parse(toTemplate(tplText, sim));
     const cur = JSON.parse(toTemplate(curText, sim));
     const problems = [];
+    const unrecorded = [];
     for (const path of extendable) {
       const t = getPath(tpl, path);
       const c = getPath(cur, path);
+      // Values beyond the template's need a fleet extension (manifest.fleetExtensions.jsonValues)
+      // or a carve-out naming this file.
+      if (!isTemplate && c !== undefined && stable(c) !== stable(t)) {
+        const tplValues = new Set((Array.isArray(t) ? t : []).map(stable));
+        const tplOnlyValues = new Set((manifest.templateOnly.jsonArrayValues?.[rel]?.[path] ?? []).map(stable));
+        const fleet = manifest.fleetExtensions?.jsonValues?.[rel]?.[path] ?? {};
+        const extras = Array.isArray(c)
+          ? c.filter((x) => !tplValues.has(stable(x)) && !tplOnlyValues.has(stable(x)))
+          : Array.isArray(t) ? [] : [c];
+        for (const x of extras) {
+          const ext = typeof x === "string" ? fleet[x] : undefined;
+          if (ext && meetsRequires(ext.requires)) continue;
+          const why = ext ? ` (fleet extension needs ${describeRequires(ext.requires)})` : "";
+          unrecorded.push(`${path} adds ${fromTemplate(stable(x), sim).slice(0, 120)}${why}`);
+        }
+      }
       if (Array.isArray(t)) {
         // Starter toolkit entries belong only to the template. Requiring them
         // in forks would hide orphan application modules and invent missing paths.
@@ -342,6 +366,9 @@ function checkSim(repoName) {
     }
     if (stable(tpl) !== stable(cur)) problems.push("differs outside extendable keys");
     if (problems.length) add("differs", rel, problems.join("; "));
+    if (unrecorded.length) {
+      add("extension", rel, `${unrecorded.join("; ")} — record why under ## Compliance carve-outs (\`${rel}\`)`);
+    }
   }
 
   // package.json — shared scripts, dependency instances, and key order match the template.
@@ -429,6 +456,45 @@ function checkSim(repoName) {
     for (const name of Object.keys(templatePkg.overrides ?? {})) if (name in cur) ordered[name] = cur[name];
     for (const name of Object.keys(cur).filter((n) => !(n in ordered)).sort(byName)) ordered[name] = cur[name];
     if (applyOrder("overrides", cur, ordered)) pkg.overrides = ordered;
+  }
+
+  // Additions beyond the template: a fleet extension (manifest.fleetExtensions) or a carve-out.
+  const fleet = manifest.fleetExtensions ?? {};
+  const record = "record why under ## Compliance carve-outs";
+  if (!isTemplate) {
+    const templateOnlyScripts = new Set(manifest.templateOnly.scripts);
+    for (const [name, cmd] of Object.entries(pkg.scripts ?? {})) {
+      if (name in templatePkg.scripts || templateOnlyScripts.has(name)) continue;
+      const ext = fleet.scripts?.[name];
+      if (!ext) add("extension", name, `sim-specific script "${cmd}" — ${record}`);
+      else if (ext.command && ext.command !== cmd) add("extension", name, `"${cmd}" ≠ fleet "${ext.command}" — ${record}`);
+      else if (!meetsRequires(ext.requires)) add("extension", name, `fleet script needs ${describeRequires(ext.requires)}`);
+    }
+    const templateDeps = { ...templatePkg.dependencies, ...templatePkg.devDependencies };
+    for (const field of ["dependencies", "devDependencies"]) {
+      for (const dep of Object.keys(pkg[field] ?? {})) {
+        if (dep in templateDeps) continue;
+        const ext = fleet.dependencies?.[dep];
+        if (!ext) add("extension", dep, `${field} ${dep} is not in the template — ${record}`);
+        else if (!meetsRequires(ext.requires)) add("extension", dep, `fleet dependency needs ${describeRequires(ext.requires)}`);
+      }
+    }
+    for (const name of Object.keys(pkg.overrides ?? {})) {
+      if (!(name in (templatePkg.overrides ?? {}))) add("extension", name, `override ${name} is not in the template — ${record}`);
+    }
+    for (const [key, ext] of Object.entries(fleet.packageKeys ?? {})) {
+      const expected = ext.publicOnly && isPrivate ? undefined : ext.value.replaceAll("{repoName}", repoName);
+      if (pkg[key] === expected) continue;
+      const detail = expected === undefined
+        ? `package.json "${key}" must be absent in a private repo`
+        : `package.json "${key}" ${stable(pkg[key])} ≠ ${stable(expected)}`;
+      add("package", key, detail);
+    }
+    for (const key of Object.keys(pkg)) {
+      if (!(key in templatePkg) && !(key in (fleet.packageKeys ?? {}))) {
+        add("extension", key, `package.json key "${key}" is not in the template — ${record}`);
+      }
+    }
   }
   if (pkgChanged) writeFileSync(join(simDir, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
 

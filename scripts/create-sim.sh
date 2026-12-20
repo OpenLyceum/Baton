@@ -655,9 +655,14 @@ else
 
   # Set the description before scaffolding so generated docs see the same value.
   tmp="$(mktemp "$TEMPLATE_WORK/package.XXXXXX")"
+  # homepage goes right after keywords, where the rest of the fleet keeps it.
   jq --arg url "https://github.com/${ORG}/${REPO}.git" \
     --arg desc "$DESCRIPTION" \
-    '.repository.url = $url | .description = $desc' \
+    --arg home "${PAGES_BASE}/${REPO}" \
+    '.repository.url = $url | .description = $desc
+     | del(.homepage) | to_entries
+     | map(if .key == "keywords" then ., {key: "homepage", value: $home} else . end)
+     | from_entries' \
     package.json >"$tmp"
   mv "$tmp" package.json
 

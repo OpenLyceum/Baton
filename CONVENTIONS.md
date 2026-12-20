@@ -174,7 +174,7 @@ License / Contributing` (enforced by Baton's compliance check). Do **not** add a
 |---|---|
 | `biome.json` | `$schema` is `./node_modules/@biomejs/biome/configuration_schema.json` (version-free, so Dependabot Biome bumps need no edit); 2-space indent, 120-char width, double quotes, semicolons |
 | `tsconfig.json` / `tsconfig.scripts.json` / `tsconfig.test.json` | shared template versions (TS7, `erasableSyntaxOnly`, `verbatimModuleSyntax`); `check` runs `tsc` on all three |
-| `package.json` | Same scripts, dependency instances, and key order as `SceneryStackTemplate` (exact version specifiers). Sim-specific scripts are appended after that shared block; `dependencies` and `devDependencies` are sorted alphabetically, as `npm install` writes them. Keywords include `simulation`, `SceneryStack`, `interactive`, `physics`, `education`, `pwa` (that casing); other keywords may be added |
+| `package.json` | Same scripts, dependency instances, and key order as `SceneryStackTemplate` (exact version specifiers). Sim-specific scripts are appended after that shared block, and each one (like each extra dependency, override or top-level key) is either a fleet extension in `config/template-manifest.json` or a `## Compliance carve-outs` bullet naming it. Public sims set `homepage` to their Pages URL; private drafts omit it; `dependencies` and `devDependencies` are sorted alphabetically, as `npm install` writes them. Keywords include `simulation`, `SceneryStack`, `interactive`, `physics`, `education`, `pwa` (that casing); other keywords may be added |
 | `.githooks/{pre-commit,pre-push}` | present; activated via `prepare` script on `npm install` |
 | `.github/workflows/ci.yml` | calls `OpenLyceum/Baton` reusable CI + shared security workflows |
 | `.github/workflows/deploy.yml` | calls `OpenLyceum/Baton` reusable Pages deploy; `on: push` to `main` **and** `workflow_dispatch` |
@@ -202,7 +202,8 @@ public/screenshots/wide.png  narrow.png   ← 1280×720 and 720×1280; placehold
 - A new worker waits until all tabs and installed windows for the old release close. This keeps an open session and its lazy-loaded assets on the same release. The template update test exercises this with two Vite builds. See the [Workbox lifecycle](https://developer.chrome.com/docs/workbox/service-worker-lifecycle/).
 - Precache the shell and assets needed for the first offline launch. Use `precacheExtensions` for required file types such as bundled audio. Install screenshots and LMS downloads stay outside the precache. Keep large optional assets on demand and document first-use network requirements. Shared CI reports the total precache size and checks the app under a Pages-style subpath. The deploy workflow also checks the published single-file route.
 
-**Documented-as-allowed variations** (not violations — note each in the sim's `AGENTS.md`):
+**Documented-as-allowed variations** (not violations — note each under the sim's `AGENTS.md`
+`## Compliance carve-outs`, which the drift check reads, unless it is a fleet extension in the manifest):
 sim-specific `vite.config.ts` plugins (e.g. TrackLab's OpenCV/video serving; a carve-out of the template-owned file), `biome.json` /
 `.gitignore` additions for vendored binaries or local references, extra `package.json` scripts
 (`release` / `serve` / `watch` / domain checks), PWA extras listed above, and the a11y traversal choice (`pdomOrder`
@@ -274,7 +275,10 @@ rest are a quick manual scan.
   The 2026-09 standardization rules fail, the same as the older structural checks.
 - **Template drift:** `Baton/scripts/check-template-drift.sh <Sim>` compares template-owned files,
   `package.json` scripts and dependencies against `SceneryStackTemplate` using
-  `Baton/config/template-manifest.json`; `--fix` propagates template changes.
+  `Baton/config/template-manifest.json`; `--fix` propagates template changes. Anything a sim
+  adds to `package.json` or to the extendable keys of `tsconfig.json`, `tsconfig.test.json`,
+  `biome.json` and `knip.json` must match a `fleetExtensions` entry in the manifest or be named
+  by a `## Compliance carve-outs` bullet (`` `biome.json` ``, `` `build-data` ``, a dependency name, …).
 - **Per sim:** `npm run lint && npm run check && npm run build`, plus `npm test` where tests exist.
 - **New sims:** `Baton/scripts/create-sim.sh` (or Use this template + `npm run rename` +
   `npm run scaffold-screens`) produces a sim that passes the

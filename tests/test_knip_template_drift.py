@@ -49,7 +49,46 @@ class KnipTemplateDriftTests(unittest.TestCase):
 
     def test_fork_can_omit_starter_and_add_a_real_custom_entry(self):
         self.write_config(self.sim, {"project": ["src/**/*.ts!"], "entry": ["scripts/generate.ts"]})
+        (self.sim / "AGENTS.md").write_text("## Compliance carve-outs\n\n- `knip.json`: generator entry\n")
         self.assertEqual(self.check(), (0, []))
+
+    def test_unrecorded_custom_entry_is_reported(self):
+        self.write_config(self.sim, {"project": ["src/**/*.ts!"], "entry": ["scripts/generate.ts"]})
+        code, issues = self.check()
+        self.assertEqual(code, 1)
+        self.assertEqual((issues[0]["kind"], issues[0]["path"]), ("extension", "knip.json"))
+        self.assertIn('entry adds "scripts/generate.ts"', issues[0]["detail"])
+
+    def use_fleet_extensions(self, sim_package):
+        manifest = json.loads(self.manifest.read_text())
+        manifest["fleetExtensions"] = {
+            "scripts": {"test:browser": {"command": "playwright test", "reason": "browser specs"}},
+            "dependencies": {"@webgpu/types": {"reason": "WebGPU"}},
+            "packageKeys": {"homepage": {"value": "https://example.org/{repoName}", "publicOnly": True, "reason": "Pages"}},
+            "jsonValues": {"knip.json": {"entry": {"gpu.ts": {"requires": {"dependency": "@webgpu/types"}}}}},
+        }
+        self.manifest.write_text(json.dumps(manifest))
+        (self.template / "package.json").write_text('{"name":"example","scripts":{},"devDependencies":{}}')
+        self.write_config(self.sim, {"project": ["src/**/*.ts!"], "entry": ["gpu.ts"]})
+        (self.sim / "package.json").write_text(json.dumps({"name": "example", "scripts": {}, **sim_package}))
+
+    def test_fleet_extensions_need_no_carve_out(self):
+        self.use_fleet_extensions({
+            "homepage": "https://example.org/Example",
+            "scripts": {"test:browser": "playwright test"},
+            "devDependencies": {"@webgpu/types": "1"},
+        })
+        self.assertEqual(self.check(), (0, []))
+
+    def test_fleet_extensions_check_command_pairing_and_homepage(self):
+        self.use_fleet_extensions({"scripts": {"test:browser": "playwright test --headed"}})
+        code, issues = self.check()
+        self.assertEqual(code, 1)
+        self.assertEqual(
+            sorted(issue["path"] for issue in issues), ["homepage", "knip.json", "test:browser"],
+        )
+        knip = next(issue for issue in issues if issue["path"] == "knip.json")
+        self.assertIn("needs dependency @webgpu/types", knip["detail"])
 
     def test_template_keeps_its_documented_starter_entry(self):
         self.assertEqual(self.check(self.template, "SceneryStackTemplate"), (0, []))
@@ -61,6 +100,9 @@ class KnipTemplateDriftTests(unittest.TestCase):
         package = self.sim / "package.json"
         scripts = {"test": "test", "postinstall": "p", "build": "build", "install": "i", "build-data": "gen"}
         package.write_text(json.dumps({"scripts": scripts}))
+        (self.sim / "AGENTS.md").write_text(
+            "## Compliance carve-outs\n\n- `postinstall`: setup step\n- `build-data`: regenerates data\n"
+        )
         self.assertEqual(self.check(), (0, []))
         self.assertEqual(self.check(flags=("--fix",)), (0, []))
         self.assertEqual(list(json.loads(package.read_text())["scripts"]), list(scripts))

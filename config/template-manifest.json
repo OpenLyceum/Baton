@@ -126,6 +126,62 @@
       "doc/improvement-recommendations.md"
     ]
   },
+  "fleetExtensions": {
+    "$comment": "What a sim may add beyond the template without a carve-out: package.json scripts, dependencies, overrides and top-level keys the template lacks, and values at the jsonExtend paths. Each entry is a recurring fleet pattern with its reason. `command` pins a script's command; `requires` names the dependency or script the value travels with. Any other addition needs its own bullet under the sim's AGENTS.md '## Compliance carve-outs' that names it: the script, dependency, override or key name, or the config file (`biome.json`, `knip.json`, `tsconfig.json`, `tsconfig.test.json`) for a jsonExtend value.",
+    "scripts": {
+      "test:browser": {
+        "command": "playwright test --project=chromium tests/browser",
+        "reason": "sim-specific Playwright specs under tests/browser (CONVENTIONS.md §5)"
+      },
+      "decompile": {
+        "command": "node scripts/decompile-flash.ts",
+        "reason": "Flash ports decompile the original SWFs from Baseline with FFDec to check the port against them"
+      },
+      "preicons": {
+        "command": "npm run generate-svg-icon",
+        "requires": { "script": "generate-svg-icon" },
+        "reason": "sims whose icon is drawn from the sim's own artwork regenerate icon.svg before `icons` (CONVENTIONS.md §7)"
+      },
+      "generate-svg-icon": {
+        "requires": { "script": "preicons" },
+        "reason": "the sim-specific SVG step that `preicons` runs"
+      }
+    },
+    "dependencies": {
+      "@openlyceum/keystone": { "reason": "the org's shared time-control and video-analysis library (Keystone in the catalog)" },
+      "@webgpu/types": { "reason": "WebGPU compute sims need the WebGPU DOM types" },
+      "@types/web-bluetooth": { "reason": "sensor sims talk to lab hardware over Web Bluetooth" },
+      "@types/w3c-web-usb": { "reason": "sensor sims talk to lab hardware over WebUSB" }
+    },
+    "packageKeys": {
+      "homepage": {
+        "value": "https://openlyceum.github.io/{repoName}",
+        "publicOnly": true,
+        "reason": "public sims point at their GitHub Pages deployment; private drafts have no public page"
+      }
+    },
+    "jsonValues": {
+      "tsconfig.json": {
+        "compilerOptions.types": {
+          "@webgpu/types": { "requires": { "dependency": "@webgpu/types" } },
+          "web-bluetooth": { "requires": { "dependency": "@types/web-bluetooth" } },
+          "w3c-web-usb": { "requires": { "dependency": "@types/w3c-web-usb" } }
+        }
+      },
+      "tsconfig.test.json": {
+        "compilerOptions.types": {
+          "@webgpu/types": { "requires": { "dependency": "@webgpu/types" } },
+          "web-bluetooth": { "requires": { "dependency": "@types/web-bluetooth" } },
+          "w3c-web-usb": { "requires": { "dependency": "@types/w3c-web-usb" } }
+        }
+      },
+      "knip.json": {
+        "ignoreBinaries": {
+          "java": { "requires": { "script": "decompile" } }
+        }
+      }
+    }
+  },
   "packageJson": {
     "requiredScriptsFromTemplate": true,
     "requiredDependenciesFromTemplate": true,

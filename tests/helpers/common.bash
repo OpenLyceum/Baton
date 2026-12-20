@@ -8,6 +8,10 @@ source "${BATS_TEST_DIRNAME}/../node_modules/bats-assert/load.bash"
 BATON_ROOT="$(cd "${BATS_TEST_DIRNAME}/.." && pwd)"
 export BATON_ROOT
 
+# A BASH_ENV startup file runs in every script the tests launch and can put a
+# real Node/npm ahead of the stubs in $STUB_BIN (e.g. an nvm PATH shim).
+unset BASH_ENV
+
 # The fleet Node major, read from the same place check-repo-compliance.sh reads it
 # (Baton's ci.yml `node-version` default). Fixtures derive their pins from this so
 # the suite survives a fleet Node bump; the "wrong major" cases hardcode a value
