@@ -167,18 +167,15 @@ run_onboard_github() {
   # this step a freshly "onboarded" sim still carries GitHub's defaults (wiki
   # and Projects on, no secret scanning, no Dependabot) — the exact drift the
   # settings baseline exists to prevent. Live API calls + files in the sim tree.
+  # Any failure here is fatal so a half-configured repo is never reported as onboarded.
   echo ""
   echo "Applying GitHub baseline (settings + metadata + dependabot + claude)..."
-  "$SCRIPT_DIR/sync-github-settings.sh" --apply --repo "$REPO" \
-    || echo "  warning: settings sync reported failures (see above)" >&2
-  "$SCRIPT_DIR/sync-github-metadata.sh" --repo "$REPO" \
-    || echo "  warning: metadata sync failed" >&2
+  "$SCRIPT_DIR/sync-github-settings.sh" --apply --repo "$REPO"
+  "$SCRIPT_DIR/sync-github-metadata.sh" --repo "$REPO"
   # dependabot + claude write into the sim checkout; they become part of the
   # bootstrap commit when --pr runs.
-  "$SCRIPT_DIR/sync-dependabot.sh" "$REPO" \
-    || echo "  warning: dependabot sync failed" >&2
-  "$SCRIPT_DIR/sync-claude-settings.sh" "$REPO" \
-    || echo "  warning: claude settings sync failed" >&2
+  "$SCRIPT_DIR/sync-dependabot.sh" "$REPO"
+  "$SCRIPT_DIR/sync-claude-settings.sh" "$REPO"
 }
 
 open_onboard_prs() {
@@ -613,6 +610,9 @@ else
   }
   trap cleanup_create EXIT
 
+  APPROVED_REVISION="${TEMPLATE_REVISION:-$(jq -r '.approvedRevision // "HEAD"' "$BATON_ROOT/config/template-manifest.json")}"
+  EXPECTED_STAMP=""
+
   if [[ "$LOCAL_ONLY" -eq 1 ]]; then
     SRC_TEMPLATE="$WORKSPACE/SceneryStackTemplate"
     if [[ ! -f "$SRC_TEMPLATE/package.json" ]]; then
@@ -620,19 +620,42 @@ else
       echo "  clone it first, or omit --local-only to fetch $TEMPLATE_REPO" >&2
       exit 1
     fi
-    echo "Copying local template → $TARGET_PATH"
-    rsync -a \
-      --exclude node_modules \
-      --exclude dist \
-      --exclude .git \
-      --exclude .cache \
-      --exclude .vite \
-      "$SRC_TEMPLATE/" "$TARGET_PATH/"
+    if [[ -d "$SRC_TEMPLATE/.git" ]]; then
+      if ! git -C "$SRC_TEMPLATE" cat-file -e "${APPROVED_REVISION}^{commit}" 2>/dev/null; then
+        echo "error: approved template revision $APPROVED_REVISION not found in $SRC_TEMPLATE" >&2
+        echo "  run: git -C \"$SRC_TEMPLATE\" fetch origin" >&2
+        exit 1
+      fi
+      EXPECTED_STAMP="$(node "$SCRIPT_DIR/check-template-drift.mjs" --print-stamp --template "$SRC_TEMPLATE" --revision "$APPROVED_REVISION")"
+      if [[ -z "$EXPECTED_STAMP" ]]; then
+        EXPECTED_STAMP="$(git -C "$SRC_TEMPLATE" rev-parse "${APPROVED_REVISION}^{commit}")"
+      fi
+      echo "Archiving local template ($APPROVED_REVISION) → $TARGET_PATH"
+      mkdir -p "$TARGET_PATH"
+      git -C "$SRC_TEMPLATE" archive "$APPROVED_REVISION" | tar -xf - -C "$TARGET_PATH"
+    else
+      echo "Copying local template → $TARGET_PATH"
+      rsync -a \
+        --exclude node_modules \
+        --exclude dist \
+        --exclude .git \
+        --exclude .cache \
+        --exclude .vite \
+        "$SRC_TEMPLATE/" "$TARGET_PATH/"
+    fi
   else
     echo "Fetching template $TEMPLATE_REPO..."
-    gh repo clone "$TEMPLATE_REPO" "$TEMPLATE_WORK/source" -- --depth=1
+    gh repo clone "$TEMPLATE_REPO" "$TEMPLATE_WORK/source" -- --quiet
+    if ! git -C "$TEMPLATE_WORK/source" cat-file -e "${APPROVED_REVISION}^{commit}" 2>/dev/null; then
+      echo "error: approved template revision $APPROVED_REVISION not found in $TEMPLATE_REPO" >&2
+      exit 1
+    fi
+    EXPECTED_STAMP="$(node "$SCRIPT_DIR/check-template-drift.mjs" --print-stamp --template "$TEMPLATE_WORK/source" --revision "$APPROVED_REVISION")"
+    if [[ -z "$EXPECTED_STAMP" ]]; then
+      EXPECTED_STAMP="$(git -C "$TEMPLATE_WORK/source" rev-parse "${APPROVED_REVISION}^{commit}")"
+    fi
     mkdir -p "$TARGET_PATH"
-    git -C "$TEMPLATE_WORK/source" archive HEAD | tar -xf - -C "$TARGET_PATH"
+    git -C "$TEMPLATE_WORK/source" archive "$APPROVED_REVISION" | tar -xf - -C "$TARGET_PATH"
   fi
 
   cd "$TARGET_PATH"
@@ -674,9 +697,15 @@ else
   echo "npm run fix..."
   npm run fix
 
+  STAMP_ARGS=()
+  if [[ -n "$EXPECTED_STAMP" ]]; then
+    STAMP_ARGS=(--stamp "$EXPECTED_STAMP")
+  fi
+
   echo ""
   echo "check-template-drift --fix..."
-  node "$SCRIPT_DIR/check-template-drift.mjs" --fix --dir "$PWD" --name "$REPO" --template "$PRISTINE_TEMPLATE"
+  node "$SCRIPT_DIR/check-template-drift.mjs" --fix --dir "$PWD" --name "$REPO" --template "$PRISTINE_TEMPLATE" "${STAMP_ARGS[@]}"
+  node "$SCRIPT_DIR/check-template-drift.mjs" --dir "$PWD" --name "$REPO" --template "$PRISTINE_TEMPLATE" "${STAMP_ARGS[@]}"
 
   for check in lint check check:architecture check:unused test; do
     echo ""

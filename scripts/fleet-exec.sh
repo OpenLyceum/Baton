@@ -50,6 +50,8 @@ a PR with the resulting changes. Dry-run by default.
 Filters (from structure/repos.json):
   --simulation        Only repositories with isSimulation=true
   --no-simulation     Only repositories with isSimulation=false
+  --public            Only public repositories (private != true)
+  --private           Only private repositories (private == true)
   --type TYPE         Filter by type field
   --status STATUS     Filter by status (active|template|draft|wip|archived)
   --lineage LINEAGE   Filter by lineage (original|phet|naap)
@@ -83,6 +85,8 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --simulation) FILTER_SIMULATION=true; shift ;;
     --no-simulation) FILTER_SIMULATION=false; shift ;;
+    --public) FILTER_PUBLIC=true; shift ;;
+    --private) FILTER_PUBLIC=false; shift ;;
     --type) FILTER_TYPE="${2:?Missing value for --type}"; shift 2 ;;
     --status) FILTER_STATUS="${2:?Missing value for --status}"; shift 2 ;;
     --lineage) FILTER_LINEAGE="${2:?Missing value for --lineage}"; shift 2 ;;

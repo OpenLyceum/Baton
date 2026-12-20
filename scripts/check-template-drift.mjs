@@ -9,10 +9,15 @@
  * required package.json scripts/dependencies, resolved versions of shared direct dependencies,
  * additions beyond the template (package.json scripts, dependencies, overrides and keys, and
  * values at the extendable JSON paths), which must be a manifest.fleetExtensions pattern or a
- * carve-out, template-only and forbidden files,
- * and docs that must not be verbatim template copies. Repos marked "private": true in
- * structure/repos.json are compared against manifest.privateVariants (Baton-owned files,
- * e.g. the monthly Dependabot config) instead of the template copy of those paths.
+ * carve-out, template-only and forbidden files, docs that must not be verbatim template copies,
+ * and the `openlyceum.template` stamp recording the last sync-relevant template commit.
+ * Repos marked "private": true in structure/repos.json are compared against
+ * manifest.privateVariants (Baton-owned files, e.g. the monthly Dependabot config)
+ * instead of the template copy of those paths.
+ *
+ * By default compares against `manifest.approvedRevision` from the local SceneryStackTemplate
+ * git repository (materialized from git so uncommitted edits or unapproved HEAD commits in
+ * SceneryStackTemplate do not affect sim drift checks).
  *
  * A sim approves a deviation with an explicit bullet under its AGENTS.md
  * "## Compliance carve-outs" section, e.g.
@@ -22,15 +27,17 @@
  * Usage:
  *   node scripts/check-template-drift.mjs <Sim> [<Sim> …]
  *   node scripts/check-template-drift.mjs --all          # every local simulation in the catalog
- *   node scripts/check-template-drift.mjs --fix <Sim>    # copy exact/owned files and scripts, remove forbidden files
+ *   node scripts/check-template-drift.mjs --fix <Sim>    # copy exact/owned files and scripts, remove forbidden files, stamp on clean recheck
  *   node scripts/check-template-drift.mjs --architecture [--fix] <Sim>  # only architecture files and scripts
  *   node scripts/check-template-drift.mjs --dir <path> [--name <Repo>]   # a checkout outside the workspace (CI)
- *   options: --json, --quiet (only print sims with drift), --template <dir>
+ *   node scripts/check-template-drift.mjs --print-stamp [--template <dir>] [--revision <ref>]
+ *   options: --json, --quiet (only print sims with drift), --template <dir>, --revision <ref>, --stamp <sha>
  *
  * Exit status: 0 when no unapproved drift, 1 otherwise, 2 on usage errors.
  */
-import { execFileSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -47,7 +54,11 @@ let json = false;
 let quiet = false;
 let all = false;
 let architectureOnly = false;
+let printStamp = false;
+let explicitTemplate = false;
 let templateDir = join(workspace, manifest.template);
+let revisionOverride = null;
+let stampOverride = null;
 let simDirOverride = null;
 let simNameOverride = null;
 const sims = [];
@@ -58,7 +69,12 @@ for (let i = 0; i < args.length; i++) {
   else if (a === "--quiet") quiet = true;
   else if (a === "--all") all = true;
   else if (a === "--architecture") architectureOnly = true;
-  else if (a === "--template") templateDir = resolve(args[++i] ?? "");
+  else if (a === "--print-stamp") printStamp = true;
+  else if (a === "--template") {
+    templateDir = resolve(args[++i] ?? "");
+    explicitTemplate = true;
+  } else if (a === "--revision") revisionOverride = args[++i] ?? null;
+  else if (a === "--stamp") stampOverride = args[++i] ?? null;
   else if (a === "--dir") simDirOverride = resolve(args[++i] ?? "");
   else if (a === "--name") simNameOverride = args[++i] ?? null;
   else if (a === "-h" || a === "--help") {
@@ -69,10 +85,103 @@ for (let i = 0; i < args.length; i++) {
     process.exit(2);
   } else sims.push(a);
 }
+
+if (stampOverride !== null && !/^[0-9a-f]{40}$/.test(stampOverride)) {
+  console.error(`invalid --stamp "${stampOverride}" (expected 40-char lowercase hex SHA)`);
+  process.exit(2);
+}
+
+function git(repoDir, ...a) {
+  return execFileSync("git", ["-C", repoDir, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+}
+
+// Paths whose changes in SceneryStackTemplate advance the sync stamp. Doc-only or
+// starter-only template commits do not advance this SHA and therefore cause no stamp churn.
+const syncRelevantPaths = [
+  ...(manifest.exact ?? []),
+  ...(manifest.ownedIfPresent ?? []),
+  ...(manifest.linesSuperset ?? []),
+  ...Object.keys(manifest.jsonExtend ?? {}),
+  ...(manifest.architecture?.files ?? []),
+  "index.html",
+  "package.json",
+  "package-lock.json",
+];
+
+if (!existsSync(templateDir)) {
+  console.error(`template not found at ${templateDir}`);
+  process.exit(2);
+}
+
+const isGitTemplate = existsSync(join(templateDir, ".git"));
+const targetRevision = revisionOverride ?? (!explicitTemplate ? manifest.approvedRevision ?? null : null);
+let expectedStamp = stampOverride;
+
+if (targetRevision !== null) {
+  if (!isGitTemplate) {
+    console.error(`template at ${templateDir} is not a git repository; cannot resolve revision ${targetRevision}`);
+    process.exit(2);
+  }
+  const hasCommit = spawnSync("git", ["-C", templateDir, "cat-file", "-e", `${targetRevision}^{commit}`], {
+    stdio: "ignore",
+  });
+  if (hasCommit.status !== 0) {
+    console.error(
+      `approved template revision ${targetRevision} not found in ${templateDir}; run: git -C ${templateDir} fetch origin`,
+    );
+    process.exit(2);
+  }
+  const resolvedCommit = git(templateDir, "rev-parse", `${targetRevision}^{commit}`).trim();
+  if (expectedStamp === null) {
+    const logStamp = syncRelevantPaths.length
+      ? git(templateDir, "log", "-1", "--format=%H", resolvedCommit, "--", ...syncRelevantPaths).trim()
+      : "";
+    expectedStamp = logStamp || resolvedCommit;
+  }
+  if (printStamp) {
+    console.log(expectedStamp);
+    process.exit(0);
+  }
+  const archiveDir = mkdtempSync(join(tmpdir(), "baton-template-"));
+  process.on("exit", () => rmSync(archiveDir, { recursive: true, force: true }));
+  const archive = spawnSync("git", ["-C", templateDir, "archive", resolvedCommit], { maxBuffer: 64 * 1024 * 1024 });
+  if (archive.status !== 0) {
+    console.error(`failed to archive template revision ${resolvedCommit} from ${templateDir}`);
+    process.exit(2);
+  }
+  const untar = spawnSync("tar", ["-xf", "-", "-C", archiveDir], { input: archive.stdout });
+  if (untar.status !== 0) {
+    console.error(`failed to unpack template archive for ${resolvedCommit}`);
+    process.exit(2);
+  }
+  templateDir = archiveDir;
+} else {
+  if (expectedStamp === null && isGitTemplate) {
+    try {
+      const headCommit = git(templateDir, "rev-parse", "HEAD^{commit}").trim();
+      const logStamp = syncRelevantPaths.length
+        ? git(templateDir, "log", "-1", "--format=%H", headCommit, "--", ...syncRelevantPaths).trim()
+        : "";
+      expectedStamp = logStamp || headCommit;
+    } catch {
+      expectedStamp = null;
+    }
+  }
+  if (printStamp) {
+    if (!expectedStamp) {
+      console.error("cannot compute template stamp without git history or --stamp");
+      process.exit(2);
+    }
+    console.log(expectedStamp);
+    process.exit(0);
+  }
+}
+
 if (all) {
-  const catalog = JSON.parse(readFileSync(join(batonRoot, "structure", "repos.json"), "utf8"));
+  const catalogPath = process.env.FLEET_CATALOG || join(batonRoot, "structure", "repos.json");
+  const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
   for (const r of catalog.repos) {
-    if (r.isSimulation && r.framework === "SceneryStack" && existsSync(join(workspace, r.name, "package.json"))) {
+    if (r.isSimulation && r.framework === "SceneryStack" && existsSync(join(workspace, r.name))) {
       sims.push(r.name);
     }
   }
@@ -81,7 +190,9 @@ if (simDirOverride) {
   sims.push(simNameOverride ?? basename(simDirOverride));
 }
 if (sims.length === 0) {
-  console.error("usage: check-template-drift.mjs [--architecture] [--fix] [--json] [--quiet] (--all | --dir <path> | <Sim> …)");
+  console.error(
+    "usage: check-template-drift.mjs [--architecture] [--fix] [--json] [--quiet] (--all | --dir <path> | <Sim> …)",
+  );
   process.exit(2);
 }
 if (!existsSync(join(templateDir, "package.json"))) {
@@ -152,10 +263,6 @@ function copyRatio(simText, templateText) {
   return simLines.filter((l) => tpl.has(l)).length / simLines.length;
 }
 
-function git(simDir, ...a) {
-  return execFileSync("git", ["-C", simDir, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-}
-
 // ── checks ────────────────────────────────────────────────────────────────────
 const templatePkg = JSON.parse(readFileSync(join(templateDir, "package.json"), "utf8"));
 const { files: requiredArchitectureFiles = [], scripts: architectureScripts = [] } = manifest.architecture ?? {};
@@ -205,12 +312,14 @@ if (matchLockVersions) {
   }
 }
 
-function checkSim(repoName) {
+function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
   const simDir = simDirOverride ?? join(workspace, repoName);
   const issues = [];
   const fixed = [];
   const pkgText = readText(join(simDir, "package.json"));
-  if (!pkgText) return { sim: repoName, issues: [{ kind: "missing", path: "package.json", detail: "no package.json" }], fixed };
+  if (!pkgText) {
+    return { sim: repoName, issues: [{ kind: "missing", path: "package.json", detail: "no package.json" }], fixed };
+  }
   const pkg = JSON.parse(pkgText);
   let pkgChanged = false;
 
@@ -219,7 +328,7 @@ function checkSim(repoName) {
   for (const [rel, expected] of architectureFiles) {
     const current = readText(join(simDir, rel));
     if (current === expected) continue;
-    if (fix) {
+    if (allowFix) {
       mkdirSync(dirname(join(simDir, rel)), { recursive: true });
       writeFileSync(join(simDir, rel), expected);
       fixed.push(rel);
@@ -234,7 +343,7 @@ function checkSim(repoName) {
   for (const name of architectureScripts) {
     const expected = templatePkg.scripts[name];
     if (pkg.scripts?.[name] === expected) continue;
-    if (fix) {
+    if (allowFix) {
       pkg.scripts ??= {};
       pkg.scripts[name] = expected;
       pkgChanged = true;
@@ -274,7 +383,7 @@ function checkSim(repoName) {
     // as an example, while other shared comments retain the template's name.
     if (cur !== null && toTemplate(cur, sim) === toTemplate(tpl, sim)) continue;
     if (approved.has(rel)) continue;
-    if (fix) {
+    if (allowFix) {
       mkdirSync(dirname(join(simDir, rel)), { recursive: true });
       writeFileSync(join(simDir, rel), fromTemplate(tpl, sim));
       // Carry the template's permission bits so a newly copied hook or script stays executable.
@@ -296,7 +405,7 @@ function checkSim(repoName) {
     const updated = html.replace(/(<meta\s+name="theme-color"\s+content=")#[0-9a-f]{6}(?=")/i,
       (_match, prefix) => prefix + themePlaceholder);
     if (updated !== html) {
-      if (fix) {
+      if (allowFix) {
         writeFileSync(htmlPath, updated);
         fixed.push("index.html theme-color");
       } else add("differs", "index.html", "use %SIM_THEME_COLOR% to source the theme from sim.config.json");
@@ -311,7 +420,7 @@ function checkSim(repoName) {
     const have = new Set((cur ?? "").split("\n").map((l) => l.trim()));
     const missing = tpl.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#") && !have.has(l));
     if (missing.length === 0) continue;
-    if (fix && !approved.has(rel)) {
+    if (allowFix && !approved.has(rel)) {
       writeFileSync(join(simDir, rel), `${(cur ?? "").replace(/\n*$/, "\n")}\n# Template-owned entries\n${missing.join("\n")}\n`);
       fixed.push(rel);
     } else add("differs", rel, `missing template lines: ${missing.join(", ")}`);
@@ -374,14 +483,14 @@ function checkSim(repoName) {
   // package.json — shared scripts, dependency instances, and key order match the template.
   // Dependencies are fully alphabetical; overrides keep the shared block first; Biome orders scripts.
   const pj = manifest.packageJson;
-  const templateScriptOrder = Object.keys(templatePkg.scripts).filter(
+  const templateScriptOrder = Object.keys(templatePkg.scripts ?? {}).filter(
     (name) => isTemplate || !manifest.templateOnly.scripts.includes(name),
   );
   const byName = (a, b) => a.localeCompare(b);
   const npmOrder = (a, b) => a.localeCompare(b, "en");
   const applyOrder = (label, current, ordered) => {
     if (approved.has(label) || stable(current ?? {}) === stable(ordered)) return;
-    if (fix) {
+    if (allowFix) {
       pkgChanged = true;
       fixed.push(`${label} order`);
       return true;
@@ -396,7 +505,7 @@ function checkSim(repoName) {
       const cmd = templatePkg.scripts[name];
       const cur = pkg.scripts?.[name];
       if (cur === cmd || approved.has(name)) continue;
-      if (fix) {
+      if (allowFix) {
         pkg.scripts ??= {};
         pkg.scripts[name] = cmd;
         pkgChanged = true;
@@ -406,7 +515,7 @@ function checkSim(repoName) {
   }
   for (const name of isTemplate ? [] : manifest.templateOnly.scripts) {
     if (pkg.scripts?.[name] === undefined || approved.has(name)) continue;
-    if (fix) {
+    if (allowFix) {
       delete pkg.scripts[name];
       pkgChanged = true;
       fixed.push(`script ${name} (template-only)`);
@@ -421,14 +530,14 @@ function checkSim(repoName) {
       for (const [dep, ver] of Object.entries(templatePkg[field] ?? {})) {
         const cur = pkg.dependencies?.[dep] ?? pkg.devDependencies?.[dep];
         if (cur === undefined) {
-          if (fix) {
+          if (allowFix) {
             pkg[field] ??= {};
             pkg[field][dep] = ver;
             pkgChanged = true;
             fixed.push(`${field} ${dep}`);
           } else add("dependency", dep, `missing ${field} ${dep}@${ver}`);
         } else if (cur !== ver) {
-          if (fix) {
+          if (allowFix) {
             for (const slot of ["dependencies", "devDependencies"]) {
               if (pkg[slot]?.[dep] !== undefined) pkg[slot][dep] = ver;
             }
@@ -458,13 +567,43 @@ function checkSim(repoName) {
     if (applyOrder("overrides", cur, ordered)) pkg.overrides = ordered;
   }
 
-  // Additions beyond the template: a fleet extension (manifest.fleetExtensions) or a carve-out.
+  // Additions beyond the template: a fleet extension (manifest.fleetExtensions), the
+  // dedicated `openlyceum.template` stamp object, or a carve-out.
   const fleet = manifest.fleetExtensions ?? {};
   const record = "record why under ## Compliance carve-outs";
   if (!isTemplate) {
+    // Validate `openlyceum` metadata object before generic string-valued `fleet.packageKeys`.
+    if (pkg.openlyceum !== undefined) {
+      if (typeof pkg.openlyceum !== "object" || pkg.openlyceum === null || Array.isArray(pkg.openlyceum)) {
+        if (checkStamp) {
+          add("stamp", "openlyceum.template", 'package.json "openlyceum" must be an object { "template": "<40-char sha>" }');
+        }
+      } else {
+        for (const subKey of Object.keys(pkg.openlyceum)) {
+          if (subKey !== "template") {
+            add("extension", `openlyceum.${subKey}`, `package.json "openlyceum.${subKey}" is not in the template — ${record}`);
+          }
+        }
+        if (checkStamp) {
+          const stamp = pkg.openlyceum.template;
+          if (typeof stamp !== "string" || !/^[0-9a-f]{40}$/.test(stamp)) {
+            add("stamp", "openlyceum.template", `invalid template stamp ${stable(stamp)} (expected 40-char lowercase hex SHA)`);
+          } else if (expectedStamp !== null && stamp !== expectedStamp) {
+            add(
+              "stamp",
+              "openlyceum.template",
+              `template stamp ${stamp.slice(0, 12)} ≠ expected ${expectedStamp.slice(0, 12)} (${expectedStamp})`,
+            );
+          }
+        }
+      }
+    } else if (checkStamp && expectedStamp !== null) {
+      add("stamp", "openlyceum.template", `missing template stamp (expected ${expectedStamp})`);
+    }
+
     const templateOnlyScripts = new Set(manifest.templateOnly.scripts);
     for (const [name, cmd] of Object.entries(pkg.scripts ?? {})) {
-      if (name in templatePkg.scripts || templateOnlyScripts.has(name)) continue;
+      if (name in (templatePkg.scripts ?? {}) || templateOnlyScripts.has(name)) continue;
       const ext = fleet.scripts?.[name];
       if (!ext) add("extension", name, `sim-specific script "${cmd}" — ${record}`);
       else if (ext.command && ext.command !== cmd) add("extension", name, `"${cmd}" ≠ fleet "${ext.command}" — ${record}`);
@@ -491,12 +630,19 @@ function checkSim(repoName) {
       add("package", key, detail);
     }
     for (const key of Object.keys(pkg)) {
-      if (!(key in templatePkg) && !(key in (fleet.packageKeys ?? {}))) {
+      if (!(key in templatePkg) && !(key in (fleet.packageKeys ?? {})) && key !== "openlyceum") {
         add("extension", key, `package.json key "${key}" is not in the template — ${record}`);
       }
     }
   }
-  if (pkgChanged) writeFileSync(join(simDir, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
+  if (pkgChanged) {
+    if (pkg.openlyceum !== undefined) {
+      const meta = pkg.openlyceum;
+      delete pkg.openlyceum;
+      pkg.openlyceum = meta;
+    }
+    writeFileSync(join(simDir, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
+  }
 
   if (matchLockVersions) {
     try {
@@ -517,7 +663,7 @@ function checkSim(repoName) {
     const p = join(simDir, rel);
     if (!existsSync(p) || approved.has(rel)) continue;
     const kind = manifest.templateOnly.files.includes(rel) ? "template-only" : "forbidden";
-    if (fix) {
+    if (allowFix) {
       try {
         git(simDir, "rm", "-rq", "--", rel);
       } catch {
@@ -538,6 +684,46 @@ function checkSim(repoName) {
   }
 
   return { sim: repoName, issues, fixed };
+}
+
+function checkSim(repoName) {
+  if (!fix) {
+    return evaluateSim(repoName, { allowFix: false, checkStamp: !architectureOnly });
+  }
+  const repair = evaluateSim(repoName, { allowFix: true, checkStamp: false });
+  const recheck = evaluateSim(repoName, { allowFix: false, checkStamp: false });
+  if (recheck.issues.length > 0 || architectureOnly) {
+    return { sim: repoName, issues: recheck.issues, fixed: repair.fixed };
+  }
+  if (repoName !== manifest.template && expectedStamp !== null) {
+    const simDir = simDirOverride ?? join(workspace, repoName);
+    const approved = carveOuts(simDir);
+    if (!approved.has("openlyceum.template")) {
+      const pkgPath = join(simDir, "package.json");
+      const pkgText = readText(pkgPath);
+      if (pkgText) {
+        const pkg = JSON.parse(pkgText);
+        const currentMeta = pkg.openlyceum;
+        if (
+          typeof currentMeta !== "object" ||
+          currentMeta === null ||
+          Array.isArray(currentMeta) ||
+          currentMeta.template !== expectedStamp
+        ) {
+          const nextMeta =
+            currentMeta && typeof currentMeta === "object" && !Array.isArray(currentMeta)
+              ? { ...currentMeta, template: expectedStamp }
+              : { template: expectedStamp };
+          delete pkg.openlyceum;
+          pkg.openlyceum = nextMeta;
+          writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
+          repair.fixed.push("openlyceum.template");
+        }
+      }
+    }
+  }
+  const finalCheck = evaluateSim(repoName, { allowFix: false, checkStamp: true });
+  return { sim: repoName, issues: finalCheck.issues, fixed: repair.fixed };
 }
 
 // ── run ───────────────────────────────────────────────────────────────────────

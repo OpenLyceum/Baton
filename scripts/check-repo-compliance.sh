@@ -60,10 +60,29 @@ if [[ -z "$REPO_ARG" ]]; then
   exit 2
 fi
 
+if [[ ! -d "$REPO_ARG" ]]; then
+  echo "FAIL: repository directory does not exist: $REPO_ARG"
+  echo "Compliance check failed."
+  exit 1
+fi
+
 # Resolve to an absolute path up front so `basename` never sees "." when the
 # caller passes the current directory as a relative path.
 REPO_DIR="$(cd "$REPO_ARG" && pwd)"
 cd "$REPO_DIR"
+
+REPO_NAME=""
+if [ -n "${GITHUB_REPOSITORY:-}" ]; then
+  REPO_NAME="${GITHUB_REPOSITORY##*/}"
+fi
+if [ -z "$REPO_NAME" ]; then
+  REPO_NAME="$(basename "$REPO_DIR")"
+fi
+
+IS_CATALOG_SCENERY_SIM=0
+if [ -f "$CATALOG" ] && jq -e --arg n "$REPO_NAME" '.repos[] | select(.name == $n and .isSimulation == true and .framework == "SceneryStack")' "$CATALOG" >/dev/null 2>&1; then
+  IS_CATALOG_SCENERY_SIM=1
+fi
 
 echo "Checking compliance in: $(pwd)"
 FAIL=0
@@ -231,17 +250,26 @@ elif [ -f pyproject.toml ] || [ -f setup.py ] || [ -f requirements.txt ]; then
 fi
 
 # ── SceneryStack simulation structure (see Baton/CONVENTIONS.md) ────────────────
-# Only applies to sim repos (npm package with a src/main.ts bootstrap entry).
-if [ -f package.json ] && [ -f src/main.ts ]; then
+# Applies to cataloged SceneryStack simulations (broken checkouts fail instead of
+# skipping) as well as uncataloged checkouts that ship package.json + src/main.ts.
+if [ "$IS_CATALOG_SCENERY_SIM" -eq 1 ]; then
+  [ -f package.json ] || fail "package.json is missing for cataloged SceneryStack simulation $REPO_NAME"
+  [ -d src ] || fail "src/ directory is missing for cataloged SceneryStack simulation $REPO_NAME"
+  [ -f src/main.ts ] || fail "src/main.ts is missing for cataloged SceneryStack simulation $REPO_NAME (broken checkout)"
+fi
+
+if { [ -f package.json ] && [ -f src/main.ts ]; } || { [ "$IS_CATALOG_SCENERY_SIM" -eq 1 ] && [ -f package.json ] && [ -d src ]; }; then
   for f in init assert splash brand main; do
     [ -f "src/$f.ts" ] || fail "src/$f.ts is missing (bootstrap chain)"
   done
 
-  first_import="$(grep -m1 -E '^import ' src/main.ts || true)"
-  if printf '%s' "$first_import" | grep -q '"\./brand'; then
-    pass "main.ts imports ./brand first"
-  else
-    fail "src/main.ts's first import must be \"./brand.js\""
+  if [ -f src/main.ts ]; then
+    first_import="$(grep -m1 -E '^import ' src/main.ts || true)"
+    if printf '%s' "$first_import" | grep -q '"\./brand'; then
+      pass "main.ts imports ./brand first"
+    else
+      fail "src/main.ts's first import must be \"./brand.js\""
+    fi
   fi
 
   root_ns="$(find src -maxdepth 1 -name '*Namespace.ts')"
@@ -931,14 +959,6 @@ PY
   for d in src/model src/view; do
     [ -d "$d" ] && fail "$d exists at src/ root — model/ and view/ belong inside a screen folder"
   done
-fi
-
-REPO_NAME=""
-if [ -n "${GITHUB_REPOSITORY:-}" ]; then
-  REPO_NAME="${GITHUB_REPOSITORY##*/}"
-fi
-if [ -z "$REPO_NAME" ]; then
-  REPO_NAME="$(basename "$REPO_DIR")"
 fi
 
 if [[ "$LOCAL_TREE_ONLY" -eq 1 ]]; then

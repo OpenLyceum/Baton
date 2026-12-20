@@ -988,14 +988,60 @@ STUB
   refute_output --partial "Dependabot vulnerability alerts are not enabled"
 }
 
-# ── Non-simulation repos ──────────────────────────────────────────────────────
+# ── Non-simulation repos & catalog-based identification ───────────────────────
 
-@test "npm repo without src/main.ts skips the simulation structure rules" {
+@test "non-existent repository directory fails cleanly" {
+  run_compliance "$BATS_TEST_TMPDIR/does-not-exist"
+  assert_failure
+  assert_output --partial "FAIL: repository directory does not exist"
+}
+
+@test "npm repo without src/main.ts skips the simulation structure rules when not a cataloged sim" {
   rm -r "$SIM/src" "$SIM/tests" "$SIM/.githooks" "$SIM/doc" "$SIM/.claude"
   run_compliance "$SIM"
   assert_success
   refute_output --partial "bootstrap chain"
   refute_output --partial "src/preferences/ is missing"
+}
+
+@test "cataloged SceneryStack simulation missing src/main.ts fails instead of skipping" {
+  local cat_file="$BATS_TEST_TMPDIR/catalog.json"
+  cat >"$cat_file" <<JSON
+{
+  "organization": "$(fleet_org)",
+  "repos": [
+    { "name": "BrokenSim", "type": "simulation", "isSimulation": true, "framework": "SceneryStack", "status": "active" }
+  ]
+}
+JSON
+  local broken="$BATS_TEST_TMPDIR/BrokenSim"
+  make_compliant_sim "$broken"
+  rm "$broken/src/main.ts"
+
+  run env PATH="$STUB_BIN:$PATH" FLEET_CATALOG="$cat_file" "$BATON_ROOT/scripts/check-repo-compliance.sh" --local "$broken"
+  assert_failure
+  assert_output --partial "FAIL: src/main.ts is missing for cataloged SceneryStack simulation BrokenSim"
+  assert_output --partial "FAIL: src/main.ts is missing (bootstrap chain)"
+}
+
+@test "cataloged SceneryStack simulation missing package.json and src/ fails loudly" {
+  local cat_file="$BATS_TEST_TMPDIR/catalog.json"
+  cat >"$cat_file" <<JSON
+{
+  "organization": "$(fleet_org)",
+  "repos": [
+    { "name": "EmptySim", "type": "simulation", "isSimulation": true, "framework": "SceneryStack", "status": "active" }
+  ]
+}
+JSON
+  local empty_sim="$BATS_TEST_TMPDIR/EmptySim"
+  make_compliant_sim "$empty_sim"
+  rm -rf "$empty_sim/package.json" "$empty_sim/src"
+
+  run env PATH="$STUB_BIN:$PATH" FLEET_CATALOG="$cat_file" "$BATON_ROOT/scripts/check-repo-compliance.sh" --local "$empty_sim"
+  assert_failure
+  assert_output --partial "FAIL: package.json is missing for cataloged SceneryStack simulation EmptySim"
+  assert_output --partial "FAIL: src/ directory is missing for cataloged SceneryStack simulation EmptySim"
 }
 
 @test "default focus highlights on custom shapes warn without failing compliance" {

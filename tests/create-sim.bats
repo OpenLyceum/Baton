@@ -28,6 +28,7 @@ make_remote_fixture() {
   git -C "$CREATE_TEST_TEMPLATE" init -qb main
   git -C "$CREATE_TEST_TEMPLATE" add -A
   git -C "$CREATE_TEST_TEMPLATE" commit -qm "Create template fixture"
+  export TEMPLATE_REVISION="$(git -C "$CREATE_TEST_TEMPLATE" rev-parse HEAD)"
   touch "$CREATE_TEST_LOG"
 
   cat >"$STUB_BIN/gh" <<'GH'
@@ -48,6 +49,10 @@ NPM
   cat >"$STUB_BIN/node" <<'NODE'
 #!/usr/bin/env bash
 if [[ "$1" == */check-template-drift.mjs ]]; then
+  printf 'node %s\n' "$*" >>"$CREATE_TEST_LOG"
+  if [[ " $* " == *" --print-stamp "* ]]; then
+    echo "1111111111111111111111111111111111111111"
+  fi
   exit 0
 fi
 exec "$CREATE_TEST_NODE" "$@"
@@ -129,6 +134,7 @@ NODE
   git -C "$WORK/SceneryStackTemplate" init -b main >/dev/null
   git -C "$WORK/SceneryStackTemplate" add -A >/dev/null
   git -C "$WORK/SceneryStackTemplate" commit -m 'template fixture' >/dev/null
+  export TEMPLATE_REVISION="$(git -C "$WORK/SceneryStackTemplate" rev-parse HEAD)"
   export FLEET_WORKSPACE="$WORK"
 
   run env PATH="$STUB_BIN:$PATH" FLEET_WORKSPACE="$WORK" GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" \
@@ -161,4 +167,27 @@ NODE
   grep -q 'None yet' "$sim/AGENTS.md"
   [ -f "$sim/doc/model.md" ]
   [ -f "$sim/doc/implementation-notes.md" ]
+}
+
+@test "create-sim fails closed when approved template revision is missing" {
+  make_remote_fixture
+  export TEMPLATE_REVISION="deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
+  run "$BATON_ROOT/scripts/create-sim.sh" --repo WaveLab --name "Wave Lab" --description "Fixture sim."
+  assert_failure
+  assert_output --partial "approved template revision deadbeefdeadbeefdeadbeefdeadbeefdeadbeef not found"
+  [[ "$(cat "$CREATE_TEST_LOG")" != *"gh repo create "* ]]
+}
+
+@test "create-sim archives the approved revision rather than unapproved HEAD and passes --stamp" {
+  make_remote_fixture
+  local approved_sha="$TEMPLATE_REVISION"
+  echo "UNAPPROVED_MARKER" >"$CREATE_TEST_TEMPLATE/UNAPPROVED.txt"
+  git -C "$CREATE_TEST_TEMPLATE" add UNAPPROVED.txt
+  git -C "$CREATE_TEST_TEMPLATE" commit -qm "Unapproved commit on main"
+  export TEMPLATE_REVISION="$approved_sha"
+
+  run "$BATON_ROOT/scripts/create-sim.sh" --repo WaveLab --name "Wave Lab" --description "Fixture sim."
+  assert_success
+  [ ! -e "$FLEET_WORKSPACE/WaveLab/UNAPPROVED.txt" ]
+  grep -q -- '--stamp 1111111111111111111111111111111111111111' "$CREATE_TEST_LOG"
 }

@@ -1,6 +1,7 @@
 {
   "$comment": "Template-owned files and package.json surface for SceneryStack sims. Read by scripts/check-template-drift.mjs. The template repo is the source of content; this file only says WHAT must match and HOW. A sim approves a deviation by naming the path (or script) in backticks under its AGENTS.md '## Compliance carve-outs' section.",
   "template": "SceneryStackTemplate",
+  "approvedRevision": "6c7c248d1c37c236b0cf04289d137a5d37144b4e",
   "tokens": {
     "packageName": "scenerystack-template",
     "repoName": "SceneryStackTemplate"
@@ -47,6 +48,7 @@
     "biome-plugins/no-hardcoded-text.grit",
     "biome-plugins/no-manual-placeholder-replace.grit",
     "biome-plugins/no-inline-color.grit",
+    "biome-plugins/no-manual-placeholder-replace.grit",
     "tests/biome-plugins.node-test.ts"
   ],
   "architecture": {

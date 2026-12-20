@@ -12,6 +12,7 @@ FILTER_STATUS=""
 FILTER_SIMULATION=""
 FILTER_LINEAGE=""
 FILTER_NAME=""
+FILTER_PUBLIC=""
 REQUIRE_LOCAL=0
 
 repos_require_jq() {
@@ -53,6 +54,7 @@ repos_reset_filters() {
   FILTER_SIMULATION=""
   FILTER_LINEAGE=""
   FILTER_NAME=""
+  FILTER_PUBLIC=""
   REQUIRE_LOCAL=0
 }
 
@@ -73,6 +75,11 @@ repos_jq_select_expr() {
   fi
   if [[ -n "$FILTER_LINEAGE" ]]; then
     parts+=(".lineage == \"$FILTER_LINEAGE\"")
+  fi
+  if [[ "$FILTER_PUBLIC" == "true" ]]; then
+    parts+=("(.private // false) == false")
+  elif [[ "$FILTER_PUBLIC" == "false" ]]; then
+    parts+=("(.private // false) == true")
   fi
 
   if [[ ${#parts[@]} -eq 0 ]]; then
