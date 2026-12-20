@@ -526,6 +526,32 @@ EOF
   assert_output --partial "doc/model.md is filled"
 }
 
+@test "compliant docs follow the shared outline" {
+  run_compliance "$SIM"
+  assert_output --partial "doc/ follows the shared outline"
+}
+
+@test "doc missing an outline section warns" {
+  sed -i '/^## References/,$d' "$SIM/doc/model.md"
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "WARN: doc/model.md: missing spine section '## References'"
+}
+
+@test "doc with a template-derived section warns" {
+  printf '\n## PWA\n\nInstallable offline.\n' >>"$SIM/doc/implementation-notes.md"
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "WARN: doc/implementation-notes.md: template-derived section"
+}
+
+@test "doc naming a file that does not exist warns" {
+  printf '\nSee `src/NoSuchFile.ts`.\n' >>"$SIM/doc/implementation-notes.md"
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial 'WARN: doc/implementation-notes.md: `src/NoSuchFile.ts` does not exist'
+}
+
 @test "a long placeholder paragraph still warns" {
   { printf '# Model\n\nTODO: '; printf 'placeholder content %.0s' {1..100}; printf '\n'; } >"$SIM/doc/model.md"
   run_compliance "$SIM"

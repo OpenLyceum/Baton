@@ -556,6 +556,19 @@ PY
     fi
   done
 
+  # Shared doc outline and drift (Baton/doc/sim-docs.md). Advisory: each finding is a WARN.
+  if [ -f doc/model.md ] && [ -f doc/implementation-notes.md ]; then
+    sim_docs_out="$("$SCRIPT_DIR/check-sim-docs.sh" "$REPO_DIR" 2>&1 || true)"
+    sim_docs_warns="$(printf '%s\n' "$sim_docs_out" | sed -n 's/^  WARN //p')"
+    if [ -z "$sim_docs_warns" ]; then
+      pass "doc/ follows the shared outline (Baton/doc/sim-docs.md)"
+    else
+      while IFS= read -r line; do
+        warn "doc/$line (see Baton/doc/sim-docs.md)"
+      done <<<"$sim_docs_warns"
+    fi
+  fi
+
   # biome.json points $schema at the schema shipped inside the installed CLI, so
   # it can never drift from the pinned @biomejs/biome. A versioned biomejs.dev URL
   # went stale on every Dependabot bump and needed a hand-pushed sync commit.

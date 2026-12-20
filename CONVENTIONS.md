@@ -194,6 +194,11 @@ README.md                   six-section outline (Baton enforces order)
 AGENTS.md                   sim-specific AI/contributor context only
 ```
 
+The two `doc/` files share a light outline (model: Overview → sim-specific sections →
+Simplifications and assumptions → References; implementation notes: Architecture → Key design
+decisions → sim-specific sections → Testing) and a review process; see
+[`doc/sim-docs.md`](doc/sim-docs.md). `scripts/check-sim-docs.sh <SimDir>` flags drift (advisory).
+
 `README.md` uses the fixed outline `## Features / Quick Start / Scripts / Tech Stack /
 License / Contributing` (enforced by Baton's compliance check). Do **not** add a per-repo
 `CONTRIBUTING.md` or `LICENSE` — org defaults apply. `CREDITS.md` is optional.
