@@ -169,6 +169,10 @@ What the gate can't judge — check these by eye:
   documented in `AGENTS.md` (see scenerystack-constants).
 - [ ] GPU-only field state lives under a documented `gpu/` carve-out with parameters in
   `model/` (see scenerystack-webgpu).
+- [ ] `vite.config.ts` is template-owned and identical to the template; per-sim build values
+  (title, theme/background colors, `allowPermissions`, `connectSrc`, `precacheExtensions`) live
+  in `sim.config.json`, never in an edited `vite.config.ts` (TrackLab is the documented
+  exception).
 - [ ] `package.json` has no unused dependencies; no dev-only relaxations left in
   `tsconfig*`/`vite.config.ts`/`vitest.config.ts`/`biome.json` (disabled lint rules, loosened
   `strict`/type checks, debug flags).

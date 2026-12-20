@@ -115,7 +115,7 @@ import { InteractiveHighlighting, Path } from "scenerystack/scenery";
 const hitPath = new (InteractiveHighlighting(Path))(shape, { /* options */ });
 ```
 
-Built-in components (buttons, sliders, drag handles via `RichDragListener`) already include highlighting. Enable the user toggle with `supportsInteractiveHighlights: true` in `PreferencesModel` (see scenerystack-preferences). Set a custom `focusHighlight` shape when the default bounds outline is misleading.
+Built-in components (buttons, sliders, drag handles via `RichDragListener`) already include highlighting. Every sim sets `supportsInteractiveHighlights: true` in `PreferencesModel`; it is required by the Feature flags table in `ACCESSIBILITY.md` (see scenerystack-preferences). Keyboard **focus** highlights are always on regardless of that flag, which only adds the pointer-hover ones. Set a custom `focusHighlight` shape when the default bounds outline is misleading.
 
 ## Rules
 

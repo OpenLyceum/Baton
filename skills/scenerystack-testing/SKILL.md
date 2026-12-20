@@ -271,6 +271,7 @@ engine suites out of default `npm test`; document skip conditions in the sim's `
 - A browser spec under `tests/fuzz/` → it runs inside every `test:fuzz` and Fleet Health smoke.
 - Editing `tests/setup.ts` or `tests/helpers/memoryLeak.ts` in one sim → template drift; change the template.
 - Assuming WebGPU works in Playwright without scenerystack-webgpu launch flags → adapter is `null`.
+- Naming a source or test helper `fit(…)` or `describe(…)` → Biome's `noFocusedTests` / `usePlaywrightValidDescribeCallback` treat it as a test-framework call and fail lint. Use `fitData`, `describeState`, etc.
 - A diagnostic `console.warn` that fires on normal input (e.g. "found fewer states than requested" when the request is only a ceiling) → every test touching it fails the console guard; fix the condition, don't silence it.
 
 Related skills: scenerystack-model, scenerystack-code-review, scenerystack-disposal,

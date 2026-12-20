@@ -94,7 +94,7 @@ around them. `description` / `repository.url` must match the new repo.
 ## Keyboard help is a stub
 
 The scaffolded `*KeyboardHelpContent.ts` documents nothing beyond Tab/Esc and will
-pass compliance unchanged — see scenerystack-keyboard-help-dialog for why and how to
+pass compliance unchanged (compliance checks the Screen wiring, not the content) — see scenerystack-keyboard-help-dialog for why and how to
 fix it. Do this **right after scaffold**, not at release time: it's easy to forget
 once the file exists and `tsc`/Biome go green.
 
