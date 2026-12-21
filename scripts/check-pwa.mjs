@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { extname, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { waitForBrowserValue } from "./lib/pwa-browser.mjs";
+import { assertLicenseList, embeddedLicenses, licenseFileName } from "./lib/pwa-licenses.mjs";
 import { startDistServer } from "./lib/serve-dist.mjs";
 
 const { values: args } = parseArgs({
@@ -20,12 +21,9 @@ const dist = resolve(args.dist);
 const packageJson = JSON.parse(await readFile("package.json", "utf8"));
 const viteConfig = await readFile("vite.config.ts", "utf8");
 const usesSharedPwaOptions = viteConfig.includes("pwaOptions(");
-// A template vite.config.ts names the file build.license writes; older configs have none.
-const licenseFile = /const THIRD_PARTY_LICENSES = "([^"/]+)"/.exec(viteConfig)?.[1];
-if (licenseFile) {
-  const licenses = await readFile(resolve(dist, licenseFile), "utf8").catch(() => "");
-  assert.match(licenses, /^# Licenses\b/m, `${licenseFile} must list the bundled dependencies' licenses`);
-}
+const licenseFile = licenseFileName(viteConfig, await readFile("scripts/pwa-config.ts", "utf8").catch(() => ""));
+const licenses = licenseFile && (await readFile(resolve(dist, licenseFile), "utf8").catch(() => ""));
+if (licenseFile) assertLicenseList(licenses, licenseFile);
 const require = createRequire(resolve("package.json"));
 // @ts-expect-error resolved from the sim under test; Baton does not install @playwright/test
 const { chromium } = require("@playwright/test");
@@ -236,9 +234,20 @@ try {
   assert.deepEqual(appErrors, [], "The sim must start without page errors while online and offline");
   console.log("Scoped worker and offline launch passed");
 
+  if (licenseFile) {
+    await context.setOffline(false);
+    const licensePage = await page.goto(new URL(licenseFile, app).href);
+    assert.equal(licensePage.status(), 200, `${licenseFile} must be reachable`);
+    assert.equal(await licensePage.text(), licenses, `${licenseFile} must bypass the app-shell fallback`);
+    console.log("License list navigation passed");
+  }
+
   if (args["check-single"] && packageJson.scripts?.["build:single"]) {
     const single = new URL(`${args.repo}-single.html`, app);
     const singleSize = await fileSize(single);
+    if (licenseFile) {
+      assertLicenseList(embeddedLicenses(await readFile(localFile(single), "utf8")), "The single-file build");
+    }
     assert.ok(!cachedFiles.has(single.pathname), "The single-file build must stay out of the precache");
     await context.setOffline(false);
     const downloadPage = await page.goto(single.href);
