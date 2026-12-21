@@ -56,6 +56,6 @@ A sim opts in when `src/init.ts` sets `supportsVoicing: true`; otherwise only
 | `voicing-silent-alerts` | Voicing sims | a file with `addAccessible*Response` or `pdomCreateContextResponseAlert` and no `voicingSpeak*` or `voicingObjectResponse` / `voicingContextResponse` |
 | `voicing-unvoiced-focusable` | Voicing sims | a file that sets `focusable: true` without composing `Voicing` (or setting a voicing name/hint or `Voicing.BASIC_ACCESSIBLE_NAME_BEHAVIOR`) |
 
-The last two work per file, so a helper that speaks for another file's alerts can
-trip them; they stay `warn`. Record a reviewed exception as a
+The first three are exact and `fail`. The last two work per file, so a helper that
+speaks for another file's alerts can trip them; they stay `warn`. Record a reviewed exception as a
 `skill:voicing-silent-alerts` or `skill:voicing-unvoiced-focusable` carve-out.

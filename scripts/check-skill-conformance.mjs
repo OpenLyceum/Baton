@@ -718,7 +718,7 @@ const PROBES = [
     // The queue skips responseCollector (the Preferences > Audio "Sim Voicing Options"
     // checkboxes) and the node's own voicing visibility.
     id: "voicing-raw-queue",
-    level: "warn",
+    level: "fail",
     skill: "scenerystack-voicing",
     run(files) {
       const hit = firstHit(files, /\bvoicingUtteranceQueue\b/);
@@ -728,7 +728,7 @@ const PROBES = [
   },
   {
     id: "voicing-dead-code",
-    level: "warn",
+    level: "fail",
     skill: "scenerystack-voicing",
     run(files) {
       if (voicingOn(files)) return null;
@@ -739,7 +739,7 @@ const PROBES = [
   {
     // Joist's VoicingPanelSection already offers the Object / Context / Hint toggles.
     id: "voicing-audio-preferences",
-    level: "warn",
+    level: "fail",
     skill: "scenerystack-voicing",
     run(files) {
       if (!voicingOn(files)) return null;

@@ -230,7 +230,7 @@ Live open/closed inventory: [`doc/a11y-fleet-status.md`](doc/a11y-fleet-status.m
   currently `warn` probes while the fleet catches up, to ratchet to `fail` once the fleet
   passes) alongside `keyboard-help-dialog`, `keyboard-help-sections`, and `drag-listener`.
   The `voicing-*` probes cover the [Voicing rules](#voicing-opt-in): `voicing-raw-queue`,
-  `voicing-dead-code` and `voicing-audio-preferences` are exact; `voicing-silent-alerts` and
+  `voicing-dead-code` and `voicing-audio-preferences` are exact and `fail`; `voicing-silent-alerts` and
   `voicing-unvoiced-focusable` are per-file heuristics and stay `warn`.
 - **Build / parity:** `npm run check` (or `tsc --noEmit`) — fails if any locale lacks an `a11y` key.
 - **Manual PDOM** — From Baton, run `npm run a11y -- StandingWaves` with the target repo name

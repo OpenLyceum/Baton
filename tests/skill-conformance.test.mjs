@@ -438,6 +438,7 @@ describe("skill conformance", () => {
 
       write({ "src/demo/view/Speaks.ts": "node.voicingSpeakContextResponse({ contextResponse: r });\n" });
       [code, probes] = runCheck();
+      assert.equal(code, 1);
       assert.equal(probes["voicing-dead-code"].status, "gap");
       assert.equal(probes["voicing-dead-code"].path, "src/demo/view/Speaks.ts");
     });
@@ -471,12 +472,14 @@ describe("skill conformance", () => {
         "src/demo/view/Bare.ts": 'export const n = new Node({ tagName: "div", focusable: true });\n',
       });
       const [code, probes] = runCheck();
-      assert.equal(code, 0);
+      assert.equal(code, 1);
       assert.equal(probes["voicing-raw-queue"].path, "src/demo/view/Queue.ts");
       assert.equal(probes["voicing-audio-preferences"].status, "gap");
       assert.equal(probes["voicing-silent-alerts"].path, "src/demo/view/DemoScreenView.ts");
       assert.equal(probes["voicing-unvoiced-focusable"].path, "src/demo/view/Bare.ts");
-      for (const id of VOICING_PROBES) assert.equal(probes[id].level, "warn", id);
+      for (const id of ["voicing-raw-queue", "voicing-audio-preferences"]) assert.equal(probes[id].level, "fail", id);
+      for (const id of ["voicing-silent-alerts", "voicing-unvoiced-focusable"]) assert.equal(probes[id].level, "warn", id);
+      assert.equal(probes["voicing-dead-code"].level, "fail");
     });
 
     test("a node voiced elsewhere and customPreferences outside audioOptions pass", () => {
