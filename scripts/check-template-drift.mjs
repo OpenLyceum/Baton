@@ -285,6 +285,26 @@ for (const name of architectureScripts) {
     process.exit(2);
   }
 }
+const { files: invocationFiles = {}, scripts: invocationScripts = {} } = architectureOnly
+  ? (manifest.architecture?.invocations ?? {})
+  : {};
+const fileInvokes = (text, needle) =>
+  text !== null &&
+  text.split("\n").some((line) => !line.trim().startsWith("#") && line.split(" #")[0].includes(needle));
+const scriptInvokes = (command, needle) =>
+  typeof command === "string" && command.split("&&").some((step) => step.trim() === needle);
+for (const [rel, needle] of Object.entries(invocationFiles)) {
+  if (!fileInvokes(readText(join(templateDir, rel)), needle)) {
+    console.error(`Template ${rel} no longer contains "${needle}"; update manifest.architecture.invocations.`);
+    process.exit(2);
+  }
+}
+for (const [name, needle] of Object.entries(invocationScripts)) {
+  if (!scriptInvokes(templatePkg.scripts?.[name], needle)) {
+    console.error(`Template script ${name} no longer runs "${needle}"; update manifest.architecture.invocations.`);
+    process.exit(2);
+  }
+}
 const lockfile = "package-lock.json";
 const matchLockVersions = !architectureOnly && manifest.packageJson.matchDirectDependencyLockVersions;
 
@@ -350,6 +370,18 @@ function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
       fixed.push(`script ${name}`);
     } else {
       issues.push({ kind: "package", path: name, detail: `package.json script must be: ${expected}` });
+    }
+  }
+  // Architecture mode only, and report only: these files carry other fleet policy,
+  // so the full --fix restores them.
+  for (const [rel, needle] of Object.entries(invocationFiles)) {
+    if (!fileInvokes(readText(join(simDir, rel)), needle)) {
+      issues.push({ kind: "invocation", path: rel, detail: `must keep running the architecture check (\`${needle}\`)` });
+    }
+  }
+  for (const [name, needle] of Object.entries(invocationScripts)) {
+    if (!scriptInvokes(pkg.scripts?.[name], needle)) {
+      issues.push({ kind: "invocation", path: name, detail: `package.json script must include \`${needle}\`` });
     }
   }
   if (architectureOnly) {

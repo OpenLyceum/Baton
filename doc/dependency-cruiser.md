@@ -15,9 +15,8 @@ It validates import boundaries that Biome and TypeScript do not enforce:
 | `no-node-builtins` | error | Browser code must not value-import Node built-ins |
 | `no-src-to-tooling` | error | App code must not import scripts, configs or sibling checkouts (`package.json` metadata and static images in root `assets/` are allowed) |
 | `no-app-to-bootstrap` | error | Only bootstrap modules may import the bootstrap chain |
-| `no-model-to-view-transitive` | error | Model code must not reach views or preferences nodes through helpers or barrels |
+| `no-model-to-view-transitive` | error | Model code must not import views or preferences nodes, directly or through helpers or barrels |
 | `no-circular` | error | Runtime circular dependencies are prohibited |
-| `no-model-to-view` | error | Code under `model/` must not import `view/` |
 | `no-root-to-screen` | error | Only `src/main.ts` may import screen packages from the root of `src/` |
 | `no-common-to-screen` | error | `src/common/` must not import screen packages |
 | `no-preferences-to-screen` | error | `src/preferences/` must not import screen packages |
@@ -52,7 +51,11 @@ SceneryStack sims and the template enforce architecture checks in **pre-push**,
 **release**, and **CI**. Each sim's reusable Baton CI caller sets
 `run-architecture: true`. The reusable input defaults to false for other callers.
 The compliance job also requires the architecture config, dependency-cruiser
-fixtures, and both architecture scripts to match SceneryStackTemplate. A local
+fixtures, and both architecture scripts to match SceneryStackTemplate. The same
+required step checks that the check still runs: `.githooks/pre-push` must call
+`npm run check:architecture`, the CI caller must pass `run-architecture: true`, and
+the `release` script must include `npm run check:architecture` (listed under
+`architecture.invocations` in `config/template-manifest.json`). A local
 carve-out cannot replace those files or commands. The explicit `--config` keeps
 dependency-cruiser from discovering a different configuration file.
 

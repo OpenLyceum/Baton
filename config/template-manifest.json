@@ -53,7 +53,17 @@
   ],
   "architecture": {
     "files": [".dependency-cruiser.cjs", "tests/architecture.node-test.ts"],
-    "scripts": ["check:architecture", "test:architecture"]
+    "scripts": ["check:architecture", "test:architecture"],
+    "invocations": {
+      "$comment": "Where the architecture check must keep running. Each file needs an uncommented line containing the text; each package.json script needs an `&&` step equal to it. Checked by --architecture (required in compliance CI) with no carve-outs, so a sim cannot quietly stop enforcing the shared config.",
+      "files": {
+        ".githooks/pre-push": "npm run check:architecture",
+        ".github/workflows/ci.yml": "run-architecture: true"
+      },
+      "scripts": {
+        "release": "npm run check:architecture"
+      }
+    }
   },
   "ownedIfPresent": [
     "src/common/TimeModel.ts", "tests/TimeModel.test.ts"
