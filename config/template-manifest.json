@@ -56,7 +56,7 @@
     "scripts": ["check:architecture", "test:architecture"]
   },
   "ownedIfPresent": [
-    "src/common/TimeModel.ts"
+    "src/common/TimeModel.ts", "tests/TimeModel.test.ts"
   ],
   "linesSuperset": [
     ".gitignore"
