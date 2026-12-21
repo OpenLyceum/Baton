@@ -39,7 +39,7 @@ async function release(version, name, overrides = {}) {
     configFile: false,
     logLevel: "warn",
     build: { outDir },
-    plugins: [simMetadataHtml(description, config.themeColor), VitePWA(pwaOptions({ ...config, ...overrides }, { name, description }))],
+    plugins: [simMetadataHtml(description, config), VitePWA(pwaOptions({ ...config, ...overrides }, { name, description }))],
   });
   return outDir;
 }
