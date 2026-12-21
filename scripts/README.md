@@ -334,7 +334,7 @@ first**, then propagate with `--fix`; never hand-edit one in a single sim.
 ## check-skill-conformance.mjs
 
 Automates the skill-conformance probe sheet that used to be filled in by hand (and went
-stale) in the superproject's `review-log.md`. Each probe is a grep over `src/` with
+stale) in the superproject's `review-log.md`, removed on 2026-12-21 (see that repo's history). Each probe is a grep over `src/` with
 comments stripped; checks already enforced elsewhere (compliance audit, Biome plugins,
 dependency-cruiser) are not repeated.
 

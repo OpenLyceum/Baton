@@ -3,7 +3,7 @@
  * check-skill-conformance.mjs
  *
  * Automated form of the skill-conformance probe sheet that used to live (by hand) in the
- * superproject's review-log.md. Each probe is a grep-level check distilled from a
+ * superproject's review-log.md (removed 2026-12-21). Each probe is a grep-level check distilled from a
  * Baton/skills/<skill>/SKILL.md. Probes that the compliance audit, Biome plugins or
  * dependency-cruiser already enforce are not repeated here (memory-leak tests,
  * preferences, StringManager/locales, toFixed/Math.random/hardcoded Text/inline colors,
