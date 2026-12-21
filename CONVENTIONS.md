@@ -272,6 +272,52 @@ ParentOptions` types above the class, and **never** use lodash `merge` / `_.exte
 the incoming parameter is normally named `providedOptions` (the merged result is `options`); the
 explicit style names it `options` directly.
 
+## 9. Template ownership and conformance
+
+**Approved template revision.** Sims are checked against the template commit pinned in
+`config/template-manifest.json` → `approvedRevision`, not against template `main`. A template
+merge does not move the pin; a Baton PR that advances it starts a `template-sync` wave.
+`check-template-drift.mjs`, `create-sim.sh`, `template-sync.yml` and
+`shared-compliance-check.yml` all read it.
+
+**Template stamp.** `package.json` carries
+`"openlyceum": { "template": "<40-char sha>" }`, the last sync-relevant template commit the
+sim was synced to. `check-template-drift.mjs --fix` writes it only after a clean re-check;
+`--stamp` / `--print-stamp` set or show it. A sim is current when no sync-relevant template
+change has landed since its stamp.
+
+**Ownership classes.** Every template file the manifest names is in exactly one class:
+
+| Class | Manifest keys | Rule |
+|---|---|---|
+| Owned | `exact`, `architecture`, `ownedIfPresent` | byte-identical after name substitution |
+| Extendable | `jsonExtend`, `linesSuperset`, `fleetExtensions` | template content plus listed additions |
+| Template-only / forbidden | `templateOnly`, `forbidden` | must not exist in a sim |
+| Anti-copy | `noTemplateCopies` | sim docs (`AGENTS.md`, `doc/model.md`, …) must not share ≥ 60% of their lines with the template's copy |
+
+Anything else a sim adds to an owned or extendable file needs a `fleetExtensions` entry or a
+carve-out bullet.
+
+**Which repos are sims** comes from the catalog (`structure/repos.json`), not from whether
+`src/main.ts` exists. A cataloged sim with a missing or broken checkout fails.
+
+**Carve-out bullets** under `## Compliance carve-outs` name the approved tokens in backticks
+at the start, then give a reason, optionally followed by a review month:
+``- `token`, `other-token`: reason. (review: 2027-06, ref: #123)``. A bullet whose review
+month has passed counts as expired; one with no backticked token can't be matched by any
+checker (unread). Both keep a sim below L3.
+
+**Conformance levels.** `scripts/conformance-score.mjs` combines compliance, template drift,
+the shaped skill probes, carve-outs and the memory-leak inventory into one level per sim:
+L0 (compliance fails), L1 (compliance passes), L2 (also drift-clean against the approved
+revision with no `fail` probes), L3 (also no warnings, expired or unread carve-outs, leak gaps,
+and a current stamp). Missing data scores `unknown`, never green. The scorecard reports only;
+it blocks nothing yet. Details and finding IDs: [`doc/conformance.md`](doc/conformance.md).
+
+Work still planned (ratchet, required checks, carve-out grammar enforcement, template
+promotions) is tracked in [`doc/standardization/PLAN.md`](doc/standardization/PLAN.md); rules
+move into this section as they ship.
+
 ## Per-sim checklist (PR sign-off gate)
 
 Most of these are checked automatically by Baton's compliance gate (see Verification); the

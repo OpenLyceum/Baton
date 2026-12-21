@@ -30,7 +30,7 @@ GitHub API.
    edit that weakens the rule is invisible. Today's local sweep is 99/99 drift-clean, but that
    only means each sim matches the files the manifest lists. About 30 tracked non-asset template
    files appear in no manifest list. `noTemplateCopies` covers only the four `doc/*.md` files.
-4. **Carve-outs regrew from 23 to 65 in four days.** `doc/carve-out-audit-2026-12.md` (12-16)
+4. **Carve-outs regrew from 23 to 65 in four days.** `doc/archive/carve-out-audit-2026-12.md` (12-16)
    left 23 read-by-a-check bullets. `list-carve-outs.mjs --all` now reports **65 bullets in 39
    sims, 0 marked temporary**, mostly from a 2026-12-20 "record template deviations under
    Compliance carve-outs" commit in 26 sims. They cluster: **17 are `biome.json`
@@ -218,7 +218,7 @@ tool. New probes, all starting at `warn` (T1 ratchet):
   - `list-carve-outs.mjs` gains `--check`: fail on a missing reason or `review:` date; warn
     (T2) when `review:` is in the past.
   - New mode `--unread` automates the removal-and-rerun audit in
-    `doc/carve-out-audit-2026-12.md`: for each bullet, re-run the readers on a temp copy without
+    `doc/archive/carve-out-audit-2026-12.md`: for each bullet, re-run the readers on a temp copy without
     it and report bullets no reader consumes. Weekly in T2; the output proposes moving them to
     `## Design decisions`.
 - **Ratchet:** the carve-out count is part of the T1 score (3.7). A PR that adds a bullet must

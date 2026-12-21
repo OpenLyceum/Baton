@@ -1,14 +1,26 @@
 # Simulation standardization and conformance plan (2026-12-20)
 
-How to bring the 99 SceneryStack simulations to one setup, and how to keep them there. Four read-only surveys ran in parallel (two by Codex, two by Claude). A Codex reviewer then checked a first draft against the scripts, workflows and live GitHub state. All five reports are in this folder:
+> **Status.** This is a working plan, not the rulebook. Rules that have shipped are stated in
+> [`CONVENTIONS.md` §9](../../CONVENTIONS.md#9-template-ownership-and-conformance) and
+> [`doc/conformance.md`](../conformance.md); when a section below ships, move its rule there and
+> mark the section done here.
+>
+> | Section | State |
+> |---|---|
+> | §4.1 approved template revision, §4.4 catalog decides which repos are sims, §4.5 template stamp, §4.6 settings and metadata scripts | shipped (CONVENTIONS §9) |
+> | §5.1 JSON output and finding IDs, §5.2 routing (`conformance-report.yml`), §5.3 shaped probes (all `warn`), §5.4 scorecard | shipped (doc/conformance.md) |
+> | §4.2 sync pipeline | partly: `template-sync.yml` syncs to the approved revision and fails on errors; `--fix` JSON/lockfile migration is open |
+> | §3 Phase 0, §4.3 manifest globs and `--coverage`, §6 Phase 3, §7 Phase 4 | open |
+
+How to bring the 99 SceneryStack simulations to one setup, and how to keep them there. Four read-only surveys ran in parallel (two by Codex, two by Claude). A Codex reviewer then checked a first draft against the scripts, workflows and live GitHub state. The five reports are archived as dated snapshots in [`doc/archive/standardization-2026-12/`](../archive/standardization-2026-12/):
 
 | Report | Helper | Covers |
 |---|---|---|
-| [src-shell.md](src-shell.md) | Codex | `main.ts`, `init.ts`, i18n, preferences, Namespace/Colors/Constants, `src/common` helpers, screens |
-| [tests-tooling.md](tests-tooling.md) | Codex | tests, leak and soak suites, extendable JSON configs, package.json, carve-outs, branch and CI state |
-| [docs-metadata.md](docs-metadata.md) | Claude | AGENTS.md, README contents, CREDITS, `sim.config.json`, `index.html`, assets, catalog, locales |
-| [enforcement.md](enforcement.md) | Claude | the enforcement lifecycle end to end, its gaps, and a forward design |
-| [plan-review.md](plan-review.md) | Codex | review of the first draft: 6 blockers, 12 major, 3 minor, all folded in below |
+| [src-shell.md](../archive/standardization-2026-12/src-shell.md) | Codex | `main.ts`, `init.ts`, i18n, preferences, Namespace/Colors/Constants, `src/common` helpers, screens |
+| [tests-tooling.md](../archive/standardization-2026-12/tests-tooling.md) | Codex | tests, leak and soak suites, extendable JSON configs, package.json, carve-outs, branch and CI state |
+| [docs-metadata.md](../archive/standardization-2026-12/docs-metadata.md) | Claude | AGENTS.md, README contents, CREDITS, `sim.config.json`, `index.html`, assets, catalog, locales |
+| [enforcement.md](../archive/standardization-2026-12/enforcement.md) | Claude | the enforcement lifecycle end to end, its gaps, and a forward design |
+| [plan-review.md](../archive/standardization-2026-12/plan-review.md) | Codex | review of the first draft: 6 blockers, 12 major, 3 minor, all folded in below |
 
 One survey claim was wrong. docs-metadata.md says 60 GitHub descriptions are stale, but a live check on 2026-12-20 found all 90 active descriptions equal the catalog `shortDescription`. The real mismatch is local: package.json `description` differs from `shortDescription` in all 90 active sims.
 
@@ -192,7 +204,7 @@ These need human input. They are scheduled but not automated: `shortName` ≤ 12
 
 ### 7.4 Carve-out discipline
 - Grammar: ``- `token`: reason. (review: 2027-06, ref: #123)``. `list-carve-outs.mjs --check` fails on a missing reason or review date and warns when a date has passed. Seed review dates for the existing 65 bullets before enforcing. Fix the parser so an issue reference isn't read as "temporary", and so it doesn't truncate text.
-- `list-carve-outs.mjs --unread` automates the remove-and-rerun audit from `carve-out-audit-2026-12.md`. It removes one bullet at a time in an isolated copy and compares substantive findings from all five readers, ignoring inventory counts.
+- `list-carve-outs.mjs --unread` automates the remove-and-rerun audit from `doc/archive/carve-out-audit-2026-12.md`. It removes one bullet at a time in an isolated copy and compares substantive findings from all five readers, ignoring inventory counts.
 - Whole-file approvals become narrow: a carve-out names the specific deviation (path, key or value), so unrelated edits to that file are still checked.
 - Promotion rule: a token with the same rationale in 5 or more sims is a template gap. The weekly report lists these under "Promote?".
 
