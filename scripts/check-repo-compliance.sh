@@ -697,6 +697,26 @@ PY
     fi
   fi
 
+  PROBE=biome-plugins-resolved
+  # Resolve the config the way Biome does (`biome inspect plugins`, Biome 2.6) and check every
+  # biome-plugins/*.grit rule reaches src/main.ts, so an override cannot silently drop one.
+  # Needs the sim's installed CLI: skipped where node_modules is absent (CI compliance).
+  if [ -f biome.json ] && [ -d biome-plugins ] && [ -f src/main.ts ] && [ -x node_modules/.bin/biome ]; then
+    if resolved_plugins="$(node_modules/.bin/biome inspect plugins --path src/main.ts --colors=off 2>&1)"; then
+      dropped=""
+      for grit in biome-plugins/*.grit; do
+        grep -qF "$grit" <<<"$resolved_plugins" || dropped="$dropped $(basename "$grit" .grit)"
+      done
+      if [ -n "$dropped" ]; then
+        warn "Biome plugins not applied to src/main.ts:$dropped (check biome.json overrides)"
+      else
+        pass "every Biome plugin applies to src/"
+      fi
+    else
+      warn "biome inspect plugins failed (Biome older than 2.6?)"
+    fi
+  fi
+
   # ── Standardization rules (2026-09 fleet sweep) ─────────────────────────────
   # These fail. They shipped as warnings until every sim passed; that bar is met.
   # COMPLIANCE_STRICT is accepted and ignored so older invocations keep working.

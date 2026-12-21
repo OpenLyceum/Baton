@@ -20,6 +20,12 @@ const dist = resolve(args.dist);
 const packageJson = JSON.parse(await readFile("package.json", "utf8"));
 const viteConfig = await readFile("vite.config.ts", "utf8");
 const usesSharedPwaOptions = viteConfig.includes("pwaOptions(");
+// A template vite.config.ts names the file build.license writes; older configs have none.
+const licenseFile = /const THIRD_PARTY_LICENSES = "([^"/]+)"/.exec(viteConfig)?.[1];
+if (licenseFile) {
+  const licenses = await readFile(resolve(dist, licenseFile), "utf8").catch(() => "");
+  assert.match(licenses, /^# Licenses\b/m, `${licenseFile} must list the bundled dependencies' licenses`);
+}
 const require = createRequire(resolve("package.json"));
 // @ts-expect-error resolved from the sim under test; Baton does not install @playwright/test
 const { chromium } = require("@playwright/test");
