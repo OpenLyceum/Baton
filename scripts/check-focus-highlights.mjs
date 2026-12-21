@@ -30,6 +30,8 @@ for (const file of globSync("src/**/*.ts").sort()) {
     for (const arg of node.arguments ?? []) {
       if (!ts.isObjectLiteralExpression(arg)) continue;
       for (const prop of arg.properties) {
+        // `{ focusHighlight }` sets the highlight as much as `focusHighlight: …` does.
+        if (ts.isShorthandPropertyAssignment(prop) && prop.name.getText(sf) === "focusHighlight") highlight = true;
         if (!ts.isPropertyAssignment(prop) || !ts.isIdentifier(prop.name)) continue;
         const init = prop.initializer;
         if (prop.name.text === "focusable") focusable = init.kind === ts.SyntaxKind.TrueKeyword;
