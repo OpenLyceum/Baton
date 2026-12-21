@@ -65,11 +65,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # security-events: write lets public sims upload Biome and Knip SARIF to code
-    # scanning. Every caller already grants it for CodeQL.
-    permissions:
-      contents: read
-      security-events: write
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -89,14 +84,13 @@ jobs:
         uses: OpenLyceum/Baton/.github/actions/security-audit@main
 
       # The fleet lint script is `biome check`: print GitHub annotations next to the
-      # default output and keep a SARIF copy for code scanning. Other lint scripts run as-is.
+      # default output. Other lint scripts run as-is.
       - name: Lint
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p sarif
           if jq -e '.scripts.lint // "" | startswith("biome ")' package.json >/dev/null; then
-            npm run lint -- --reporter=default --reporter=github --reporter=sarif --reporter-file=sarif/biome.sarif
+            npm run lint -- --reporter=default --reporter=github
           else
             npm run lint
           fi
@@ -131,16 +125,12 @@ jobs:
           failed=0
           for mode in default production; do
             # A committed .knip-suppressions[.production].json hides its listed issues; a
-            # stale entry fails, so the file only ever shrinks (doc/knip.md, "Suppressions").
+            # stale entry fails here, and compliance warns while the file exists (doc/knip.md).
             args=(--check-suppressions)
             if [ "$mode" = production ]; then args+=(--production); fi
             status=0
-            # Annotations on stdout; the JSON report (and, for the default mode, SARIF) to files.
+            # Annotations on stdout; the JSON report to a file.
             outputs=(--reporter github-actions --reporter json --output-file "json=knip-reports/$mode.json")
-            if [ "$mode" = default ]; then
-              mkdir -p sarif
-              outputs+=(--reporter sarif --output-file "sarif=sarif/knip.sarif")
-            fi
             npm run --silent knip -- "${args[@]}" "${outputs[@]}" 2> "knip-reports/$mode.stderr" || status=$?
             valid=true
             if ! jq -e 'type == "object" and (.issues | type == "array")' "knip-reports/$mode.json" >/dev/null; then
@@ -161,40 +151,6 @@ jobs:
           name: knip-reports
           path: knip-reports/
           if-no-files-found: warn
-
-      # Code scanning keeps findings visible on the Security tab and in PR diffs. Private
-      # repos lack it without GitHub Advanced Security, and fork PRs get a read-only token,
-      # so the uploads are best-effort. Biome writes absolute paths; code scanning wants
-      # paths relative to the checkout.
-      - name: Prepare SARIF for code scanning
-        id: sarif
-        if: always() && !github.event.repository.private
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -f sarif/biome.sarif ]; then
-            jq --arg ws "$GITHUB_WORKSPACE/" \
-              '(.runs[].results[]?.locations[]?.physicalLocation.artifactLocation.uri) |= ltrimstr($ws)' \
-              sarif/biome.sarif > sarif/biome.rel.sarif
-            echo "biome=true" >> "$GITHUB_OUTPUT"
-          fi
-          if [ -f sarif/knip.sarif ]; then echo "knip=true" >> "$GITHUB_OUTPUT"; fi
-
-      - name: Upload Biome SARIF
-        if: always() && steps.sarif.outputs.biome == 'true'
-        continue-on-error: true
-        uses: github/codeql-action/upload-sarif@v4.39.7
-        with:
-          sarif_file: sarif/biome.rel.sarif
-          category: biome
-
-      - name: Upload Knip SARIF
-        if: always() && steps.sarif.outputs.knip == 'true'
-        continue-on-error: true
-        uses: github/codeql-action/upload-sarif@v4.39.7
-        with:
-          sarif_file: sarif/knip.sarif
-          category: knip
 
       # SceneryStack sims ship a "test" script (fleet-standard). Auto-run when the
       # script exists; force on/off via run-tests "true"/"false". Non-sim callers
