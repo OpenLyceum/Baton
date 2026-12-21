@@ -228,7 +228,7 @@ public/screenshots/wide.png  narrow.png   ← 1280×720 and 720×1280; placehold
 |---|---|
 | `package.json` | `vite-plugin-pwa ^2`, `sharp` + `png-to-ico`, the shared keyword set above, `icons` script runs `node scripts/generate-icons.ts` (a `generate-svg-icon &&` prefix is allowed) |
 | PWA configuration | `vite.config.ts` calls `scripts/pwa-config.ts` with `sim.config.json` and `package.json` metadata. The manifest uses `display: "standalone"`, allows device rotation, and includes regular icons, a maskable icon, and wide and narrow screenshots. |
-| `index.html` | `mobile-web-app-capable`, `apple-mobile-web-app-capable`, `theme-color` using `%SIM_THEME_COLOR%`, `description`, Open Graph + Twitter meta (`og:image` / `twitter:image` → `./icons/icon-512.png`), favicon + SVG icon + apple-touch-icon |
+| `index.html` (template-owned; title, theme color and body background come from `sim.config.json`) | `mobile-web-app-capable`, `apple-mobile-web-app-capable`, `theme-color` using `%SIM_THEME_COLOR%`, `description`, Open Graph + Twitter meta (`og:image` / `twitter:image` → `./icons/icon-512.png`), favicon + SVG icon + apple-touch-icon |
 | Single-file mode | `vite build --mode single` skips `VitePWA` (inlines into one HTML file). Omit this only when the bundle cannot be self-contained (document in `AGENTS.md`) |
 
 `sim.config.json` supplies the theme color for the built HTML, manifest, and screenshot background. Placeholders from `npm run icons` are replaced when Baton captures a sim during onboarding or refresh.

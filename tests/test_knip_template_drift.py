@@ -150,31 +150,32 @@ class KnipTemplateDriftTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(issues[0]["path"], "vite.config.ts")
 
-    def test_theme_migration_only_changes_the_theme_meta(self):
-        config = "export default pwaOptions();"
-        self.prepare_exact_file(config, config)
-        legacy = '<meta name="theme-color" content="#123456"><title>Custom sim</title>\n'
-        updated = legacy.replace("#123456", "%SIM_THEME_COLOR%")
-        (self.template / "index.html").write_text(updated)
-        (self.sim / "index.html").write_text(legacy)
+    def prepare_index_html(self, sim_text):
+        manifest = json.loads(self.manifest.read_text())
+        manifest["exact"] = ["index.html"]
+        self.manifest.write_text(json.dumps(manifest))
+        self.write_config(self.sim, {"project": ["src/**/*.ts!"], "entry": []})
+        template_text = '<meta name="theme-color" content="%SIM_THEME_COLOR%"><title>%SIM_TITLE%</title>\n'
+        (self.template / "index.html").write_text(template_text)
+        (self.sim / "index.html").write_text(sim_text)
+        return template_text
 
+    def test_index_html_is_template_owned(self):
+        template_text = self.prepare_index_html('<meta name="theme-color" content="#123456"><title>Custom sim</title>\n')
         code, issues = self.check()
         self.assertEqual(code, 1)
         self.assertEqual(issues[0]["path"], "index.html")
         self.assertEqual(self.check(flags=("--fix",)), (0, []))
-        self.assertEqual((self.sim / "index.html").read_text(), updated)
-        self.assertEqual(self.check(), (0, []))
+        self.assertEqual((self.sim / "index.html").read_text(), template_text)
 
-    def test_legacy_vite_carve_out_keeps_its_literal_theme(self):
-        self.prepare_exact_file("export default pwaOptions();", "export default customConfig;")
+    def test_index_html_carve_out_keeps_a_custom_page(self):
+        custom = '<meta name="theme-color" content="#123456"><title>Custom sim</title>\n'
+        self.prepare_index_html(custom)
         (self.sim / "AGENTS.md").write_text(
-            "## Compliance carve-outs\n\n- `vite.config.ts`: custom PWA configuration\n"
+            "## Compliance carve-outs\n\n- `index.html`: custom page shell\n"
         )
-        legacy = '<meta name="theme-color" content="#123456">'
-        (self.template / "index.html").write_text(legacy.replace("#123456", "%SIM_THEME_COLOR%"))
-        (self.sim / "index.html").write_text(legacy)
         self.assertEqual(self.check(flags=("--fix",)), (0, []))
-        self.assertEqual((self.sim / "index.html").read_text(), legacy)
+        self.assertEqual((self.sim / "index.html").read_text(), custom)
 
     def prepare_owned_file(self, template_text, sim_text=None):
         manifest = json.loads(self.manifest.read_text())
