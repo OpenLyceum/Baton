@@ -63,9 +63,11 @@ These probes live in [`scripts/lib/shaped-probes.mjs`](../scripts/lib/shaped-pro
 and run inside `check-skill-conformance.mjs`. Every one starts at `warn`. A probe is
 promoted to `fail` only once every active sim passes it. Wiring probes resolve screen
 options through superclasses, factories, helper functions, and spreads using
-[`scripts/lib/ts-shell.mjs`](../scripts/lib/ts-shell.mjs) and the pinned TypeScript 5.9
-parser (TypeScript 7 has no JavaScript compiler API). Without the parser they report
-`unknown`, which blocks L3.
+[`scripts/lib/ts-shell.mjs`](../scripts/lib/ts-shell.mjs) and the pinned TypeScript 7.1
+parser. Each run shares one `typescript/sync` client and uses `typescript/ast` to
+inspect syntax without building a type-checked program. Run `npm ci` in Baton to
+install the parser and its platform binary. A missing TypeScript package yields
+`unknown`, which blocks L3. A broken native installation fails the check.
 
 | Probe | Checks |
 |---|---|

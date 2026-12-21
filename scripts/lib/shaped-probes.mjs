@@ -368,7 +368,7 @@ function testFloor(files, simDir, sim, ctx) {
     const main = screenConstructions(ctx.index, "src/main.ts");
     const soakRaw = read(simDir, "tests/soak/headless.soak.ts");
     if (main && soakRaw !== null && !main.constructions.some((c) => c.kind === "dynamic")) {
-      const soakIndex = new ctx.index.constructor(ctx.index.ts, [{ rel: "soak.ts", raw: soakRaw }]);
+      const soakIndex = new ctx.index.constructor(ctx.index.parser, [{ rel: "soak.ts", raw: soakRaw }]);
       const soak = screenConstructions(soakIndex, "soak.ts");
       const names = (s) => s.constructions.map((c) => c.name ?? "?").sort().join(",");
       if (!soak) problems.push("headless soak builds no screens list");

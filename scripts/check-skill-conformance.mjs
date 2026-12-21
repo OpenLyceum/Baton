@@ -716,7 +716,7 @@ const PROBES = [
 // ── run ───────────────────────────────────────────────────────────────────────
 PROBES.push(...SHAPED_PROBES);
 if (unusedStrings) PROBES.push({ id: "unused-strings", level: "warn", run: unusedStringKeys });
-const ts = typescript();
+using ts = typescript();
 if (!ts) console.error("check-skill-conformance: typescript is not installed in Baton (npm ci); parser-backed probes report unknown");
 const results = [];
 for (const sim of sims) {

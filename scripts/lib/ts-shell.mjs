@@ -5,42 +5,45 @@
  * SingleOscillatorScreen, FieldBoundary's factory, RootFinding's superclass), so a probe
  * resolves the options a screen really receives instead of grepping main.ts.
  *
- * The parser is Baton's pinned `typescript` devDependency (5.9: the 7.x line ships no
- * JavaScript compiler API). When it is not installed, typescript() returns null and the
- * probes report "unknown" rather than guessing.
+ * Load via require so CI can supply the pinned parser through NODE_PATH.
+ * Without it, the probes report "unknown" rather than guessing.
  */
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-let tsModule;
 
 export function typescript() {
-  if (tsModule === undefined) {
-    try {
-      tsModule = require("typescript");
-    } catch {
-      tsModule = null;
-    }
+  try {
+    require.resolve("typescript/package.json");
+  } catch (error) {
+    if (error.code === "MODULE_NOT_FOUND") return null;
+    throw error;
   }
-  return tsModule;
+  const { API } = require("typescript/sync");
+  const ast = require("typescript/ast");
+  const api = new API();
+  return { ast, api, [Symbol.dispose]: () => api.close() };
 }
 
 const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
 
-function visit(ts, node, fn) {
+function visit(node, fn) {
   fn(node);
-  ts.forEachChild(node, (child) => visit(ts, child, fn));
+  node.forEachChild((child) => visit(child, fn));
 }
 
 /** Parsed view of a sim's src/ (and optionally test) files: classes, functions and their source text. */
 export class ShellIndex {
-  constructor(ts, files) {
-    this.ts = ts;
+  constructor(parser, files) {
+    this.parser = parser;
+    const ts = parser.ast;
     this.sources = new Map();
     this.classes = new Map();
     this.functions = new Map();
     for (const { rel, raw } of files) {
-      const sf = ts.createSourceFile(rel, raw, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+      // Only the local syntax tree is needed after indexing. Release the native copy.
+      using lease = parser.api.createSourceFile(rel, raw);
+      const sf = lease.sourceFile;
       this.sources.set(rel, sf);
       for (const stmt of sf.statements) {
         if (ts.isClassDeclaration(stmt) && stmt.name) {
@@ -108,18 +111,18 @@ function objectProps(ts, sf, node, locals) {
  * Each entry is { kind: "new" | "call" | "dynamic", name, props: Map, spreads: [], text }.
  */
 export function screenConstructions(index, rel) {
-  const { ts } = index;
+  const ts = index.parser.ast;
   const sf = index.sources.get(rel);
   if (!sf) return null;
   const locals = new Map();
   let simCall = null;
-  visit(ts, sf, (n) => {
+  visit(sf, (n) => {
     if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) locals.set(n.name.text, n.initializer);
     if (ts.isNewExpression(n) && n.expression.getText(sf) === "Sim") simCall = n;
   });
   // A harness may hand the list over as `screens: [ … ]` or `screens: () => [ … ]`.
   let screensProp = null;
-  visit(ts, sf, (n) => {
+  visit(sf, (n) => {
     if (!screensProp && ts.isPropertyAssignment(n) && n.name.getText(sf) === "screens") screensProp = n.initializer;
   });
   let list = simCall?.arguments?.[1] ?? locals.get("screens") ?? screensProp ?? null;
