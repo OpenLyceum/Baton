@@ -50,7 +50,7 @@ Pages simulation landing page.
 | [`doc/a11y-fleet-status.md`](doc/a11y-fleet-status.md) | Living open-gap inventory + remediation log (`npm run a11y:status`) |
 | [`skills/`](skills/) | SceneryStack development reference docs for AI assistants |
 | [`.claude-plugin/`](.claude-plugin/) | Marketplace + plugin manifests that package `skills/` as the `scenerystack@baton` Claude Code plugin |
-| [`docs/`](docs/) | Generated landing page ([openlyceum.github.io/Baton](https://openlyceum.github.io/Baton/)) |
+| [`docs/`](docs/) | Generated landing page ([www.openlyceum.com](https://www.openlyceum.com/), custom domain of `openlyceum.github.io/Baton`) |
 | [`doc/add-simulation.md`](doc/add-simulation.md) | Checklist for adding a sim to the catalog and landing page |
 | [`doc/github-repo-settings.md`](doc/github-repo-settings.md) | GitHub settings/security baseline for sims + apply/check script |
 | [`doc/fleet-git.md`](doc/fleet-git.md) | Cheat sheet: everyday git across local checkouts (`pull`/`push`/`status` all) |
