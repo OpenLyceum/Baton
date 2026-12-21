@@ -132,9 +132,9 @@ production source coverage and all other shared configuration.
 From Baton, with Node 26 on PATH and dependencies already installed in member repos:
 
 ```bash
-python3 scripts/inventory-knip.py --output /tmp/knip-inventory-$(date +%Y%m%d-%H%M%S)
+node scripts/inventory-knip.mjs --output /tmp/knip-inventory-$(date +%Y%m%d-%H%M%S)
 # A single repo, or a different workspace/runtime:
-python3 scripts/inventory-knip.py --only ACPhasor --workspace .. \
+node scripts/inventory-knip.mjs --only ACPhasor --workspace .. \
   --node /path/to/node26 --output /tmp/knip-acphasor
 ```
 

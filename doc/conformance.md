@@ -46,7 +46,7 @@ message. It is lower-cased, with each digit run folded to `n` and every other
 non-alphanumeric run turned into `-`. Tokens longer than 96 characters are cut and given an
 8-character SHA-1 suffix. A ratchet can therefore compare sets of IDs instead of counts.
 [`scripts/lib/findings.mjs`](../scripts/lib/findings.mjs) and the Python inside
-`check-repo-compliance.sh` implement the same rule, and `tests/test_conformance.py` keeps
+`check-repo-compliance.sh` implement the same rule, and `tests/conformance.test.mjs` keeps
 them in step.
 
 | Source | Checker | Probe names |
@@ -84,7 +84,7 @@ install the parser and its platform binary. A missing TypeScript package yields
 | `test-floor` | an executable non-template unit test importing a local `model/` module; browser specs only with `test:browser`; soak screens equal `main.ts` screens |
 
 Each probe has a passing fixture and a negative fixture per rule in
-`tests/test_conformance.py`.
+`tests/conformance.test.mjs`.
 
 ## Data path
 

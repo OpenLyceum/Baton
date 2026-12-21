@@ -89,7 +89,7 @@ for repo in "${CATALOG_REPOS[@]}"; do
     ORG="$ORG" PAGES_BASE="$PAGES_BASE" REPO="$repo" DIR="$dir" DRY_RUN="$DRY_RUN" \
     FROM_OWNERS="$(printf '%s\n' "${FROM_OWNERS[@]}")" \
     CATALOG_REPOS="$(printf '%s\n' "${CATALOG_REPOS[@]}")" \
-    python3 "$SCRIPT_DIR/lib/rewrite_org_refs.py"
+    node "$SCRIPT_DIR/lib/rewrite-org-refs.mjs"
   )" && rc=0 || rc=$?
   [[ -n "$result" ]] && echo "$result"
   [[ "$rc" -eq 10 ]] && changed=$((changed + 1))
