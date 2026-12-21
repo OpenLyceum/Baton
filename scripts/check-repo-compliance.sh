@@ -699,23 +699,38 @@ PY
 
   PROBE=biome-plugins-resolved
   # Resolve the config the way Biome does (`biome inspect plugins`, Biome 2.6) and check every
-  # biome-plugins/*.grit rule reaches src/main.ts, so an override cannot silently drop one.
+  # biome-plugins/*.grit rule reaches one file in each src/ folder, so an override cannot
+  # silently drop one. *Colors.ts is never the sample: no-inline-color skips it on purpose.
   # Needs the sim's installed CLI: skipped where node_modules is absent (CI compliance).
-  if [ -f biome.json ] && [ -d biome-plugins ] && [ -f src/main.ts ] && [ -x node_modules/.bin/biome ]; then
-    if resolved_plugins="$(node_modules/.bin/biome inspect plugins --path src/main.ts --colors=off 2>&1)"; then
-      dropped=""
-      for grit in biome-plugins/*.grit; do
-        grep -qF "$grit" <<<"$resolved_plugins" || dropped="$dropped $(basename "$grit" .grit)"
-      done
-      if [ -n "$dropped" ]; then
-        warn "Biome plugins not applied to src/main.ts:$dropped (check biome.json overrides)"
-      else
-        pass "every Biome plugin applies to src/"
+  if [ -f biome.json ] && [ -d biome-plugins ] && [ -d src ] && [ -x node_modules/.bin/biome ]; then
+    dropped=""
+    inspect_failed=""
+    while IFS= read -r sample; do
+      if ! resolved_plugins="$(node_modules/.bin/biome inspect plugins --path "$sample" --colors=off 2>&1)"; then
+        inspect_failed=1
+        break
       fi
-    else
+      for grit in biome-plugins/*.grit; do
+        grep -qF "$grit" <<<"$resolved_plugins" || dropped="$dropped $(basename "$grit" .grit) ($(dirname "$sample")/)"
+      done
+    done < <(find src -name '*.ts' ! -name '*.d.ts' ! -name '*Colors.ts' | sort |
+      awk '{ dir = $0; sub("/[^/]*$", "", dir) } !seen[dir]++')
+    if [ -n "$inspect_failed" ]; then
       warn "biome inspect plugins failed (Biome older than 2.6?)"
+    elif [ -n "$dropped" ]; then
+      warn "Biome plugins not applied:$dropped (check biome.json overrides)"
+    else
+      pass "every Biome plugin applies in every src/ folder"
     fi
   fi
+
+  PROBE=knip-suppressions
+  # A suppressions file is a temporary backlog (doc/knip.md): allowed, but visible until it is gone.
+  for suppressions in .knip-suppressions.json .knip-suppressions.production.json; do
+    [ -f "$suppressions" ] || continue
+    hidden="$(jq '[.suppressions[]?[]? | length] | add // 0' "$suppressions" 2>/dev/null || echo "an unreadable number of")"
+    warn "$suppressions hides $hidden Knip finding(s) — fix them, then npm run knip -- --prune-suppressions (doc/knip.md)"
+  done
 
   # ── Standardization rules (2026-09 fleet sweep) ─────────────────────────────
   # These fail. They shipped as warnings until every sim passed; that bar is met.
@@ -1064,7 +1079,7 @@ PY
       AGENTS.md|README.md|CREDITS.md|SECURITY.md|package.json|package-lock.json|index.html|biome.json|biome-plugins) ;;
       tsconfig.json|tsconfig.test.json|tsconfig.scripts.json|vite.config.ts|sim.config.json|vitest.config.ts|vitest.soak.config.ts|playwright.config.ts) ;;
       .dependency-cruiser.cjs|.dependency-cruiser.local.cjs|knip.json) ;;
-      # Knip bulk suppressions (doc/knip.md): CI fails on stale entries, so they only shrink.
+      # Knip bulk suppressions (doc/knip.md): allowed here, reported by the knip-suppressions probe.
       .knip-suppressions.json|.knip-suppressions.production.json) ;;
       # Node version pin, template-synced; its major is checked against the fleet Node above.
       .nvmrc) ;;

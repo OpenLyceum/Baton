@@ -608,6 +608,41 @@ EOF
   assert_output --partial "biome.json \$schema uses the installed CLI's schema"
 }
 
+# Install the real Biome CLI and one GritQL rule, applied to src/** plus the given extra patterns.
+install_biome_plugin() {
+  mkdir -p "$SIM/node_modules/.bin" "$SIM/biome-plugins"
+  ln -s "$BATON_ROOT/node_modules/.bin/biome" "$SIM/node_modules/.bin/biome"
+  printf 'language js\n\n`eval($x)` as $call where { register_diagnostic(span = $call, message = "no eval") }\n' \
+    >"$SIM/biome-plugins/no-eval.grit"
+  jq --argjson includes "$1" \
+    '.overrides = [{ includes: ["src/**"], plugins: [{ path: "./biome-plugins/no-eval.grit", includes: $includes }] }]' \
+    "$SIM/biome.json" >"$SIM/biome.json.new"
+  mv "$SIM/biome.json.new" "$SIM/biome.json"
+}
+
+@test "Biome plugin reaching every src/ folder passes" {
+  install_biome_plugin '["**", "!**/*Colors.ts"]'
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "every Biome plugin applies in every src/ folder"
+}
+
+@test "Biome plugin excluded from one src/ folder warns and names it" {
+  install_biome_plugin '["**", "!src/intro/model/**"]'
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "WARN: Biome plugins not applied: no-eval (src/intro/model/) (check"
+}
+
+@test "Knip suppressions file is allowed at the root but warns with its size" {
+  echo '{"version":1,"suppressions":{"src/a.ts":{"exports":{"x":{},"y":{}}},"src/b.ts":{"files":{"src/b.ts":{}}}}}' \
+    >"$SIM/.knip-suppressions.json"
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "WARN: .knip-suppressions.json hides 3 Knip finding(s)"
+  refute_output --partial "root entries"
+}
+
 @test "src/model at the src root fails" {
   mkdir -p "$SIM/src/model"
   run_compliance "$SIM"

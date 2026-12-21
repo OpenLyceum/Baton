@@ -9,8 +9,7 @@ the project. TypeScript and Biome remain responsible for their existing checks.
 Knip runs as a step of the CI build job with `unused-mode: required` for every SceneryStack
 simulation and SceneryStackTemplate (see [`knip-reviewed-baselines.md`](knip-reviewed-baselines.md)).
 Findings appear as annotations on the PR. Both default and production JSON reports,
-stderr, and exit codes are uploaded as the `knip-reports` artifact, and on public repos
-the default report also goes to code scanning (category `knip`) as SARIF. The reusable workflow still accepts `advisory` for exceptional
+stderr, and exit codes are uploaded as the `knip-reports` artifact. The reusable workflow still accepts `advisory` for exceptional
 carve-outs, but none are in use. Knip is not part of release scripts or git hooks.
 
 ```bash
@@ -94,8 +93,10 @@ npm run knip -- --prune-suppressions               # drop entries that no longer
 
 Knip applies a committed suppressions file automatically. CI passes
 `--check-suppressions`, so an entry that no longer applies fails the build until it is
-pruned: the file can only shrink, and any finding not already listed still fails. Delete
-the file once it is empty. Compliance allows both files at the repo root;
+pruned, and any finding not already listed still fails. Nothing stops a second
+`--suppress-all` from adding entries, so review any diff that grows the file. Compliance
+allows both files at the repo root but warns, with the number of hidden findings, for as
+long as one exists. Delete the file once it is empty;
 `scripts/inventory-knip.mjs` runs with `--no-suppressions` so the inventory still records
 every finding.
 
