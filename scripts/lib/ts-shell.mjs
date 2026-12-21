@@ -25,11 +25,75 @@ export function typescript() {
   return { ast, api, [Symbol.dispose]: () => api.close() };
 }
 
-const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+/** Parse `text` and release the native copy; the returned syntax tree stays readable. */
+export function parseSource(parser, fileName, text) {
+  using lease = parser.api.createSourceFile(fileName, text);
+  return lease.sourceFile;
+}
 
-function visit(node, fn) {
+/** 1-based line of a source position. */
+export const lineOf = (sf, pos) => sf.getLineAndCharacterOfPosition(pos).line + 1;
+
+export function visit(node, fn) {
   fn(node);
   node.forEachChild((child) => visit(child, fn));
+}
+
+/**
+ * Every comment in the file as { pos, end, text }, in source order. Literal ranges come from
+ * the parser, so `//` inside a string, template or regex literal is never taken for a comment.
+ */
+export function commentRanges(ts, sf) {
+  const literals = [];
+  visit(sf, (n) => {
+    if (
+      ts.isStringLiteral(n) ||
+      ts.isNoSubstitutionTemplateLiteral(n) ||
+      ts.isTemplateHead(n) ||
+      ts.isTemplateMiddle(n) ||
+      ts.isTemplateTail(n) ||
+      ts.isRegularExpressionLiteral(n)
+    ) {
+      literals.push([n.getStart(sf), n.end]);
+    }
+  });
+  literals.sort((a, b) => a[0] - b[0]);
+  const src = sf.text;
+  const out = [];
+  let lit = 0;
+  for (let i = 0; i < src.length; i++) {
+    while (lit < literals.length && literals[lit][1] <= i) lit++;
+    if (lit < literals.length && literals[lit][0] <= i) {
+      i = literals[lit][1] - 1;
+      continue;
+    }
+    if (src[i] !== "/") continue;
+    if (src[i + 1] === "/") {
+      const nl = src.indexOf("\n", i);
+      const end = nl === -1 ? src.length : nl;
+      out.push({ pos: i, end, text: src.slice(i + 2, end) });
+      i = end - 1;
+    } else if (src[i + 1] === "*") {
+      const close = src.indexOf("*/", i + 2);
+      const end = close === -1 ? src.length : close + 2;
+      out.push({ pos: i, end, text: src.slice(i + 2, close === -1 ? src.length : close) });
+      i = end - 1;
+    }
+  }
+  return out;
+}
+
+/** Source text of `node` with its comments blanked out. */
+export function textWithoutComments(sf, node, comments) {
+  const start = node.getStart(sf);
+  let text = sf.text.slice(start, node.end);
+  for (const c of comments) {
+    if (c.end <= start || c.pos >= node.end) continue;
+    const from = Math.max(c.pos, start) - start;
+    const to = Math.min(c.end, node.end) - start;
+    text = text.slice(0, from) + " ".repeat(to - from) + text.slice(to);
+  }
+  return text;
 }
 
 /** Parsed view of a sim's src/ (and optionally test) files: classes, functions and their source text. */
@@ -41,21 +105,21 @@ export class ShellIndex {
     this.classes = new Map();
     this.functions = new Map();
     for (const { rel, raw } of files) {
-      // Only the local syntax tree is needed after indexing. Release the native copy.
-      using lease = parser.api.createSourceFile(rel, raw);
-      const sf = lease.sourceFile;
+      const sf = parseSource(parser, rel, raw);
+      const comments = commentRanges(ts, sf);
+      const stripComments = (node) => textWithoutComments(sf, node, comments);
       this.sources.set(rel, sf);
       for (const stmt of sf.statements) {
         if (ts.isClassDeclaration(stmt) && stmt.name) {
           const heritage = stmt.heritageClauses?.find((h) => h.token === ts.SyntaxKind.ExtendsKeyword);
           const base = heritage?.types[0]?.expression.getText(sf) ?? null;
-          this.classes.set(stmt.name.text, { rel, base, text: stripComments(stmt.getText(sf)) });
+          this.classes.set(stmt.name.text, { rel, base, text: stripComments(stmt) });
         } else if (ts.isFunctionDeclaration(stmt) && stmt.name) {
-          this.functions.set(stmt.name.text, { rel, text: stripComments(stmt.getText(sf)) });
+          this.functions.set(stmt.name.text, { rel, text: stripComments(stmt) });
         } else if (ts.isVariableStatement(stmt)) {
           for (const d of stmt.declarationList.declarations) {
             if (ts.isIdentifier(d.name) && d.initializer && (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer))) {
-              this.functions.set(d.name.text, { rel, text: stripComments(d.getText(sf)) });
+              this.functions.set(d.name.text, { rel, text: stripComments(d) });
             }
           }
         }

@@ -72,6 +72,17 @@ jobs:
             echo "is_sim=$is_sim"
           } >> "$GITHUB_OUTPUT"
 
+      # Baton's pinned TypeScript parses sim sources for the shaped skill probes and, inside
+      # check-repo-compliance.sh, the memory-leak inventory and focus-highlight check. Install
+      # only that package into a side prefix, before any step that parses TypeScript.
+      - name: Install the TypeScript parser
+        if: steps.meta.outputs.is_sim == 'true'
+        run: |
+          set -euo pipefail
+          ts_version="$(jq -r '.devDependencies.typescript' .org-compliance/package.json)"
+          npm install --prefix "$RUNNER_TEMP/baton-ts" --no-audit --no-fund --silent "typescript@$ts_version"
+          echo "NODE_PATH=$RUNNER_TEMP/baton-ts/node_modules" >> "$GITHUB_ENV"
+
       # Inputs and event fields reach the script through env, never by direct
       # ${{ }} interpolation into the shell.
       - name: Run compliance checks
@@ -107,16 +118,6 @@ jobs:
             echo "::warning title=Template drift::$REPO differs from SceneryStackTemplate ($APPROVED_REVISION) — run Baton/scripts/check-template-drift.sh --fix $REPO (or add a Compliance carve-out)"
             exit 1
           fi
-
-      # Shaped probes parse the sim shell with Baton's pinned TypeScript. Install only that
-      # package into a side prefix; without it those probes report "unknown", never green.
-      - name: Install the skill-probe parser
-        if: steps.meta.outputs.is_sim == 'true'
-        run: |
-          set -euo pipefail
-          ts_version="$(jq -r '.devDependencies.typescript' .org-compliance/package.json)"
-          npm install --prefix "$RUNNER_TEMP/baton-ts" --no-audit --no-fund --silent "typescript@$ts_version"
-          echo "NODE_PATH=$RUNNER_TEMP/baton-ts/node_modules" >> "$GITHUB_ENV"
 
       # Required conventions can fail here. Heuristic probes report warnings.
       - name: Skill conformance
