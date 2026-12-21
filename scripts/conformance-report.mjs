@@ -57,6 +57,7 @@ function readRecords(path) {
  */
 export function parseGithubCheck(text) {
   if (text == null) return null;
+  /** @type {Map<string, { status: string, items: string[] }> & { complete?: boolean }} */
   const out = new Map();
   let current = null;
   for (const line of text.split("\n")) {
@@ -80,21 +81,29 @@ export function parseGithubCheck(text) {
 }
 
 function githubSource(sim, kind, parsed) {
-  if (!parsed || !parsed.complete) return { source: { status: "unknown" }, findings: [] };
+  if (!parsed?.complete) return { source: { status: "unknown" }, findings: [] };
   const entry = parsed.get(sim);
   if (!entry) return { source: { status: "pass" }, findings: [] };
   if (entry.status === "error") return { source: { status: "error", error: entry.items.join("; ") }, findings: [] };
   return {
     source: { status: entry.status },
     findings: entry.items.map((item) =>
-      finding({ source: "github", probe: kind, sim, level: "warn", token: item, path: null, detail: `planned change: ${item}` }),
+      finding({
+        source: "github",
+        probe: kind,
+        sim,
+        level: "warn",
+        token: item,
+        path: null,
+        detail: `planned change: ${item}`,
+      }),
     ),
   };
 }
 
 /** Merge the inputs for every active public sim. Pure apart from its arguments. */
 export function mergeReport({ catalog, scores, health, metadata, settings, now = new Date(), maxAgeDays = 8 }) {
-  const fresh = (iso) => iso && now - new Date(iso) <= maxAgeDays * DAY;
+  const fresh = (iso) => iso && Number(now) - Number(new Date(iso)) <= maxAgeDays * DAY;
   const latest = (rows) =>
     rows.reduce((best, r) => (!best || new Date(r.generatedAt) > new Date(best.generatedAt) ? r : best), null);
   const sims = catalog.repos.filter((r) => r.isSimulation && r.status === "active" && r.private !== true);
@@ -128,7 +137,13 @@ export function mergeReport({ catalog, scores, health, metadata, settings, now =
       level,
       levelReasons: reasons,
       health: row
-        ? { status: healthStatus, sha: row.sha, generatedAt: row.generatedAt, runUrl: row.runUrl ?? null, steps: row.steps ?? {} }
+        ? {
+            status: healthStatus,
+            sha: row.sha,
+            generatedAt: row.generatedAt,
+            runUrl: row.runUrl ?? null,
+            steps: row.steps ?? {},
+          }
         : { status: "unknown" },
     };
   });
@@ -148,10 +163,19 @@ export function issuePlan(records) {
 }
 
 function issueBody(r) {
-  const lines = [`<!-- fleet-conformance:${r.sim} -->`, `**Level:** ${r.level}${r.levelReasons.length ? ` — ${r.levelReasons.join("; ")}` : ""}`, ""];
+  const lines = [
+    `<!-- fleet-conformance:${r.sim} -->`,
+    `**Level:** ${r.level}${r.levelReasons.length ? ` — ${r.levelReasons.join("; ")}` : ""}`,
+    "",
+  ];
   if (r.health.status === "fail") {
-    const bad = Object.entries(r.health.steps).filter(([, v]) => v === "fail").map(([k]) => k);
-    lines.push(`**Fleet health:** failing${bad.length ? ` (${bad.join(", ")})` : ""}${r.health.runUrl ? ` — [run](${r.health.runUrl})` : ""}`, "");
+    const bad = Object.entries(r.health.steps)
+      .filter(([, v]) => v === "fail")
+      .map(([k]) => k);
+    lines.push(
+      `**Fleet health:** failing${bad.length ? ` (${bad.join(", ")})` : ""}${r.health.runUrl ? ` — [run](${r.health.runUrl})` : ""}`,
+      "",
+    );
   }
   const blocking = r.findings.filter((f) => f.level === "fail");
   if (blocking.length) {
@@ -160,7 +184,9 @@ function issueBody(r) {
     if (blocking.length > 50) lines.push(`- … ${blocking.length - 50} more`);
     lines.push("");
   }
-  lines.push(`Audited commit: \`${r.sha ?? "unknown"}\`. This issue closes automatically when compliance and fleet health are both green.`);
+  lines.push(
+    `Audited commit: \`${r.sha ?? "unknown"}\`. This issue closes automatically when compliance and fleet health are both green.`,
+  );
   return lines.join("\n");
 }
 
@@ -186,16 +212,30 @@ export function summaryMarkdown(records, generatedAt) {
   return `${lines.join("\n")}\n`;
 }
 
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const esc = (s) =>
+  String(s ?? "").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+  );
 
-export function renderHtml(records, { generatedAt, org = "OpenLyceum", placeholder = false } = {}) {
+export function renderHtml(
+  records,
+  {
+    generatedAt,
+    org = "OpenLyceum",
+    placeholder = false,
+  } = /** @type {{ generatedAt?: string, org?: string, placeholder?: boolean }} */ ({}),
+) {
   const rows = records
     .map((r) => {
       const fail = r.findings.filter((f) => f.level === "fail").length;
       const warn = r.findings.filter((f) => f.level === "warn").length;
       const findings = r.findings
         .slice(0, 200)
-        .map((f) => `<li class="${esc(f.level)}"><code>${esc(f.probe)}</code> ${esc(f.detail)}${f.path ? ` <span class="path">${esc(f.path)}</span>` : ""}</li>`)
+        .map(
+          (f) =>
+            `<li class="${esc(f.level)}"><code>${esc(f.probe)}</code> ${esc(f.detail)}${f.path ? ` <span class="path">${esc(f.path)}</span>` : ""}</li>`,
+        )
         .join("");
       return `<tr data-level="${esc(r.level)}">
   <td><a href="https://github.com/${esc(org)}/${esc(r.sim)}">${esc(r.sim)}</a></td>
@@ -209,7 +249,9 @@ export function renderHtml(records, { generatedAt, org = "OpenLyceum", placehold
 </tr>`;
     })
     .join("\n");
-  const counts = ["L3", "L2", "L1", "L0", "unknown"].map((l) => `<span class="badge ${l}">${l}: ${records.filter((r) => r.level === l).length}</span>`).join(" ");
+  const counts = ["L3", "L2", "L1", "L0", "unknown"]
+    .map((l) => `<span class="badge ${l}">${l}: ${records.filter((r) => r.level === l).length}</span>`)
+    .join(" ");
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -263,7 +305,9 @@ function main() {
     }
   }
   if (!opt.out) {
-    console.error("usage: conformance-report.mjs --out <dir> [--scores <p>] [--health <dir>] [--github <dir>] [--max-age-days <n>] | --placeholder --out <dir>");
+    console.error(
+      "usage: conformance-report.mjs --out <dir> [--scores <p>] [--health <dir>] [--github <dir>] [--max-age-days <n>] | --placeholder --out <dir>",
+    );
     process.exit(2);
   }
   const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
@@ -272,7 +316,10 @@ function main() {
   mkdirSync(opt.out, { recursive: true });
   if (opt.placeholder) {
     const records = mergeReport({ catalog, scores: [], health: [], metadata: null, settings: null, now });
-    writeFileSync(join(opt.out, "conformance.html"), renderHtml(records, { generatedAt, org: catalog.organization, placeholder: true }));
+    writeFileSync(
+      join(opt.out, "conformance.html"),
+      renderHtml(records, { generatedAt, org: catalog.organization, placeholder: true }),
+    );
     return;
   }
   const readText = (name) => {
@@ -292,7 +339,9 @@ function main() {
   writeFileSync(join(opt.out, "conformance.html"), renderHtml(records, { generatedAt, org: catalog.organization }));
   writeFileSync(join(opt.out, "summary.md"), summaryMarkdown(records, generatedAt));
   writeFileSync(join(opt.out, "issues.json"), `${JSON.stringify(issuePlan(records), null, 2)}\n`);
-  const tally = ["L3", "L2", "L1", "L0", "unknown"].map((l) => `${l}=${records.filter((r) => r.level === l).length}`).join(" ");
+  const tally = ["L3", "L2", "L1", "L0", "unknown"]
+    .map((l) => `${l}=${records.filter((r) => r.level === l).length}`)
+    .join(" ");
   console.log(`conformance-report: ${records.length} sims ${tally}`);
 }
 

@@ -94,5 +94,7 @@ if (countOnly) {
     if (r.total) console.log(`| ${r.sim} | ${r.total} | ${r.temporary} | ${r.missingReason.length} |`);
   }
   const total = results.reduce((n, r) => n + r.total, 0);
-  console.log(`\n${total} carve-out bullet(s) across ${results.filter((r) => r.total).length} of ${results.length} sim(s).`);
+  console.log(
+    `\n${total} carve-out bullet(s) across ${results.filter((r) => r.total).length} of ${results.length} sim(s).`,
+  );
 }

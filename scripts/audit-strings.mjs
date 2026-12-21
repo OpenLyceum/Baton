@@ -15,7 +15,7 @@
  * StringManager API.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -32,7 +32,8 @@ const names = args.filter((a) => !a.startsWith("--"));
 export const CHECKS = {
   "A11Y-SHAPE": 'a11y text nested per screen: "a11y.<screenKey>.screenSummary" for every "screens" key, nothing flat',
   "A11Y-GETTER": "StringManager has getA11yStrings() returning the whole a11y tree",
-  SKELETON: 'JSON has "title" (string), "screens", "a11y", "preferences"; getTitleStringProperty/getScreenNames/getPreferences exist',
+  SKELETON:
+    'JSON has "title" (string), "screens", "a11y", "preferences"; getTitleStringProperty/getScreenNames/getPreferences exist',
   "KEY-ORDER": 'top-level JSON keys start "title", "screens" and end "a11y", "preferences"',
   "GETTER-NAMES": "group getters are named get<Group>Strings (fixed names and get<Screen>A11yStrings excepted)",
   "MANUAL-FILL": "no String.replace on {{placeholders}}; use PatternStringProperty or StringUtils.fillIn",
@@ -203,7 +204,11 @@ function statusMarkdown(results) {
     "|---|---|",
   ];
   for (const r of present.filter((x) => Object.keys(x.deviations).length)) {
-    lines.push(`| ${r.sim} | ${Object.keys(r.deviations).map((id) => `\`${id}\``).join(", ")} |`);
+    lines.push(
+      `| ${r.sim} | ${Object.keys(r.deviations)
+        .map((id) => `\`${id}\``)
+        .join(", ")} |`,
+    );
   }
   const missing = results.filter((r) => r.missing).map((r) => r.sim);
   if (missing.length) {
@@ -213,7 +218,9 @@ function statusMarkdown(results) {
 }
 
 function main() {
-  const results = resolveTargets().map((dir) => (existsSync(dir) ? auditSim(dir) : { sim: basename(dir), missing: true, deviations: {} }));
+  const results = resolveTargets().map((dir) =>
+    existsSync(dir) ? auditSim(dir) : { sim: basename(dir), missing: true, deviations: {} },
+  );
   if (flags.has("--compliance")) {
     for (const r of results) {
       for (const [id, detail] of Object.entries(r.deviations)) {

@@ -22,8 +22,8 @@
  *   node scripts/a11y-fleet-loop.mjs --status         # print progress
  *   node scripts/a11y-fleet-loop.mjs --tick           # one dispatch step (for monitors)
  */
-import { spawn, execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -115,9 +115,7 @@ function prioritySims() {
   if (!data?.results) {
     return [];
   }
-  return data.results
-    .filter((r) => (r.gaps?.length || 0) + (r.notes?.length || 0) > 0)
-    .map((r) => r.sim);
+  return data.results.filter((r) => (r.gaps?.length || 0) + (r.notes?.length || 0) > 0).map((r) => r.sim);
 }
 
 function loadState() {
@@ -199,11 +197,12 @@ function spawnAgent(agent, sims, state) {
   let child;
   if (agent === "codex") {
     // workspace-write sandbox; non-interactive exec
-    child = spawn(
-      "codex",
-      ["exec", "--cd", WORKSPACE, "-s", "workspace-write", prompt],
-      { cwd: WORKSPACE, env, detached: true, stdio: ["ignore", "pipe", "pipe"] },
-    );
+    child = spawn("codex", ["exec", "--cd", WORKSPACE, "-s", "workspace-write", prompt], {
+      cwd: WORKSPACE,
+      env,
+      detached: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
   } else {
     // Claude: prompt on stdin
     child = spawn(

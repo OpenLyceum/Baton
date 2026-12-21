@@ -38,10 +38,7 @@ describe("package-keywords", () => {
 
   it("ignores non-string entries", () => {
     assert.equal(keywords([...SHARED, 3, null])[0].level, "pass");
-    assert.equal(
-      keywords([3, ...SHARED.slice(1)])[0].detail,
-      "package.json keywords: missing simulation",
-    );
+    assert.equal(keywords([3, ...SHARED.slice(1)])[0].detail, "package.json keywords: missing simulation");
   });
 
   it("reports missing and wrong-case keywords together, in required order", () => {

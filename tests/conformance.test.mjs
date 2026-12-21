@@ -416,7 +416,8 @@ describe("finding IDs", () => {
     assert.ok(findings.some((f) => f.probe === "compliance/org-defaults"));
     const details = JSON.stringify(findings.map((f) => f.detail));
     const tokens = node(
-      'import { findingToken } from "./lib/findings.mjs";' + `console.log(JSON.stringify(${details}.map(findingToken)));`,
+      'import { findingToken } from "./lib/findings.mjs";' +
+        `console.log(JSON.stringify(${details}.map(findingToken)));`,
     );
     const pairs = Math.min(findings.length, tokens.length);
     for (let i = 0; i < pairs; i++) {
@@ -428,7 +429,9 @@ describe("finding IDs", () => {
 
 describe("carve-outs", () => {
   it("parsing and expiry", () => {
-    const out = node(String.raw`import { parseCarveOuts, isExpired } from "./lib/carve-outs.mjs";const md = "## Compliance carve-outs\n\n- ${"`"}skill:drag-listener${"`"}, ${"`"}src/a.ts${"`"}: reason here. (review: 2026-01, ref: #12)\n- ${"`"}knip.json${"`"}: permanent configuration choice.\n\n## Testing\n\n- ${"`"}not-a-carve-out${"`"}: ignored.\n";const b = parseCarveOuts(md);const now = new Date("2026-06-15T00:00:00Z");console.log(JSON.stringify({ b, expired: b.map((x) => isExpired(x.review, now)), sameMonth: isExpired("2026-06", now) }));`);
+    const out = node(
+      String.raw`import { parseCarveOuts, isExpired } from "./lib/carve-outs.mjs";const md = "## Compliance carve-outs\n\n- ${"`"}skill:drag-listener${"`"}, ${"`"}src/a.ts${"`"}: reason here. (review: 2026-01, ref: #12)\n- ${"`"}knip.json${"`"}: permanent configuration choice.\n\n## Testing\n\n- ${"`"}not-a-carve-out${"`"}: ignored.\n";const b = parseCarveOuts(md);const now = new Date("2026-06-15T00:00:00Z");console.log(JSON.stringify({ b, expired: b.map((x) => isExpired(x.review, now)), sameMonth: isExpired("2026-06", now) }));`,
+    );
     assert.equal(out.b.length, 2);
     assert.deepEqual(out.b[0].tokens, ["skill:drag-listener", "src/a.ts"]);
     assert.equal(out.b[0].review, "2026-01");
@@ -615,10 +618,14 @@ esac
 `,
     );
     fs.chmodSync(gh, 0o755);
-    const result = spawnSync("bash", [path.join(BATON, "scripts/sync-conformance-issues.sh"), path.join(tmp, "report")], {
-      encoding: "utf8",
-      env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` },
-    });
+    const result = spawnSync(
+      "bash",
+      [path.join(BATON, "scripts/sync-conformance-issues.sh"), path.join(tmp, "report")],
+      {
+        encoding: "utf8",
+        env: { ...process.env, PATH: `${binDir}:${process.env.PATH}` },
+      },
+    );
     assert.equal(result.status, 0, result.stderr);
     const calls = fs.readFileSync(log, "utf8").split("\n");
     if (calls.at(-1) === "") {

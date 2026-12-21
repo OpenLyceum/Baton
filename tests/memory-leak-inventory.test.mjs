@@ -158,6 +158,7 @@ describe("memory-leak inventory", () => {
         '  private b = "}}";\n' +
         "  private c = /[{}]+/g;\n" +
         "  private d(x: number[]): number { return x[0]! / 2; }\n" +
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: fixture source for a template literal
         "  private e = `${'}'}${`{`}`;\n" +
         "}\n" +
         "export class After {\n  public dispose(): void {}\n}\n",
@@ -169,7 +170,8 @@ describe("memory-leak inventory", () => {
   test("inherited dispose from same sim parent", () => {
     write({
       "src/model/BaseModel.ts": "export class BaseModel {\n  public dispose(): void {}\n}\n",
-      "src/model/IntroModel.ts": "export class IntroModel extends BaseModel {\n  public constructor() { super(); }\n}\n",
+      "src/model/IntroModel.ts":
+        "export class IntroModel extends BaseModel {\n  public constructor() { super(); }\n}\n",
       "src/view/PlainNode.ts": 'import { Node } from "scenerystack/scenery";\nexport class PlainNode extends Node {}\n',
     });
     suite('import { BaseModel } from "../src/model/BaseModel.js";\nnew BaseModel().dispose();\n');
@@ -197,7 +199,8 @@ describe("memory-leak inventory", () => {
         "  public constructor() {\n    super();\n" +
         "    this.disposeLabelNode = () => undefined;\n" +
         "    this.disposeEmitter.addListener(() => this.disposeLabelNode());\n  }\n}\n",
-      "src/view/Typed.ts": "export abstract class Typed {\n  public abstract dispose(): void;\n  public dispose2(): void {}\n}\n",
+      "src/view/Typed.ts":
+        "export abstract class Typed {\n  public abstract dispose(): void;\n  public dispose2(): void {}\n}\n",
     });
     const [code, missing, report] = runCheck();
     assert.deepEqual([code, missing], [0, []]);

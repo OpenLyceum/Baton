@@ -329,7 +329,9 @@ function main(argv) {
   }
   using parser = typescript();
   if (!parser) {
-    console.error("check-memory-leak-inventory.mjs: Baton's pinned typescript is not installed (npm ci in Baton, or set NODE_PATH)");
+    console.error(
+      "check-memory-leak-inventory.mjs: Baton's pinned typescript is not installed (npm ci in Baton, or set NODE_PATH)",
+    );
     return 2;
   }
   const results = dirs.map((dir) => inventory(parser, dir));

@@ -114,7 +114,7 @@ if (!existsSync(templateDir)) {
 }
 
 const isGitTemplate = existsSync(join(templateDir, ".git"));
-const targetRevision = revisionOverride ?? (!explicitTemplate ? manifest.approvedRevision ?? null : null);
+const targetRevision = revisionOverride ?? (!explicitTemplate ? (manifest.approvedRevision ?? null) : null);
 let expectedStamp = stampOverride;
 
 if (targetRevision !== null) {
@@ -256,7 +256,11 @@ function carveOuts(simDir) {
 
 /** Fraction of the sim doc's non-blank lines that also appear in the template doc. */
 function copyRatio(simText, templateText) {
-  const lines = (t) => t.split("\n").map((l) => l.trim()).filter((l) => l.length > 3);
+  const lines = (t) =>
+    t
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l.length > 3);
   const simLines = lines(simText);
   if (simLines.length === 0) return 0;
   const tpl = new Set(lines(templateText));
@@ -289,8 +293,7 @@ const { files: invocationFiles = {}, scripts: invocationScripts = {} } = archite
   ? (manifest.architecture?.invocations ?? {})
   : {};
 const fileInvokes = (text, needle) =>
-  text !== null &&
-  text.split("\n").some((line) => !line.trim().startsWith("#") && line.split(" #")[0].includes(needle));
+  text?.split("\n").some((line) => !line.trim().startsWith("#") && line.split(" #")[0].includes(needle));
 const scriptInvokes = (command, needle) =>
   typeof command === "string" && command.split("&&").some((step) => step.trim() === needle);
 for (const [rel, needle] of Object.entries(invocationFiles)) {
@@ -376,7 +379,11 @@ function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
   // so the full --fix restores them.
   for (const [rel, needle] of Object.entries(invocationFiles)) {
     if (!fileInvokes(readText(join(simDir, rel)), needle)) {
-      issues.push({ kind: "invocation", path: rel, detail: `must keep running the architecture check (\`${needle}\`)` });
+      issues.push({
+        kind: "invocation",
+        path: rel,
+        detail: `must keep running the architecture check (\`${needle}\`)`,
+      });
     }
   }
   for (const [name, needle] of Object.entries(invocationScripts)) {
@@ -397,9 +404,12 @@ function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
   };
   const simDeps = { ...pkg.dependencies, ...pkg.devDependencies };
   const meetsRequires = (req) =>
-    !req || ((!req.dependency || req.dependency in simDeps) && (!req.script || pkg.scripts?.[req.script] !== undefined));
+    !req ||
+    ((!req.dependency || req.dependency in simDeps) && (!req.script || pkg.scripts?.[req.script] !== undefined));
   const describeRequires = (req) =>
-    [req?.dependency && `dependency ${req.dependency}`, req?.script && `script ${req.script}`].filter(Boolean).join(" and ");
+    [req?.dependency && `dependency ${req.dependency}`, req?.script && `script ${req.script}`]
+      .filter(Boolean)
+      .join(" and ");
 
   // exact files, plus optional starters that must stay unforked when a sim keeps them
   const ownedIfPresent = new Set(manifest.ownedIfPresent ?? []);
@@ -423,10 +433,13 @@ function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
       fixed.push(rel);
     } else {
       const source = variant ? `Baton ${variant} (private repo)` : "template";
-      add(cur === null ? "missing" : "differs", rel, cur === null ? "template-owned file missing" : `differs from ${source}`);
+      add(
+        cur === null ? "missing" : "differs",
+        rel,
+        cur === null ? "template-owned file missing" : `differs from ${source}`,
+      );
     }
   }
-
 
   // .gitignore-style files: every template line must be present
   for (const rel of manifest.linesSuperset) {
@@ -434,10 +447,16 @@ function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
     const cur = readText(join(simDir, rel));
     if (tpl === null) continue;
     const have = new Set((cur ?? "").split("\n").map((l) => l.trim()));
-    const missing = tpl.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#") && !have.has(l));
+    const missing = tpl
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("#") && !have.has(l));
     if (missing.length === 0) continue;
     if (allowFix && !approved.has(rel)) {
-      writeFileSync(join(simDir, rel), `${(cur ?? "").replace(/\n*$/, "\n")}\n# Template-owned entries\n${missing.join("\n")}\n`);
+      writeFileSync(
+        join(simDir, rel),
+        `${(cur ?? "").replace(/\n*$/, "\n")}\n# Template-owned entries\n${missing.join("\n")}\n`,
+      );
       fixed.push(rel);
     } else add("differs", rel, `missing template lines: ${missing.join(", ")}`);
   }
@@ -466,7 +485,9 @@ function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
         const fleet = manifest.fleetExtensions?.jsonValues?.[rel]?.[path] ?? {};
         const extras = Array.isArray(c)
           ? c.filter((x) => !tplValues.has(stable(x)) && !tplOnlyValues.has(stable(x)))
-          : Array.isArray(t) ? [] : [c];
+          : Array.isArray(t)
+            ? []
+            : [c];
         for (const x of extras) {
           const ext = typeof x === "string" ? fleet[x] : undefined;
           if (ext && meetsRequires(ext.requires)) continue;
@@ -478,13 +499,14 @@ function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
         // Starter toolkit entries belong only to the template. Requiring them
         // in forks would hide orphan application modules and invent missing paths.
         const templateOnly = new Set(
-          (isTemplate ? [] : manifest.templateOnly.jsonArrayValues?.[rel]?.[path] ?? []).map(stable),
+          (isTemplate ? [] : (manifest.templateOnly.jsonArrayValues?.[rel]?.[path] ?? [])).map(stable),
         );
         const have = new Set((Array.isArray(c) ? c : []).map(stable));
         const lost = t.filter((x) => !templateOnly.has(stable(x)) && !have.has(stable(x)));
         if (lost.length) problems.push(`${path} drops ${lost.map(stable).join(", ").slice(0, 160)}`);
         const inherited = (Array.isArray(c) ? c : []).filter((x) => templateOnly.has(stable(x)));
-        if (inherited.length) problems.push(`${path} retains template-only values: ${inherited.map(stable).join(", ")}`);
+        if (inherited.length)
+          problems.push(`${path} retains template-only values: ${inherited.map(stable).join(", ")}`);
       } else if (t !== undefined && stable(t) !== stable(c)) problems.push(`${path} differs`);
       setPath(tpl, path, null);
       setPath(cur, path, null);
@@ -511,7 +533,11 @@ function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
       fixed.push(`${label} order`);
       return true;
     }
-    add("package", label, `${label} order differs from the template ${label === "dependencies" || label === "devDependencies" ? "(alphabetical, as npm writes it)" : "(shared entries first, sim-specific after)"}`);
+    add(
+      "package",
+      label,
+      `${label} order differs from the template ${label === "dependencies" || label === "devDependencies" ? "(alphabetical, as npm writes it)" : "(shared entries first, sim-specific after)"}`,
+    );
     return false;
   };
 
@@ -526,7 +552,8 @@ function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
         pkg.scripts[name] = cmd;
         pkgChanged = true;
         fixed.push(`script ${name}`);
-      } else add("script", name, cur === undefined ? `missing script (template: ${cmd})` : `"${cur}" ≠ template "${cmd}"`);
+      } else
+        add("script", name, cur === undefined ? `missing script (template: ${cmd})` : `"${cur}" ≠ template "${cmd}"`);
     }
   }
   for (const name of isTemplate ? [] : manifest.templateOnly.scripts) {
@@ -571,7 +598,8 @@ function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
     }
   }
   for (const key of pj.matchKeys) {
-    if (stable(pkg[key]) !== stable(templatePkg[key])) add("package", key, `package.json "${key}" ${stable(pkg[key])} ≠ template ${stable(templatePkg[key])}`);
+    if (stable(pkg[key]) !== stable(templatePkg[key]))
+      add("package", key, `package.json "${key}" ${stable(pkg[key])} ≠ template ${stable(templatePkg[key])}`);
   }
   if (pj.overridesSuperset) {
     const lost = Object.keys(templatePkg.overrides ?? {}).filter((k) => !(k in (pkg.overrides ?? {})));
@@ -579,7 +607,10 @@ function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
     const cur = pkg.overrides ?? {};
     const ordered = {};
     for (const name of Object.keys(templatePkg.overrides ?? {})) if (name in cur) ordered[name] = cur[name];
-    for (const name of Object.keys(cur).filter((n) => !(n in ordered)).sort(byName)) ordered[name] = cur[name];
+    for (const name of Object.keys(cur)
+      .filter((n) => !(n in ordered))
+      .sort(byName))
+      ordered[name] = cur[name];
     if (applyOrder("overrides", cur, ordered)) pkg.overrides = ordered;
   }
 
@@ -592,18 +623,30 @@ function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
     if (pkg.openlyceum !== undefined) {
       if (typeof pkg.openlyceum !== "object" || pkg.openlyceum === null || Array.isArray(pkg.openlyceum)) {
         if (checkStamp) {
-          add("stamp", "openlyceum.template", 'package.json "openlyceum" must be an object { "template": "<40-char sha>" }');
+          add(
+            "stamp",
+            "openlyceum.template",
+            'package.json "openlyceum" must be an object { "template": "<40-char sha>" }',
+          );
         }
       } else {
         for (const subKey of Object.keys(pkg.openlyceum)) {
           if (subKey !== "template") {
-            add("extension", `openlyceum.${subKey}`, `package.json "openlyceum.${subKey}" is not in the template — ${record}`);
+            add(
+              "extension",
+              `openlyceum.${subKey}`,
+              `package.json "openlyceum.${subKey}" is not in the template — ${record}`,
+            );
           }
         }
         if (checkStamp) {
           const stamp = pkg.openlyceum.template;
           if (typeof stamp !== "string" || !/^[0-9a-f]{40}$/.test(stamp)) {
-            add("stamp", "openlyceum.template", `invalid template stamp ${stable(stamp)} (expected 40-char lowercase hex SHA)`);
+            add(
+              "stamp",
+              "openlyceum.template",
+              `invalid template stamp ${stable(stamp)} (expected 40-char lowercase hex SHA)`,
+            );
           } else if (expectedStamp !== null && stamp !== expectedStamp) {
             add(
               "stamp",
@@ -622,8 +665,10 @@ function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
       if (name in (templatePkg.scripts ?? {}) || templateOnlyScripts.has(name)) continue;
       const ext = fleet.scripts?.[name];
       if (!ext) add("extension", name, `sim-specific script "${cmd}" — ${record}`);
-      else if (ext.command && ext.command !== cmd) add("extension", name, `"${cmd}" ≠ fleet "${ext.command}" — ${record}`);
-      else if (!meetsRequires(ext.requires)) add("extension", name, `fleet script needs ${describeRequires(ext.requires)}`);
+      else if (ext.command && ext.command !== cmd)
+        add("extension", name, `"${cmd}" ≠ fleet "${ext.command}" — ${record}`);
+      else if (!meetsRequires(ext.requires))
+        add("extension", name, `fleet script needs ${describeRequires(ext.requires)}`);
     }
     const templateDeps = { ...templatePkg.dependencies, ...templatePkg.devDependencies };
     for (const field of ["dependencies", "devDependencies"]) {
@@ -631,18 +676,21 @@ function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
         if (dep in templateDeps) continue;
         const ext = fleet.dependencies?.[dep];
         if (!ext) add("extension", dep, `${field} ${dep} is not in the template — ${record}`);
-        else if (!meetsRequires(ext.requires)) add("extension", dep, `fleet dependency needs ${describeRequires(ext.requires)}`);
+        else if (!meetsRequires(ext.requires))
+          add("extension", dep, `fleet dependency needs ${describeRequires(ext.requires)}`);
       }
     }
     for (const name of Object.keys(pkg.overrides ?? {})) {
-      if (!(name in (templatePkg.overrides ?? {}))) add("extension", name, `override ${name} is not in the template — ${record}`);
+      if (!(name in (templatePkg.overrides ?? {})))
+        add("extension", name, `override ${name} is not in the template — ${record}`);
     }
     for (const [key, ext] of Object.entries(fleet.packageKeys ?? {})) {
       const expected = ext.publicOnly && isPrivate ? undefined : ext.value.replaceAll("{repoName}", repoName);
       if (pkg[key] === expected) continue;
-      const detail = expected === undefined
-        ? `package.json "${key}" must be absent in a private repo`
-        : `package.json "${key}" ${stable(pkg[key])} ≠ ${stable(expected)}`;
+      const detail =
+        expected === undefined
+          ? `package.json "${key}" must be absent in a private repo`
+          : `package.json "${key}" ${stable(pkg[key])} ≠ ${stable(expected)}`;
       add("package", key, detail);
     }
     for (const key of Object.keys(pkg)) {
@@ -696,7 +744,8 @@ function evaluateSim(repoName, { allowFix = false, checkStamp = true } = {}) {
     const tpl = readText(join(templateDir, rel));
     if (cur === null || tpl === null) continue;
     const ratio = copyRatio(toTemplate(cur, sim), tpl);
-    if (ratio >= ntc.threshold) add("template-copy", rel, `${Math.round(ratio * 100)}% of lines copied from the template`);
+    if (ratio >= ntc.threshold)
+      add("template-copy", rel, `${Math.round(ratio * 100)}% of lines copied from the template`);
   }
 
   return { sim: repoName, issues, fixed };
@@ -751,7 +800,15 @@ if (json) {
     result: r.issues.length ? "fail" : "pass",
     issues: r.issues.map((i) => ({
       ...i,
-      ...finding({ source: "drift", probe: i.kind, sim: r.sim, level: "fail", token: i.path, path: i.path, detail: i.detail }),
+      ...finding({
+        source: "drift",
+        probe: i.kind,
+        sim: r.sim,
+        level: "fail",
+        token: i.path,
+        path: i.path,
+        detail: i.detail,
+      }),
     })),
   }));
   console.log(JSON.stringify(withIds, null, 2));

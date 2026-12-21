@@ -70,7 +70,8 @@ export function levelOf(record) {
   for (const [name, s] of Object.entries(sources)) {
     if (!["compliance", "drift", "skill"].includes(name) && !ran(s)) reasons.push(`${name} unknown`);
   }
-  if (!record.expectedStamp || record.templateStamp !== record.expectedStamp) reasons.push("template stamp is not current");
+  if (!record.expectedStamp || record.templateStamp !== record.expectedStamp)
+    reasons.push("template stamp is not current");
   return { level: reasons.length ? "L2" : "L3", reasons };
 }
 
@@ -85,7 +86,14 @@ async function jsonOf(cmd, args, opts = {}) {
         return { ok: true, data: JSON.parse(err.stdout) };
       } catch {}
     }
-    return { ok: false, error: String(err.stderr || err.message).trim().split("\n").slice(-3).join(" ") };
+    return {
+      ok: false,
+      error: String(err.stderr || err.message)
+        .trim()
+        .split("\n")
+        .slice(-3)
+        .join(" "),
+    };
   }
 }
 
@@ -119,7 +127,19 @@ export async function scoreSim(sim, simDir, opts = {}) {
   if (driftReport) {
     sources.drift = { status: driftReport.issues.length ? "fail" : "pass" };
     for (const i of driftReport.issues) {
-      findings.push(i.id ? { id: i.id, source: i.source, probe: i.probe, level: i.level, path: i.path, detail: i.detail } : finding({ source: "drift", probe: i.kind, sim, level: "fail", token: i.path, path: i.path, detail: i.detail }));
+      findings.push(
+        i.id
+          ? { id: i.id, source: i.source, probe: i.probe, level: i.level, path: i.path, detail: i.detail }
+          : finding({
+              source: "drift",
+              probe: i.kind,
+              sim,
+              level: "fail",
+              token: i.path,
+              path: i.path,
+              detail: i.detail,
+            }),
+      );
     }
   } else sources.drift = { status: "error", error: drift.error ?? "no report" };
 
@@ -127,14 +147,26 @@ export async function scoreSim(sim, simDir, opts = {}) {
   if (skillReport && !skillReport.error) {
     const unknownProbes = skillReport.probes.filter((p) => p.status === "unknown").map((p) => p.id);
     const gaps = skillReport.probes.filter((p) => p.status === "gap");
-    sources.skill = { status: gaps.some((p) => p.level === "fail") ? "fail" : gaps.length ? "warn" : "pass", unknownProbes };
+    sources.skill = {
+      status: gaps.some((p) => p.level === "fail") ? "fail" : gaps.length ? "warn" : "pass",
+      unknownProbes,
+    };
     for (const p of gaps) {
-      findings.push({ id: p.findingId, source: "skill", probe: `skill/${p.id}`, level: p.level, path: p.path ?? null, detail: p.detail ?? "" });
+      findings.push({
+        id: p.findingId,
+        source: "skill",
+        probe: `skill/${p.id}`,
+        level: p.level,
+        path: p.path ?? null,
+        detail: p.detail ?? "",
+      });
     }
   } else sources.skill = { status: "error", error: skillReport?.error ?? skill.error ?? "no report" };
 
   const carveReport = carve.ok ? carve.data[0] : null;
-  sources.carveOuts = carveReport ? { status: "pass", total: carveReport.total } : { status: "error", error: carve.error };
+  sources.carveOuts = carveReport
+    ? { status: "pass", total: carveReport.total }
+    : { status: "error", error: carve.error };
   const leakReport = leak.ok ? leak.data[0] : null;
   sources.leakInventory = leakReport ? { status: "pass" } : { status: "error", error: leak.error };
 
@@ -155,7 +187,14 @@ export async function scoreSim(sim, simDir, opts = {}) {
     expectedStamp: stamp,
     sources,
     findings,
-    carveOuts: (carveReport?.bullets ?? []).map((b) => ({ tokens: b.tokens, text: b.text, review: b.review, expired: b.expired, unread: b.tokens.length === 0, ids: b.ids })),
+    carveOuts: (carveReport?.bullets ?? []).map((b) => ({
+      tokens: b.tokens,
+      text: b.text,
+      review: b.review,
+      expired: b.expired,
+      unread: b.tokens.length === 0,
+      ids: b.ids,
+    })),
     leakGaps: (leakReport?.missing ?? []).map((m) => m.name),
   };
   const { level, reasons } = levelOf(record);
@@ -214,7 +253,9 @@ async function main() {
   const targets = sims.map((s) => ({ sim: s, dir: join(workspace, s) }));
   if (dir) targets.push({ sim: name ?? basename(dir), dir });
   if (targets.length === 0) {
-    console.error("usage: conformance-score.mjs [--json] [--live] [--template <dir>] [--revision <ref>] (--all [--status <s>] | --dir <path> [--name <Repo>] | <Sim> …)");
+    console.error(
+      "usage: conformance-score.mjs [--json] [--live] [--template <dir>] [--revision <ref>] (--all [--status <s>] | --dir <path> [--name <Repo>] | <Sim> …)",
+    );
     process.exit(2);
   }
   const records = await pool(targets, jobs, (t) => scoreSim(t.sim, t.dir, opts));
@@ -230,8 +271,14 @@ async function main() {
       `| ${r.sim} | ${r.level} | ${s.compliance.status} | ${s.drift.status} | ${s.skill.status} | ${r.findings.length} | ${r.carveOuts.length} | ${r.levelReasons.join("; ")} |`,
     );
   }
-  const counts = Object.fromEntries([...LEVELS, "unknown"].map((l) => [l, records.filter((r) => r.level === l).length]));
-  console.log(`\n${Object.entries(counts).map(([l, n]) => `${l}: ${n}`).join("  ")}`);
+  const counts = Object.fromEntries(
+    [...LEVELS, "unknown"].map((l) => [l, records.filter((r) => r.level === l).length]),
+  );
+  console.log(
+    `\n${Object.entries(counts)
+      .map(([l, n]) => `${l}: ${n}`)
+      .join("  ")}`,
+  );
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

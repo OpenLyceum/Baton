@@ -26,12 +26,17 @@ export const screenshotScenes = {
       const track = model.tracking.activeTrackIdProperty.value;
       // Ball centers digitized in the bundled clip at 240 × 180, sampled at 30 fps.
       const samples = [
-        [38, 190, 106], [40, 191, 83], [42, 192, 68], [44, 195, 61],
-        [46, 198, 63], [48, 202, 76], [50, 207, 103],
+        [38, 190, 106],
+        [40, 191, 83],
+        [42, 192, 68],
+        [44, 195, 61],
+        [46, 198, 63],
+        [48, 202, 76],
+        [50, 207, 103],
       ];
       for (const [frame, x, y] of samples) {
         const point = model.overlayTools.coordOriginProperty.value.copy();
-        point.setXY(x * video.width / 240, y * video.height / 180);
+        point.setXY((x * video.width) / 240, (y * video.height) / 180);
         const position = model.pixelToModelCoords(point);
         model.tracking.addPointToTrack(track, frame, frame / 30, position.x, position.y);
       }

@@ -118,7 +118,11 @@ export class ShellIndex {
           this.functions.set(stmt.name.text, { rel, text: stripComments(stmt) });
         } else if (ts.isVariableStatement(stmt)) {
           for (const d of stmt.declarationList.declarations) {
-            if (ts.isIdentifier(d.name) && d.initializer && (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer))) {
+            if (
+              ts.isIdentifier(d.name) &&
+              d.initializer &&
+              (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer))
+            ) {
               this.functions.set(d.name.text, { rel, text: stripComments(d) });
             }
           }
@@ -139,7 +143,9 @@ export class ShellIndex {
   }
 
   chainText(name) {
-    return this.chain(name).map((c) => c.text).join("\n");
+    return this.chain(name)
+      .map((c) => c.text)
+      .join("\n");
   }
 }
 
@@ -164,7 +170,8 @@ function objectProps(ts, sf, node, locals) {
   };
   for (const arg of node.arguments ?? []) {
     if (ts.isObjectLiteralExpression(arg)) add(arg);
-    else if (ts.isIdentifier(arg) && locals.get(arg.text) && ts.isObjectLiteralExpression(locals.get(arg.text))) add(locals.get(arg.text));
+    else if (ts.isIdentifier(arg) && locals.get(arg.text) && ts.isObjectLiteralExpression(locals.get(arg.text)))
+      add(locals.get(arg.text));
   }
   return { props, spreads };
 }
@@ -205,7 +212,13 @@ export function screenConstructions(index, rel) {
     if (ts.isIdentifier(el) && depth < 3 && locals.get(el.text)) return entry(locals.get(el.text), depth + 1);
     if (ts.isNewExpression(el) || ts.isCallExpression(el)) {
       const { props, spreads } = objectProps(ts, sf, el, locals);
-      return { kind: ts.isNewExpression(el) ? "new" : "call", name: el.expression.getText(sf), props, spreads, text: el.getText(sf) };
+      return {
+        kind: ts.isNewExpression(el) ? "new" : "call",
+        name: el.expression.getText(sf),
+        props,
+        spreads,
+        text: el.getText(sf),
+      };
     }
     return { kind: "dynamic", name: null, props: new Map(), spreads: [], text: el.getText(sf) };
   };

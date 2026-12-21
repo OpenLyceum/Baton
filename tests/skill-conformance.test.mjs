@@ -53,7 +53,7 @@ describe("skill conformance", () => {
       { encoding: "utf8" },
     );
     const probes = Object.fromEntries(JSON.parse(result.stdout)[0].probes.map((p) => [p.id, p]));
-    return [result.status, probes];
+    return /** @type {[number, Record<string, any>]} */ ([result.status, probes]);
   };
 
   beforeEach(() => {
@@ -478,7 +478,8 @@ describe("skill conformance", () => {
       assert.equal(probes["voicing-silent-alerts"].path, "src/demo/view/DemoScreenView.ts");
       assert.equal(probes["voicing-unvoiced-focusable"].path, "src/demo/view/Bare.ts");
       for (const id of ["voicing-raw-queue", "voicing-audio-preferences"]) assert.equal(probes[id].level, "fail", id);
-      for (const id of ["voicing-silent-alerts", "voicing-unvoiced-focusable"]) assert.equal(probes[id].level, "warn", id);
+      for (const id of ["voicing-silent-alerts", "voicing-unvoiced-focusable"])
+        assert.equal(probes[id].level, "warn", id);
       assert.equal(probes["voicing-dead-code"].level, "fail");
     });
 
@@ -487,7 +488,8 @@ describe("skill conformance", () => {
       write({
         "src/main.ts":
           'import "./brand.js";\naudioOptions: { supportsVoicing: true },\nsimulationOptions: { customPreferences: [] },\n',
-        "src/demo/view/DemoScreenView.ts": "slider.voicingObjectResponse = v;\nnew Slider(p, r, { pdomCreateContextResponseAlert: f });\n",
+        "src/demo/view/DemoScreenView.ts":
+          "slider.voicingObjectResponse = v;\nnew Slider(p, r, { pdomCreateContextResponseAlert: f });\n",
         "src/demo/view/Arena.ts":
           "root.focusable = true;\nroot.accessibleNameBehavior = Voicing.BASIC_ACCESSIBLE_NAME_BEHAVIOR;\n",
       });

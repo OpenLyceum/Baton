@@ -20,10 +20,15 @@
     "a11y:loop:tick": "node scripts/a11y-fleet-loop.mjs --tick",
     "strings:audit": "node scripts/audit-strings.mjs",
     "strings:status": "node scripts/audit-strings.mjs --write-status",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "lint": "biome check --error-on-warnings",
+    "fix": "biome check --write",
+    "check": "tsc -p ."
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "^2.6.11",
+    "@types/node": "^26.6.12",
     "bats": "^1.13.0",
     "bats-assert": "^2.2.4",
     "bats-support": "^0.3.0",

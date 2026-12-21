@@ -7,7 +7,9 @@ const SHAPES = new Set(["Circle", "Line", "Path"]);
 
 using parser = typescript();
 if (!parser) {
-  console.error("check-focus-highlights.mjs: Baton's pinned typescript is not installed (npm ci in Baton, or set NODE_PATH)");
+  console.error(
+    "check-focus-highlights.mjs: Baton's pinned typescript is not installed (npm ci in Baton, or set NODE_PATH)",
+  );
   process.exit(2);
 }
 const ts = parser.ast;
@@ -28,10 +30,10 @@ for (const file of globSync("src/**/*.ts").sort()) {
     for (const arg of node.arguments ?? []) {
       if (!ts.isObjectLiteralExpression(arg)) continue;
       for (const prop of arg.properties) {
-        if (!prop.name || !ts.isIdentifier(prop.name)) continue;
-        const init = ts.isPropertyAssignment(prop) ? prop.initializer : null;
-        if (prop.name.text === "focusable") focusable = init?.kind === ts.SyntaxKind.TrueKeyword;
-        if (prop.name.text === "tagName") button = !!init && ts.isStringLiteral(init) && init.text === "button";
+        if (!ts.isPropertyAssignment(prop) || !ts.isIdentifier(prop.name)) continue;
+        const init = prop.initializer;
+        if (prop.name.text === "focusable") focusable = init.kind === ts.SyntaxKind.TrueKeyword;
+        if (prop.name.text === "tagName") button = ts.isStringLiteral(init) && init.text === "button";
         if (prop.name.text === "focusHighlight") highlight = true;
       }
     }
@@ -47,7 +49,11 @@ for (const file of globSync("src/**/*.ts").sort()) {
 /** `Circle` in `new Circle(…)` or `new (InteractiveHighlighting(Circle))(…)`. */
 function shapeType(expr) {
   while (ts.isParenthesizedExpression(expr)) expr = expr.expression;
-  if (ts.isCallExpression(expr) && ts.isIdentifier(expr.expression) && expr.expression.text === "InteractiveHighlighting") {
+  if (
+    ts.isCallExpression(expr) &&
+    ts.isIdentifier(expr.expression) &&
+    expr.expression.text === "InteractiveHighlighting"
+  ) {
     expr = expr.arguments[0];
   }
   return expr && ts.isIdentifier(expr) && SHAPES.has(expr.text) ? expr.text : null;
@@ -76,7 +82,8 @@ function hasHighlightAssignment(node, { name, field }) {
   }
   let found = false;
   visit(scope, (n) => {
-    if (found || n.pos < node.pos || !ts.isBinaryExpression(n) || n.operatorToken.kind !== ts.SyntaxKind.EqualsToken) return;
+    if (found || n.pos < node.pos || !ts.isBinaryExpression(n) || n.operatorToken.kind !== ts.SyntaxKind.EqualsToken)
+      return;
     const left = n.left;
     if (!ts.isPropertyAccessExpression(left) || left.name.text !== "focusHighlight") return;
     const owner = left.expression;

@@ -158,7 +158,8 @@ export function check() {
   const problems = [];
   const files = readdirSync(SCRIPTS).filter((f) => statSync(join(SCRIPTS, f)).isFile() && f !== "README.md");
   for (const f of files) {
-    if (!commands.has(f) && !(f in INTERNAL)) problems.push(`scripts/${f} is in no group (add it to GROUPS or INTERNAL in scripts/baton.mjs)`);
+    if (!commands.has(f) && !(f in INTERNAL))
+      problems.push(`scripts/${f} is in no group (add it to GROUPS or INTERNAL in scripts/baton.mjs)`);
   }
   for (const name of [...commands.keys(), ...Object.keys(INTERNAL)]) {
     if (!existsSync(join(SCRIPTS, name))) problems.push(`scripts/baton.mjs lists ${name}, which does not exist`);

@@ -39,8 +39,8 @@ export function startDistServer(root, { mount = "/", crossOrigin = false } = {})
       const rootPath = resolve(typeof root === "function" ? root() : root);
       const relativePath = decodeURIComponent(pathname.slice(mount.length)) || "index.html";
       const filePath = resolve(rootPath, relativePath);
-      const file = filePath.startsWith(rootPath + sep) && await stat(filePath);
-      if (!file || !file.isFile()) {
+      const file = filePath.startsWith(rootPath + sep) && (await stat(filePath));
+      if (!file?.isFile()) {
         response.writeHead(404).end("Not found");
         return;
       }
@@ -81,7 +81,7 @@ export function startDistServer(root, { mount = "/", crossOrigin = false } = {})
   return new Promise((resolvePromise, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address();
+      const { port } = /** @type {import("node:net").AddressInfo} */ (server.address());
       resolvePromise({ server, port, origin: `http://127.0.0.1:${port}` });
     });
   });

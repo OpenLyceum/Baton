@@ -11,11 +11,11 @@ name: Fleet Health
 
 on:
   schedule:
-    - cron: '0 7 * * 1' # Mondays 07:00 UTC, just after the 06:00 compliance audit
+    - cron: "0 7 * * 1" # Mondays 07:00 UTC, just after the 06:00 compliance audit
   workflow_dispatch:
     inputs:
       repos:
-        description: 'Optional space/comma-separated repos to limit the run (default: all active sims)'
+        description: "Optional space/comma-separated repos to limit the run (default: all active sims)"
         type: string
         required: false
 
@@ -62,7 +62,7 @@ jobs:
         with:
           # Mirrors the fleet Node default — bump all setup-node workflows together.
           # See Baton/README.md ("Node version").
-          node-version: '26'
+          node-version: "26"
 
       # Sims are cloned into a mktemp dir, so setup-node's lockfile-based cache does
       # not apply. Cache the shared ~/.npm download dir per sim so repeat runs skip
@@ -81,7 +81,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SIM: ${{ matrix.sim }}
-          PLAYWRIGHT_HTML_ONLY_FAILURES: '1'
+          PLAYWRIGHT_HTML_ONLY_FAILURES: "1"
         run: |
           set -uo pipefail
 
@@ -235,7 +235,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version: '26'
+          node-version: "26"
           cache: npm
       - run: npm ci --no-audit --no-fund
       - name: Run axe accessibility pilot

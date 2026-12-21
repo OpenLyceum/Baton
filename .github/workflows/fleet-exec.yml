@@ -8,10 +8,10 @@ on:
   workflow_dispatch:
     inputs:
       command:
-        description: 'Command to run in each repo (e.g. npm pkg set dependencies.vite=^8.1.0). Not needed when check_auth=true.'
+        description: "Command to run in each repo (e.g. npm pkg set dependencies.vite=^8.1.0). Not needed when check_auth=true."
         type: string
         required: false
-        default: ''
+        default: ""
       target:
         description: Which repos to target
         type: choice
@@ -22,7 +22,7 @@ on:
       only:
         description: Target a single repo by name (overrides target; for one-PR runs / smoke tests)
         type: string
-        default: ''
+        default: ""
       check_auth:
         description: Read-only preflight — verify the token can push to the targeted repos, then exit. Opens nothing.
         type: boolean
@@ -34,7 +34,7 @@ on:
       title:
         description: PR title
         type: string
-        default: 'chore: fleet update'
+        default: "chore: fleet update"
       install:
         description: Run npm install before the command (needed for lint/build codemods)
         type: boolean
@@ -59,7 +59,7 @@ jobs:
 
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version: '26'
+          node-version: "26"
 
       - name: Run fleet-exec
         env:

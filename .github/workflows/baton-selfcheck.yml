@@ -1,6 +1,6 @@
 name: Baton self-check
 
-# Validates Baton's own invariants — the skills collection is well-formed and its
+# Validates Baton's own invariants — its scripts lint and type-check, the skills collection is well-formed and its
 # README index is in sync, the fleet Node version agrees across workflows, the
 # repository catalog matches its JSON Schema, and the helper scripts and GitHub
 # Actions workflows are valid. These guard against drift that otherwise rots
@@ -19,6 +19,12 @@ on:
       - "tests/**"
       - ".github/workflows/**"
       - ".github/actions/**"
+      - "types/**"
+      - "**/*.md"
+      - "biome.json"
+      - "tsconfig.json"
+      - "package.json"
+      - "package-lock.json"
   pull_request:
     paths:
       - "skills/**"
@@ -29,6 +35,12 @@ on:
       - "tests/**"
       - ".github/workflows/**"
       - ".github/actions/**"
+      - "types/**"
+      - "**/*.md"
+      - "biome.json"
+      - "tsconfig.json"
+      - "package.json"
+      - "package-lock.json"
 
 permissions:
   contents: read
@@ -60,6 +72,27 @@ jobs:
         run: |
           command -v shellcheck
           actionlint -color -pyflakes=
+
+  lint:
+    name: Lint and type-check Baton's own scripts
+    # Biome lints scripts, tests, workflows and Markdown (formats all but Markdown);
+    # tsc --checkJs type-checks the .mjs tooling with TypeScript 7.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          # Mirrors the fleet Node default — bump all setup-node workflows together.
+          node-version: "26"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Biome
+        run: npm run lint -- --reporter=github --reporter=default
+      - name: Type check
+        run: npm run check
 
   selfcheck:
     runs-on: ubuntu-latest

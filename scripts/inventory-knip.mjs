@@ -12,8 +12,8 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 
 const BATON = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PROG = "inventory-knip.mjs";
@@ -225,9 +225,7 @@ async function run(argv, capture) {
   mkdirSync(output, { recursive: true });
   const started = utcNow();
   const workspace = resolve(args.workspace);
-  const results = await mapBounded(names, args.jobs, (name) =>
-    inventory(name, workspace, output, args.node, capture),
-  );
+  const results = await mapBounded(names, args.jobs, (name) => inventory(name, workspace, output, args.node, capture));
   writeJson(join(output, "summary.json"), {
     startedAt: started,
     finishedAt: utcNow(),

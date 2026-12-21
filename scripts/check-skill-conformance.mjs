@@ -67,12 +67,15 @@ for (let i = 0; i < args.length; i++) {
 const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
 if (all) {
   for (const r of catalog.repos) {
-    if (r.isSimulation && r.framework === "SceneryStack" && existsSync(join(workspace, r.name, "src"))) sims.push(r.name);
+    if (r.isSimulation && r.framework === "SceneryStack" && existsSync(join(workspace, r.name, "src")))
+      sims.push(r.name);
   }
 }
 if (dirOverride) sims.push(nameOverride ?? basename(dirOverride));
 if (sims.length === 0) {
-  console.error("usage: check-skill-conformance.mjs [--json] [--summary] [--strict] [--unused-strings] (--all | --dir <path> | <Sim> …)");
+  console.error(
+    "usage: check-skill-conformance.mjs [--json] [--summary] [--strict] [--unused-strings] (--all | --dir <path> | <Sim> …)",
+  );
   process.exit(2);
 }
 
@@ -113,11 +116,12 @@ function carveOuts(simDir) {
 //   null            — not applicable (feature absent)
 //   { ok: true }    — follows the skill
 //   { ok: false, path, detail } — gap (one representative path)
-const firstHit = (files, re, filter = () => true) => files.find((f) => filter(f.rel) && re.test(f.code));
+const firstHit = (files, re, filter = (_rel) => true) => files.find((f) => filter(f.rel) && re.test(f.code));
 const anyHit = (files, re, filter) => firstHit(files, re, filter) !== undefined;
 const gap = (path, detail) => ({ ok: false, path, detail });
 const OK = { ok: true };
-const voicingOn = (files) => /\bsupportsVoicing\s*:\s*true\b/.test(files.find((f) => f.rel === "src/init.ts")?.code ?? "");
+const voicingOn = (files) =>
+  /\bsupportsVoicing\s*:\s*true\b/.test(files.find((f) => f.rel === "src/init.ts")?.code ?? "");
 const VOICING_API =
   /\bVoicing\s*\(|\bVoicingNode\b|\bVoicingText\b|\bVoicingRichText\b|\bReadingBlock\s*\(|\bvoicingSpeak\w*\s*\(|\bvoicingUtteranceQueue\b|\bvoicing(?:Name|Object|Context|Hint)Response\b/;
 const isModel = (rel) => /(^|\/)model\//.test(rel);
@@ -230,7 +234,8 @@ export function sliderlessNumberControls(code) {
 }
 
 // ── import following for keyboard-help-sections ──────────────────────────────
-const IMPORT_RE = /^\s*(?:import|export(?=\s*\{))\s+(?!type\s)([^;]*?)\s+from\s+["'](\.{1,2}\/[^"']+|@openlyceum\/[^"']+)\.js["']/gm;
+const IMPORT_RE =
+  /^\s*(?:import|export(?=\s*\{))\s+(?!type\s)([^;]*?)\s+from\s+["'](\.{1,2}\/[^"']+|@openlyceum\/[^"']+)\.js["']/gm;
 
 /**
  * Where an import specifier points, as a rel path. A shared fleet package
@@ -267,8 +272,8 @@ function helpCodeWithBases(help, simDir) {
     const bases = [];
     for (const m of f.code.matchAll(IMPORT_RE)) {
       if (!m[2].startsWith("@openlyceum/")) continue;
-      const extended = importedNames(m[1]).filter(({ local }) =>
-        /KeyboardHelp/.test(local) && new RegExp(`\\bextends\\s+${local}\\b`).test(f.code),
+      const extended = importedNames(m[1]).filter(
+        ({ local }) => /KeyboardHelp/.test(local) && new RegExp(`\\bextends\\s+${local}\\b`).test(f.code),
       );
       const base = extended.length ? packageFile(simDir, importTarget(f.rel, m[2])) : undefined;
       if (base) bases.push(base.code);
@@ -289,7 +294,10 @@ function importedNames(clause) {
       out.push({ imported, local: local ?? imported });
     }
   }
-  const head = clause.replace(/\{[^}]*\}/, "").replace(/,/g, " ").trim();
+  const head = clause
+    .replace(/\{[^}]*\}/, "")
+    .replace(/,/g, " ")
+    .trim();
   if (/^\*\s+as\s+(\w+)/.test(head)) out.push({ imported: "*", local: head.match(/^\*\s+as\s+(\w+)/)[1] });
   else if (/^\w+/.test(head)) out.push({ imported: "*", local: head.match(/^\w+/)[0] });
   return out;
@@ -302,13 +310,15 @@ function importedNames(clause) {
  */
 function usedCode(code, wanted) {
   if (!wanted || wanted.has("*")) return code;
-  const starts = [...code.matchAll(/^export\s+(?:default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:function\*?|const|let|class|type|interface)\s+(\w+)/gm)];
+  const starts = [
+    ...code.matchAll(
+      /^export\s+(?:default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:function\*?|const|let|class|type|interface)\s+(\w+)/gm,
+    ),
+  ];
   if (starts.length === 0) return code;
   const parts = [code.slice(0, starts[0].index)];
   // An exported class may call another exported helper in the same module.
-  const pending = new Map(starts.map((m, i) => [
-    m[1], code.slice(m.index, starts[i + 1]?.index ?? code.length),
-  ]));
+  const pending = new Map(starts.map((m, i) => [m[1], code.slice(m.index, starts[i + 1]?.index ?? code.length)]));
   for (const name of wanted) {
     if (pending.has(name)) parts.push(pending.get(name));
     pending.delete(name);
@@ -342,7 +352,7 @@ function columnSections(code) {
 
 function stringKeys(group, prefix = "") {
   return Object.entries(group).flatMap(([key, value]) =>
-    typeof value === "string" ? [prefix + key] : stringKeys(value, prefix + key + "."),
+    typeof value === "string" ? [prefix + key] : stringKeys(value, `${prefix + key}.`),
   );
 }
 
@@ -351,8 +361,8 @@ function unusedStringKeys(files, simDir, sim) {
   if (!existsSync(join(simDir, path))) return null;
   const keys = stringKeys(JSON.parse(readFileSync(join(simDir, path), "utf8")));
   const allow = JSON.parse(readFileSync(join(batonRoot, "config/dynamic-string-keys.json"), "utf8"));
-  const patterns = (allow[sim] ?? []).map((glob) =>
-    new RegExp("^" + glob.split("*").map(RegExp.escape).join("[^.]*") + "$"),
+  const patterns = (allow[sim] ?? []).map(
+    (glob) => new RegExp(`^${glob.split("*").map(RegExp.escape).join("[^.]*")}$`),
   );
   // Group getters hide the path. A matching leaf anywhere is evidence of
   // possible use, even for destructured properties or duplicate leaf names.
@@ -363,8 +373,12 @@ function unusedStringKeys(files, simDir, sim) {
   }
   const dead = keys.filter((key) => {
     const leaf = key.split(".").at(-1);
-    return !references.has(leaf + "StringProperty") && !references.has(key) &&
-      !references.has(leaf) && !patterns.some((pattern) => pattern.test(key));
+    return (
+      !references.has(`${leaf}StringProperty`) &&
+      !references.has(key) &&
+      !references.has(leaf) &&
+      !patterns.some((pattern) => pattern.test(key))
+    );
   });
   return dead.length ? gap(path, `${dead.length} possibly unused string keys — ${dead.join(", ")}`) : OK;
 }
@@ -389,6 +403,7 @@ function balancedParenSlice(code, openParenIdx) {
   return code.slice(openParenIdx + 1);
 }
 
+/** @type {Array<{ id: string, level: string, skill?: string, run: (...args: any[]) => any }>} */
 const PROBES = [
   {
     id: "coding-conventions",
@@ -535,25 +550,39 @@ const PROBES = [
             if (set.size !== before) queue.push(target);
           }
         }
-        return [...wanted.keys()].filter((rel) => byRel.has(rel)).map((rel) => ({ rel, code: usedCode(codeOf(rel), wanted.get(rel)) }));
+        return [...wanted.keys()]
+          .filter((rel) => byRel.has(rel))
+          .map((rel) => ({ rel, code: usedCode(codeOf(rel), wanted.get(rel)) }));
       };
       const full = new Map(screens.map((s) => [s.rel, reachOf(s, (rel) => byRel.get(rel).code)]));
       // A view reached from several screens may build a control for only some of them. Code
       // under an if/else or a ternary arm there is optional per screen: at least one of the
       // screens that reach it must list the family, not every one.
       const reachCount = new Map();
-      for (const reach of full.values()) for (const { rel } of reach) reachCount.set(rel, (reachCount.get(rel) ?? 0) + 1);
+      for (const reach of full.values())
+        for (const { rel } of reach) reachCount.set(rel, (reachCount.get(rel) ?? 0) + 1);
       const stripped = new Map();
       const unconditional = (rel) => {
         if ((reachCount.get(rel) ?? 0) < 2 || /KeyboardHelp/.test(rel)) return byRel.get(rel).code;
         if (!stripped.has(rel)) stripped.set(rel, stripConditional(byRel.get(rel).code));
         return stripped.get(rel);
       };
+      /** @type {Array<[string, RegExp, RegExp, string]>} */
       const families = [
         ["ComboBox", /\bnew\s+\w*ComboBox\s*[(<]|\bextends\s+ComboBox\b/, /ComboBox/, "ComboBox"],
         ["NumberSpinner", /\bnew\s+NumberSpinner\s*\(|\bextends\s+NumberSpinner\b/, /Spinner/, "SpinnerControls"],
-        ["TimeControlNode", /\bnew\s+(TimeControlNode|PlayPauseStepButtonGroup)\s*\(|\bextends\s+TimeControlNode\b/, /TimeControl/, "TimeControls"],
-        ["slider", /\bnew\s+(HSlider|VSlider|Slider|NumberControl)\s*\(|\bextends\s+(HSlider|VSlider|Slider|NumberControl)\b/, /Slider/, "SliderControls"],
+        [
+          "TimeControlNode",
+          /\bnew\s+(TimeControlNode|PlayPauseStepButtonGroup)\s*\(|\bextends\s+TimeControlNode\b/,
+          /TimeControl/,
+          "TimeControls",
+        ],
+        [
+          "slider",
+          /\bnew\s+(HSlider|VSlider|Slider|NumberControl)\s*\(|\bextends\s+(HSlider|VSlider|Slider|NumberControl)\b/,
+          /Slider/,
+          "SliderControls",
+        ],
       ];
       const optional = new Map(); // family → { screens: labels lacking it, listed: some dialog lists it }
       const missing = [];
@@ -564,11 +593,17 @@ const PROBES = [
         const help = reach.filter((f) => /KeyboardHelp/.test(f.rel));
         if (help.length === 0) continue; // keyboard-help-dialog reports a missing dialog
         const helpText = help.map((f) => f.code).join("\n");
-        const controlsOf = (list) => list.filter((f) => !/KeyboardHelp/.test(f.rel)).map((f) => f.code).join("\n");
+        const controlsOf = (list) =>
+          list
+            .filter((f) => !/KeyboardHelp/.test(f.rel))
+            .map((f) => f.code)
+            .join("\n");
         const controls = sliderlessNumberControls(controlsOf(reach));
         const required = sliderlessNumberControls(controlsOf(reachOf(screen, unconditional)));
         const label = basename(screen.rel, ".ts");
-        const lacking = families.filter(([, uses, listed]) => uses.test(required) && !listed.test(helpText)).map(([name]) => name);
+        const lacking = families
+          .filter(([, uses, listed]) => uses.test(required) && !listed.test(helpText))
+          .map(([name]) => name);
         for (const [name, uses, listed] of families) {
           if (!uses.test(controls) || uses.test(required)) continue;
           const entry = optional.get(name) ?? { screens: [], listed: false };
@@ -581,23 +616,30 @@ const PROBES = [
         const sections = columnSections(helpText);
         // A shared navigation control or standalone play button can justify a
         // section without requiring one in every dialog.
-        const possible = controls + "\n" + (byRel.get("src/main.ts")?.code ?? "");
-        const surplus = families.filter(([, uses, , section]) =>
-          sections.has(section) && !uses.test(possible) &&
-          !(section === "SpinnerControls" && /\bnew\s+NumberPicker\b/.test(possible)) &&
-          !(section === "SliderControls" && /\bAccessibleSlider\s*\(/.test(possible)) &&
-          !(section === "TimeControls" && /\bnew\s+PlayPauseButton\b/.test(possible)),
-        )
+        const possible = `${controls}\n${byRel.get("src/main.ts")?.code ?? ""}`;
+        const surplus = families
+          .filter(
+            ([, uses, , section]) =>
+              sections.has(section) &&
+              !uses.test(possible) &&
+              !(section === "SpinnerControls" && /\bnew\s+NumberPicker\b/.test(possible)) &&
+              !(section === "SliderControls" && /\bAccessibleSlider\s*\(/.test(possible)) &&
+              !(section === "TimeControls" && /\bnew\s+PlayPauseButton\b/.test(possible)),
+          )
           .map(([name]) => name);
         if (lacking.length || surplus.length) firstPath ??= screen.rel;
         if (lacking.length) missing.push(`${label}: ${lacking.join(", ")}`);
         if (surplus.length) extra.push(`${label}: ${surplus.join(", ")}`);
       }
       for (const [name, { screens: labels, listed }] of optional) {
-        if (!listed) missing.push(`${labels.join(", ")}: ${name} (built conditionally in a shared view; no screen's dialog lists it)`);
+        if (!listed)
+          missing.push(
+            `${labels.join(", ")}: ${name} (built conditionally in a shared view; no screen's dialog lists it)`,
+          );
       }
       const messages = [];
-      if (missing.length) messages.push(`help dialog lacks sections for controls the screen builds — ${missing.join("; ")}`);
+      if (missing.length)
+        messages.push(`help dialog lacks sections for controls the screen builds — ${missing.join("; ")}`);
       if (extra.length) messages.push(`help dialog lists sections without matching controls — ${extra.join("; ")}`);
       return messages.length ? gap(firstPath, messages.join("; ")) : OK;
     },
@@ -683,7 +725,10 @@ const PROBES = [
         /\b(KeyboardDragListener|RichDragListener|SoundRichDragListener|KeyboardListener|AccessibleSlider|AccessibleValueHandler)\b/;
       const bare = drags.find((f) => !keyboard.test(f.code) && !/pointer-only/i.test(f.raw));
       return bare
-        ? gap(bare.rel, "DragListener with no keyboard listener in the file and no 'pointer-only' comment naming the keyboard path")
+        ? gap(
+            bare.rel,
+            "DragListener with no keyboard listener in the file and no 'pointer-only' comment naming the keyboard path",
+          )
         : OK;
     },
   },
@@ -695,9 +740,18 @@ const PROBES = [
       // Offscreen canvases (ImageData buffers, sprites, textures, GPU targets, pixel
       // readback) are fine when the result is painted through CanvasNode / Image / Pattern /
       // Sprites. The skill forbids a canvas *displayed* outside scenery.
-      if (!anyHit(files, /\.getContext\(|\bHTMLCanvasElement\b|document\.createElement\(\s*["']canvas["']/)) return null;
-      const shown = firstHit(files, /\bnew DOM\(\s*[\w.]*[Cc]anvas\b|\.(appendChild|append|prepend)\(\s*[\w.]*[Cc]anvas\b/);
-      return shown ? gap(shown.rel, "canvas displayed through a DOM node or attached to the document (paint it through CanvasNode / Image)") : OK;
+      if (!anyHit(files, /\.getContext\(|\bHTMLCanvasElement\b|document\.createElement\(\s*["']canvas["']/))
+        return null;
+      const shown = firstHit(
+        files,
+        /\bnew DOM\(\s*[\w.]*[Cc]anvas\b|\.(appendChild|append|prepend)\(\s*[\w.]*[Cc]anvas\b/,
+      );
+      return shown
+        ? gap(
+            shown.rel,
+            "canvas displayed through a DOM node or attached to the document (paint it through CanvasNode / Image)",
+          )
+        : OK;
     },
   },
   {
@@ -722,7 +776,11 @@ const PROBES = [
     skill: "scenerystack-voicing",
     run(files) {
       const hit = firstHit(files, /\bvoicingUtteranceQueue\b/);
-      if (hit) return gap(hit.rel, "voicingUtteranceQueue used directly (speak through a Voicing node's voicingSpeak*Response)");
+      if (hit)
+        return gap(
+          hit.rel,
+          "voicingUtteranceQueue used directly (speak through a Voicing node's voicingSpeak*Response)",
+        );
       return voicingOn(files) ? OK : null;
     },
   },
@@ -766,7 +824,10 @@ const PROBES = [
           !/\bvoicingSpeak\w*\s*\(|\bvoicing(?:Object|Context)Response\b/.test(f.code),
       );
       return silent
-        ? gap(silent.rel, "PDOM-only response (addAccessible*Response / pdomCreateContextResponseAlert) with no Voicing counterpart in the file")
+        ? gap(
+            silent.rel,
+            "PDOM-only response (addAccessible*Response / pdomCreateContextResponseAlert) with no Voicing counterpart in the file",
+          )
         : OK;
     },
   },
@@ -779,7 +840,9 @@ const PROBES = [
       const bare = files.find(
         (f) =>
           /\bfocusable\s*[:=]\s*true\b/.test(f.code) &&
-          !/\bVoicing\s*\(|\bVoicingNode\b|\bReadingBlock\s*\(|\bVoicing\.BASIC_ACCESSIBLE_NAME_BEHAVIOR\b|\bvoicing(?:Name|Hint)Response\b/.test(f.code),
+          !/\bVoicing\s*\(|\bVoicingNode\b|\bReadingBlock\s*\(|\bVoicing\.BASIC_ACCESSIBLE_NAME_BEHAVIOR\b|\bvoicing(?:Name|Hint)Response\b/.test(
+            f.code,
+          ),
       );
       return bare ? gap(bare.rel, "focusable custom node that does not compose Voicing (silent on focus)") : OK;
     },
@@ -790,7 +853,10 @@ const PROBES = [
 PROBES.push(...SHAPED_PROBES);
 if (unusedStrings) PROBES.push({ id: "unused-strings", level: "warn", run: unusedStringKeys });
 using ts = typescript();
-if (!ts) console.error("check-skill-conformance: typescript is not installed in Baton (npm ci); parser-backed probes report unknown");
+if (!ts)
+  console.error(
+    "check-skill-conformance: typescript is not installed in Baton (npm ci); parser-backed probes report unknown",
+  );
 const results = [];
 for (const sim of sims) {
   const simDir = dirOverride && sim === (nameOverride ?? basename(dirOverride)) ? dirOverride : join(workspace, sim);
@@ -815,8 +881,17 @@ for (const sim of sims) {
     if (r === null) return { ...base, status: "n/a" };
     if (r.unknown) return { ...base, status: "unknown", detail: r.detail };
     if (r.ok) return { ...base, status: "follow" };
-    const ids = finding({ source: "skill", probe: probe.id, sim, level: probe.level, token: r.token ?? r.path, path: r.path, detail: r.detail });
-    if (approved.has(probe.id)) return { ...base, status: "carved-out", path: r.path, detail: r.detail, findingId: ids.id };
+    const ids = finding({
+      source: "skill",
+      probe: probe.id,
+      sim,
+      level: probe.level,
+      token: r.token ?? r.path,
+      path: r.path,
+      detail: r.detail,
+    });
+    if (approved.has(probe.id))
+      return { ...base, status: "carved-out", path: r.path, detail: r.detail, findingId: ids.id };
     return { ...base, status: "gap", path: r.path, detail: r.detail, findingId: ids.id };
   });
   results.push({ sim, source: "skill", probes });

@@ -75,7 +75,7 @@ describe("architecture template drift", () => {
     fs.unlinkSync(path.join(sim, FIXTURES));
     fs.writeFileSync(
       path.join(sim, "AGENTS.md"),
-      `## Compliance carve-outs\n- \`${CONFIG}\`: forked policy\n` + "- `check:architecture`: local command\n",
+      `## Compliance carve-outs\n- \`${CONFIG}\`: forked policy\n- \`check:architecture\`: local command\n`,
     );
     const packageFile = path.join(sim, "package.json");
     const pkg = JSON.parse(fs.readFileSync(packageFile, "utf8"));

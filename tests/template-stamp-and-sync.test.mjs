@@ -192,13 +192,10 @@ describe("template stamp and approved revision", () => {
     res = runDrift("--json", "Example");
     assert.equal(res.status, 1);
     issues = JSON.parse(res.stdout)[0].issues;
-    assert.deepEqual(
-      issues.map((i) => [i.kind, i.path]).sort(),
-      [
-        ["extension", "openlyceum.extra"],
-        ["stamp", "openlyceum.template"],
-      ],
-    );
+    assert.deepEqual(issues.map((i) => [i.kind, i.path]).sort(), [
+      ["extension", "openlyceum.extra"],
+      ["stamp", "openlyceum.template"],
+    ]);
   });
 
   test("fix does not stamp when unrepairable drift remains", () => {

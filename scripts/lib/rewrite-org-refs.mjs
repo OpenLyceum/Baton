@@ -21,10 +21,31 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const SKIP_DIRS = new Set([
-  ".git", "node_modules", "dist", "coverage", ".venv", ".mypy_cache", "build", ".next", "__pycache__",
+  ".git",
+  "node_modules",
+  "dist",
+  "coverage",
+  ".venv",
+  ".mypy_cache",
+  "build",
+  ".next",
+  "__pycache__",
 ]);
 const TEXT_SUFFIXES = new Set([
-  ".md", ".json", ".yml", ".yaml", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".html", ".sh", ".txt", ".toml", ".css",
+  ".md",
+  ".json",
+  ".yml",
+  ".yaml",
+  ".ts",
+  ".tsx",
+  ".js",
+  ".mjs",
+  ".cjs",
+  ".html",
+  ".sh",
+  ".txt",
+  ".toml",
+  ".css",
 ]);
 // Extensionless files worth rewriting.
 const TEXT_NAMES = new Set(["CODEOWNERS", "Dockerfile", "LICENSE", "LICENSE-MIT", "NOTICE"]);

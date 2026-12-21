@@ -13,17 +13,17 @@ on:
   push:
     branches: [main]
     paths:
-      - 'config/template-manifest.json'
+      - "config/template-manifest.json"
   schedule:
-    - cron: '0 8 * * 1' # Mondays 08:00 UTC, after the 06:00 compliance audit and 07:00 fleet health
+    - cron: "0 8 * * 1" # Mondays 08:00 UTC, after the 06:00 compliance audit and 07:00 fleet health
   workflow_dispatch:
     inputs:
       only:
-        description: 'Sync a single repo by name (default: every active public simulation)'
+        description: "Sync a single repo by name (default: every active public simulation)"
         type: string
-        default: ''
+        default: ""
       apply:
-        description: 'Open/update PRs (off = dry-run, prints diffs only)'
+        description: "Open/update PRs (off = dry-run, prints diffs only)"
         type: boolean
         default: false
 
@@ -62,7 +62,7 @@ jobs:
       - uses: actions/setup-node@v7.2.0
         with:
           # Mirrors the fleet Node default — bump all setup-node workflows together.
-          node-version: '26'
+          node-version: "26"
 
       - name: Sync template-owned files
         env:
