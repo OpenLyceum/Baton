@@ -2,8 +2,8 @@
 
 Source of truth for which SceneryStack callers use `unused-mode: required` versus
 `advisory`. Update this file when promoting or demoting a sim. Policy and local
-commands live in [`knip.md`](knip.md); the latest local inventory is summarized in
-[`knip-rollout.md`](knip-rollout.md). Inventory results do not replace this reviewed
+commands live in [`knip.md`](knip.md); the 2026-11 rollout inventory is archived in
+[`archive/knip-rollout-2026-11.md`](archive/knip-rollout-2026-11.md). Inventory results do not replace this reviewed
 promotion list.
 
 Callers match `SceneryStackTemplate`: `unused-mode: required` after both default and

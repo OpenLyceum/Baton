@@ -162,7 +162,7 @@ require the job if merge enforcement is desired. Do not promote a sim merely bec
 its normal-mode report is empty.
 
 The initial rollout and reviewed pilot are recorded in
-[`knip-rollout.md`](knip-rollout.md); current validation and promotion decisions are in
+[`archive/knip-rollout-2026-11.md`](archive/knip-rollout-2026-11.md); current validation and promotion decisions are in
 [`knip-reviewed-baselines.md`](knip-reviewed-baselines.md). Keep both modes active after promotion.
 
 Reference: [Knip documentation](https://knip.dev/overview/getting-started).

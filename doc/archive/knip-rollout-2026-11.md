@@ -1,5 +1,9 @@
 # Knip rollout — updated 2026-11-17
 
+> **Archived 2026-12-21.** The rollout is finished: every sim and the template use
+> `unused-mode: required`. Current policy: [`knip.md`](../knip.md); roster:
+> [`knip-reviewed-baselines.md`](../knip-reviewed-baselines.md).
+
 The local catalog contains **74 simulations plus SceneryStackTemplate**. All 75
 installed checkouts were reanalyzed with Node 26.13.0 and Knip 6.45.1 on 2026-11-17.
 
@@ -8,21 +12,21 @@ Default and production modes each report zero unused exports, types, files,
 cycles, unresolved references, unlisted binaries, and unused dependencies.
 Both modes exited 0 with valid, empty reports in every checkout.
 
-The machine-readable snapshot is [knip-inventory-2026-11-17.json](archive/knip-inventory-2026-11-17.json).
+The machine-readable snapshot is [knip-inventory-2026-11-17.json](knip-inventory-2026-11-17.json).
 It records exit codes, issue counts, HEAD, local dirty state, and config/lock hashes.
 Raw per-repo JSON and stderr are retained locally in
 `/tmp/knip-rollout-refresh-20261117/`. Reproduce them with the inventory command in
-[knip.md](knip.md#inventory-and-ci-rollout). This is a local working-tree inventory;
+[knip.md](../knip.md#inventory-and-ci-rollout). This is a local working-tree inventory;
 hosted CI was not checked, and no fixes or promotions were applied by this scan.
 
 After the 2026-11-17 final advisory promotions, catalog CI callers use **required
 mode in every simulation checkout plus the template**. The [reviewed promotion
-list](knip-reviewed-baselines.md) also includes QuantumScattering (outside the
+list](../knip-reviewed-baselines.md) also includes QuantumScattering (outside the
 catalog), for **76 required checkouts and 0 advisory** across the workspace.
 Clean inventory results alone do not promote a caller — the other validation
-gates in [`knip.md`](knip.md) still apply when demoting or reviewing a new sim.
+gates in [`knip.md`](../knip.md) still apply when demoting or reviewing a new sim.
 
-The [2026-11-15 snapshot](archive/knip-inventory-2026-11-15.json) recorded 10 clean checkouts
+The [2026-11-15 snapshot](knip-inventory-2026-11-15.json) recorded 10 clean checkouts
 and 65 with findings. Its default mode reported 9 unused exports and 2 unused
 files; production reported 401 unused exports, 21 unused types, and 3 unused files.
 Those historical counts are superseded by the fresh inventory above.
@@ -45,7 +49,7 @@ Those historical counts are superseded by the fresh inventory above.
 
 **Live promotion list:** after this inventory, many callers (including the template)
 were promoted to `unused-mode: required`. Do not use this section as the current
-required/advisory set — see [`knip-reviewed-baselines.md`](knip-reviewed-baselines.md).
+required/advisory set — see [`knip-reviewed-baselines.md`](../knip-reviewed-baselines.md).
 
 ## Original rollout validation (2026-11-15)
 

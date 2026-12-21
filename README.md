@@ -27,6 +27,7 @@ Pages simulation landing page.
 | [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) | Reusable GitHub Pages deploy workflow |
 | [`.github/workflows/shared-codeql.yml`](.github/workflows/shared-codeql.yml) | Reusable CodeQL analysis ([`doc/codeql.md`](doc/codeql.md)) |
 | [`.github/workflows/shared-dependency-review.yml`](.github/workflows/shared-dependency-review.yml) | Reusable dependency review |
+| [`.github/workflows/shared-code-security-availability.yml`](.github/workflows/shared-code-security-availability.yml) | Reusable check for whether GitHub Code Security is available on the calling repo |
 | [`.github/workflows/shared-compliance-check.yml`](.github/workflows/shared-compliance-check.yml) | README and repo-structure compliance audit; the weekly fleet run covers `active` sims only (draft/private stay on local `check-repo-compliance.sh` to avoid private Actions minutes) |
 | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) | Build and deploy the org simulation index to GitHub Pages |
 | [`.github/workflows/optimize-assets.yml`](.github/workflows/optimize-assets.yml) | Regenerate WebP card thumbnails from screenshots and commit them back |
@@ -40,7 +41,7 @@ Pages simulation landing page.
 | [`.github/workflows/baton-selfcheck.yml`](.github/workflows/baton-selfcheck.yml) | Validate Baton's own invariants (skills, catalog schema, Node-version sync, script syntax) and lint workflows with actionlint |
 | [`.github/dependabot.yml`](.github/dependabot.yml) | Dependabot for Baton itself (npm + Actions) |
 | [`scripts/`](scripts/) | Repo catalog tools, compliance checks, Dependabot/metadata sync, screenshots; `node scripts/baton.mjs` lists them by job |
-| [`tests/`](tests/) | Bats tests for the scripts (`npx bats tests/`; run by `baton-selfcheck.yml`) |
+| [`tests/`](tests/) | Tests for the scripts: Node unit tests (`npm test`) and Bats suites (`npx bats tests/`), both run by `baton-selfcheck.yml` |
 | [`screenshots/`](screenshots/) | Full-size sim screenshots the landing-page thumbnails are made from |
 | [`config/`](config/) | Canonical Dependabot, Claude-settings, and GitHub-repo-settings baselines |
 | [`structure/repos.json`](structure/repos.json) | Machine-readable catalog of org repositories |
@@ -92,27 +93,31 @@ which merges those keys into every SceneryStack repo's settings without clobberi
 
 ## Shared CI
 
-Each simulation's `.github/workflows/ci.yml` calls the reusable workflows from this repo:
+Each simulation's `.github/workflows/ci.yml` calls the reusable workflows from this repo. The
+template's copy is canonical (it also sets the `permissions` block the reusable jobs need); its
+jobs are:
 
 ```yaml
 jobs:
   ci:
+    if: github.event_name != 'schedule' || !github.event.repository.private
     uses: OpenLyceum/Baton/.github/workflows/ci.yml@main
+    with:
+      run-architecture: true
+      unused-mode: required
+  compliance:
+    if: github.event_name != 'schedule' || !github.event.repository.private
+    uses: OpenLyceum/Baton/.github/workflows/shared-compliance-check.yml@main
   dependency-review:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.repository.private
     uses: OpenLyceum/Baton/.github/workflows/shared-dependency-review.yml@main
   codeql:
+    if: ${{ !github.event.repository.private }}
     uses: OpenLyceum/Baton/.github/workflows/shared-codeql.yml@main
 ```
 
-Optional compliance checking:
-
-```yaml
-  compliance:
-    uses: OpenLyceum/Baton/.github/workflows/shared-compliance-check.yml@main
-    with:
-      repo-name: ${{ github.event.repository.name }}
-```
+`run-architecture` and `unused-mode` default to off in the reusable workflow; every sim passes
+the values above (see [`doc/knip-reviewed-baselines.md`](doc/knip-reviewed-baselines.md)).
 
 `ci.yml` runs the test step automatically when the caller defines a `test` npm script — no per-repo
 flag needed. Pass `run-tests: "true"` to force it on (e.g. before a test script exists) or
@@ -279,6 +284,8 @@ runs `setup-node` — bump them together:
 - [`.github/workflows/refresh-screenshots.yml`](.github/workflows/refresh-screenshots.yml) — `setup-node` step
 - [`.github/workflows/baton-selfcheck.yml`](.github/workflows/baton-selfcheck.yml) — `setup-node` step
 - [`.github/workflows/shared-compliance-check.yml`](.github/workflows/shared-compliance-check.yml) — `setup-node` steps (template drift)
+- [`.github/workflows/template-sync.yml`](.github/workflows/template-sync.yml) — `setup-node` step
+- [`.github/workflows/conformance-report.yml`](.github/workflows/conformance-report.yml) — `setup-node` step
 
 [`scripts/check-node-version.sh`](scripts/check-node-version.sh) enforces that they stay in
 sync (run in CI by [`baton-selfcheck.yml`](.github/workflows/baton-selfcheck.yml)), so a half-done
