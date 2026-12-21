@@ -39,7 +39,7 @@ Pages simulation landing page.
 | [`.github/workflows/sync-dependabot.yml`](.github/workflows/sync-dependabot.yml) | Validate the Dependabot templates |
 | [`.github/workflows/baton-selfcheck.yml`](.github/workflows/baton-selfcheck.yml) | Validate Baton's own invariants (skills, catalog schema, Node-version sync, script syntax) and lint workflows with actionlint |
 | [`.github/dependabot.yml`](.github/dependabot.yml) | Dependabot for Baton itself (npm + Actions) |
-| [`scripts/`](scripts/) | Repo catalog tools, compliance checks, Dependabot/metadata sync, screenshots |
+| [`scripts/`](scripts/) | Repo catalog tools, compliance checks, Dependabot/metadata sync, screenshots; `node scripts/baton.mjs` lists them by job |
 | [`tests/`](tests/) | Bats tests for the scripts (`npx bats tests/`; run by `baton-selfcheck.yml`) |
 | [`screenshots/`](screenshots/) | Full-size sim screenshots the landing-page thumbnails are made from |
 | [`config/`](config/) | Canonical Dependabot, Claude-settings, and GitHub-repo-settings baselines |

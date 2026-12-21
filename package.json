@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Tooling for the OpenLyceum org orchestration repo (Baton): repo metadata helpers, simulation screenshot capture, and the Pages landing page.",
   "scripts": {
+    "baton": "node scripts/baton.mjs",
     "screenshots": "bash scripts/generate-screenshots.sh",
     "thumbnails": "node scripts/make-thumbnails.mjs",
     "pages": "bash scripts/generate-pages-index.sh",
