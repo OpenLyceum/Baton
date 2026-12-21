@@ -147,6 +147,32 @@ pass() {
   echo "OK: $1"
 }
 
+# run_rules <rule-id>...: run Node rule modules (scripts/compliance/rules/) and replay
+# their records through pass/warn/fail here, so findings keep this script's IDs and
+# exit status. A here-string (not a pipe) keeps FAIL/WARN in this shell.
+run_rules() {
+  local out level probe detail
+  if ! command -v node >/dev/null 2>&1; then
+    PROBE="$1"
+    fail "node is required to run compliance rules: $*"
+    return
+  fi
+  if ! out="$(node "$SCRIPT_DIR/compliance/run.mjs" --dir "$REPO_DIR" "$@")"; then
+    PROBE="$1"
+    fail "compliance rule runner failed: $*"
+    return
+  fi
+  while IFS=$'\t' read -r level probe detail; do
+    [ -n "$level" ] || continue
+    PROBE="$probe"
+    case "$level" in
+      pass) pass "$detail" ;;
+      warn) warn "$detail" ;;
+      *) fail "$detail" ;;
+    esac
+  done <<<"$out"
+}
+
 PROBE=org-defaults
 if [ -f CONTRIBUTING.md ]; then
   fail "CONTRIBUTING.md must not exist at repo root (use org default from $ORG_CONFIG_REPO)"
@@ -565,42 +591,7 @@ PY
   else
     pass "package.json icons script"
   fi
-  PROBE=package-keywords
-  # Shared keyword set. Domain keywords may be added; casing is exact (SceneryStack, not scenerystack).
-  kw_problems="$(python3 - <<'PY'
-import json
-required = ["simulation", "SceneryStack", "interactive", "physics", "education", "pwa"]
-kws = json.load(open("package.json")).get("keywords")
-if not isinstance(kws, list):
-    print("keywords must be an array")
-    raise SystemExit
-folded = {}
-for kw in kws:
-    if isinstance(kw, str):
-        folded.setdefault(kw.lower(), []).append(kw)
-missing = []
-bad_case = []
-for kw in required:
-    if kw in kws:
-        continue
-    alts = [alt for alt in folded.get(kw.lower(), []) if alt != kw]
-    if alts:
-        bad_case.append(f"{alts[0]} (use {kw})")
-    else:
-        missing.append(kw)
-parts = []
-if missing:
-    parts.append("missing " + ", ".join(missing))
-if bad_case:
-    parts.append("wrong casing " + "; ".join(bad_case))
-print("; ".join(parts))
-PY
-)"
-  if [ -n "$kw_problems" ]; then
-    fail "package.json keywords: $kw_problems"
-  else
-    pass "package.json keywords include the shared set"
-  fi
+  run_rules package-keywords
 
   PROBE=pwa
   if [ ! -f vite.config.ts ]; then

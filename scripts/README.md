@@ -112,6 +112,8 @@ group or this table is stale; regenerate it with `node scripts/baton.mjs --markd
 <!-- baton-commands:end -->
 
 See also: [`lib/repos.sh`](lib/repos.sh) (bash helpers sourced by the other scripts),
+[`compliance/`](compliance/) (Node rule modules that `check-repo-compliance.sh` runs through
+`run_rules`; one file per probe in `compliance/rules/`, registered in `compliance/run.mjs`),
 [`../doc/fleet-git.md`](../doc/fleet-git.md) (everyday git across checkouts),
 [`../doc/gitlab-mirror.md`](../doc/gitlab-mirror.md) (GitLab backup and restore),
 [`../doc/github-repo-settings.md`](../doc/github-repo-settings.md) (settings baseline) and
