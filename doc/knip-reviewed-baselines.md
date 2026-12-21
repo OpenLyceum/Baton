@@ -8,7 +8,9 @@ promotion list.
 
 Callers match `SceneryStackTemplate`: `unused-mode: required` after both default and
 production Knip reports are reviewed and cleared, with lint, typecheck, tests,
-architecture checks, and build still green. A sim that remains on `advisory` must
+architecture checks, and build still green. Prefer a committed Knip suppressions file
+(see [`knip.md`](knip.md#suppressions-ratchet-for-tightening)) over `advisory` when a
+backlog must land first: it keeps new findings failing. A sim that remains on `advisory` must
 document that deviation under `## Compliance carve-outs` in its `AGENTS.md`.
 
 ## Required (`unused-mode: required`)

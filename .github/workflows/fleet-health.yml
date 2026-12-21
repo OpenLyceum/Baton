@@ -143,8 +143,8 @@ jobs:
               run_required_script "$dir" test:architecture || arch=1
               run_required_script "$dir" check:architecture || arch=1
               knip=0
-              run_required_script "$dir" knip || knip=1
-              run_required_script "$dir" knip -- --production || knip=1
+              run_required_script "$dir" knip -- --check-suppressions || knip=1
+              run_required_script "$dir" knip -- --production --check-suppressions || knip=1
               if (( arch || knip )); then status=1; fi
               run_script "$dir" build; case $? in 0) bld=0 ;; 2) bld=2 ;; *) bld=1; status=1 ;; esac
               run_script "$dir" test;  case $? in 0) tst=0 ;; 2) tst=2 ;; *) tst=1; status=1 ;; esac

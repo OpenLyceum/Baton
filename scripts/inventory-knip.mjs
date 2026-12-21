@@ -134,7 +134,8 @@ export async function inventory(name, workspace, output, node, run = capture) {
     }
     result.knipVersion = JSON.parse(readFileSync(join(cwd, "node_modules/knip/package.json"), "utf8")).version;
     for (const mode of ["default", "production"]) {
-      const args = mode === "production" ? ["--production"] : [];
+      // Inventory records every finding, including ones a sim's suppressions file hides.
+      const args = mode === "production" ? ["--production", "--no-suppressions"] : ["--no-suppressions"];
       const [code, stdout, stderr] = await run([node, binary, ...args, "--reporter", "json"], cwd);
       writeFileSync(join(destination, `${mode}.json`), stdout);
       writeFileSync(join(destination, `${mode}.stderr`), stderr);

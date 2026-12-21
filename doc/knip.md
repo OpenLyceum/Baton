@@ -8,8 +8,9 @@ the project. TypeScript and Biome remain responsible for their existing checks.
 
 Knip runs as a step of the CI build job with `unused-mode: required` for every SceneryStack
 simulation and SceneryStackTemplate (see [`knip-reviewed-baselines.md`](knip-reviewed-baselines.md)).
-Both default and production reports, stderr, and exit codes are uploaded as the
-`knip-reports` artifact. The reusable workflow still accepts `advisory` for exceptional
+Findings appear as annotations on the PR. Both default and production JSON reports,
+stderr, and exit codes are uploaded as the `knip-reports` artifact, and on public repos
+the default report also goes to code scanning (category `knip`) as SARIF. The reusable workflow still accepts `advisory` for exceptional
 carve-outs, but none are in use. Knip is not part of release scripts or git hooks.
 
 ```bash
@@ -78,6 +79,25 @@ Sim carve-outs (allowed via `config/template-manifest.json` extend keys):
   `ignoreBinaries` (system prerequisite, not an npm package).
 - RadioactivityAndStatistics lists the standalone USB probe server and browser script
   as `entry`.
+
+## Suppressions (ratchet for tightening)
+
+Knip 6.55+ supports bulk suppressions. Use them only when a stricter shared rule lands
+before every finding is fixed — a template-sync that widens `knip.json`, or a new sim
+onboarded with a backlog — never to hide a fresh finding.
+
+```bash
+npm run knip -- --suppress-all                     # writes .knip-suppressions.json
+npm run knip -- --production --suppress-all        # writes .knip-suppressions.production.json
+npm run knip -- --prune-suppressions               # drop entries that no longer apply
+```
+
+Knip applies a committed suppressions file automatically. CI passes
+`--check-suppressions`, so an entry that no longer applies fails the build until it is
+pruned: the file can only shrink, and any finding not already listed still fails. Delete
+the file once it is empty. Compliance allows both files at the repo root;
+`scripts/inventory-knip.mjs` runs with `--no-suppressions` so the inventory still records
+every finding.
 
 ## `@public` vs delete `export` vs `@internal`
 
