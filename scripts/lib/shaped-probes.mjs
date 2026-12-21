@@ -168,6 +168,10 @@ function shellI18n(files, simDir, sim, ctx) {
   const screenA11y = new Set(keys.map(a11yKeyFor).filter(Boolean));
   const siblings = Object.keys(a11y).filter((k) => !screenA11y.has(k) && !A11Y_ALLOWED_SIBLINGS.has(k));
   if (siblings.length) problems.push(`non-standard a11y siblings: ${siblings.join(", ")}`);
+  const voicingGroups = [...screenA11y].filter((k) => a11y[k] && typeof a11y[k] === "object" && "voicing" in a11y[k]);
+  if (voicingGroups.length) {
+    problems.push(`a11y.<screen>.voicing groups (move under screenSummary): ${voicingGroups.join(", ")}`);
+  }
   return problems.length ? gap("src/i18n/", problems.join("; "), problems[0]) : OK;
 }
 

@@ -295,6 +295,20 @@ describe("shaped probes", () => {
     assertGap("shell-i18n", "non-standard a11y siblings: sliders");
   });
 
+  it("shell-i18n flags a11y.<screen>.voicing groups", () => {
+    write({
+      "src/i18n/strings_en.json": JSON.stringify({
+        a11y: {
+          demo: {
+            screenSummary: { playArea: "p", controlArea: "c", interactionHint: "h" },
+            voicing: { details: "d" },
+          },
+        },
+      }),
+    });
+    assertGap("shell-i18n", "a11y.<screen>.voicing groups (move under screenSummary): demo");
+  });
+
   it("shell-preferences flags an empty panel", () => {
     write({ "src/preferences/DemoPreferencesNode.ts": "export const node = new Text(title);\n" });
     assertGap("shell-preferences", "has no preference control");

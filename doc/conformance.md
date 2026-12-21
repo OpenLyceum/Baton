@@ -73,7 +73,7 @@ install the parser and its platform binary. A missing TypeScript package yields
 |---|---|
 | `shell-main` | `./brand.js` first; `onReadyToLaunch`; projector mode, interactive highlights, and dynamic locale in `PreferencesModel`; every screen gets a `getScreenNames()` name, a tandem, and a background colour; audio flags agree with `init.ts` |
 | `shell-init` | template `init({…})` values; extra flags only from `supportsSound`, `supportsVoicing`, `supportsInteractiveDescription` |
-| `shell-i18n` | locale sets agree across `strings_*.json`, `StringManager` imports and map, and `availableLocales`; complete `a11y.<screen>.screenSummary` (a common fallback is allowed); no non-standard `a11y` siblings |
+| `shell-i18n` | locale sets agree across `strings_*.json`, `StringManager` imports and map, and `availableLocales`; complete `a11y.<screen>.screenSummary` (a common fallback is allowed); no non-standard `a11y` siblings; no `a11y.<screen>.voicing` group |
 | `shell-preferences` | no empty or title-only preferences panel; the model exports, registers, and has `reset()` |
 | `shell-screens` | every screen wires `createKeyboardHelpNode` and a screen summary, and its definition uses `optionize` or `combineOptions` |
 | `catalog-screens` | `main.ts` screens match catalog `screens[].id`; skipped when screens are built dynamically |

@@ -45,6 +45,8 @@ Which flags each sim sets is fixed fleet-wide by the **Feature flags** table in
   and `audioOptions` in `main.ts`, or in neither.
 - `supportsCoreVoicing` is never used. Gesture control (`inputOptions.supportsGestureControl`)
   is an opt-in.
+- A Voicing sim adds no Voicing controls under `audioOptions.customPreferences`: Joist's
+  Sim Voicing Options already gate object, context and hint speech (see scenerystack-voicing).
 
 When a new accessibility flag is adopted, update the ACCESSIBILITY.md table and the compliance
 rule together.

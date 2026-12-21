@@ -75,6 +75,7 @@ folder is well-formed and listed here.
 
 | Skill | Use when |
 |---|---|
+| [`scenerystack-voicing`](scenerystack-voicing/SKILL.md) | A sim opts into Voicing or speaks aloud — `voicingSpeak*Response`, `Voicing` on custom focusable nodes, pairing PDOM alerts with speech; never `voicingUtteranceQueue`. |
 | [`scenerystack-preferences`](scenerystack-preferences/SKILL.md) | Configuring the Preferences dialog — projector mode, dynamic locale, sound, interactive highlights, custom controls. |
 | [`scenerystack-query-parameters`](scenerystack-query-parameters/SKILL.md) | Adding a URL-configurable startup option or debug flag — a typed `QueryStringMachine` schema. |
 | [`scenerystack-keyboard-help-dialog`](scenerystack-keyboard-help-dialog/SKILL.md) | Documenting keyboard controls in the `?` dialog — `KeyboardHelpSection`, `TwoColumnKeyboardHelpContent`, `createKeyboardHelpNode`; do not ship the template stub. |

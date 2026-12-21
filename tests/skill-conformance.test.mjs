@@ -420,4 +420,78 @@ describe("skill conformance", () => {
       assert.equal(snippetProbes["accessible-help-text"].status, "follow", snippet.trim());
     }
   });
+
+  describe("voicing", () => {
+    const VOICING_PROBES = [
+      "voicing-raw-queue",
+      "voicing-audio-preferences",
+      "voicing-silent-alerts",
+      "voicing-unvoiced-focusable",
+    ];
+    const voicingOn = () => write({ "src/init.ts": "init({\n  supportsVoicing: true,\n});\n" });
+
+    test("probes are n/a without Voicing and dead code is a gap", () => {
+      let [code, probes] = runCheck();
+      assert.equal(code, 0);
+      for (const id of VOICING_PROBES) assert.equal(probes[id].status, "n/a", id);
+      assert.equal(probes["voicing-dead-code"].status, "follow");
+
+      write({ "src/demo/view/Speaks.ts": "node.voicingSpeakContextResponse({ contextResponse: r });\n" });
+      [code, probes] = runCheck();
+      assert.equal(probes["voicing-dead-code"].status, "gap");
+      assert.equal(probes["voicing-dead-code"].path, "src/demo/view/Speaks.ts");
+    });
+
+    test("voiced sim that speaks through nodes follows every probe", () => {
+      voicingOn();
+      write({
+        "src/main.ts": 'import "./brand.js";\naudioOptions: { supportsVoicing: true },\n',
+        "src/demo/view/DemoScreenView.ts":
+          'import { VBox } from "scenerystack/scenery";\n' +
+          'import { Checkbox } from "scenerystack/sun";\n' +
+          'import { optionize } from "scenerystack/phet-core";\n' +
+          "export const box = new VBox({ accessibleHelpText: h });\n" +
+          "box.addAccessibleContextResponse(r);\n" +
+          "alertNode.voicingSpeakContextResponse({ contextResponse: r });\n",
+        "src/demo/view/Bob.ts":
+          "export class Bob extends Voicing(Node) { constructor() { super({ focusable: true }); } }\n",
+      });
+      const [code, probes] = runCheck();
+      assert.equal(code, 0);
+      for (const id of VOICING_PROBES) assert.equal(probes[id].status, "follow", id);
+      assert.equal(probes["voicing-dead-code"].status, "n/a");
+    });
+
+    test("each probe flags its gap", () => {
+      voicingOn();
+      write({
+        "src/main.ts":
+          'import "./brand.js";\naudioOptions: { supportsVoicing: true, customPreferences: [ { createContent } ] },\n',
+        "src/demo/view/Queue.ts": "voicingUtteranceQueue.addToBack(u);\n",
+        "src/demo/view/Bare.ts": 'export const n = new Node({ tagName: "div", focusable: true });\n',
+      });
+      const [code, probes] = runCheck();
+      assert.equal(code, 0);
+      assert.equal(probes["voicing-raw-queue"].path, "src/demo/view/Queue.ts");
+      assert.equal(probes["voicing-audio-preferences"].status, "gap");
+      assert.equal(probes["voicing-silent-alerts"].path, "src/demo/view/DemoScreenView.ts");
+      assert.equal(probes["voicing-unvoiced-focusable"].path, "src/demo/view/Bare.ts");
+      for (const id of VOICING_PROBES) assert.equal(probes[id].level, "warn", id);
+    });
+
+    test("a node voiced elsewhere and customPreferences outside audioOptions pass", () => {
+      voicingOn();
+      write({
+        "src/main.ts":
+          'import "./brand.js";\naudioOptions: { supportsVoicing: true },\nsimulationOptions: { customPreferences: [] },\n',
+        "src/demo/view/DemoScreenView.ts": "slider.voicingObjectResponse = v;\nnew Slider(p, r, { pdomCreateContextResponseAlert: f });\n",
+        "src/demo/view/Arena.ts":
+          "root.focusable = true;\nroot.accessibleNameBehavior = Voicing.BASIC_ACCESSIBLE_NAME_BEHAVIOR;\n",
+      });
+      const [, probes] = runCheck();
+      assert.equal(probes["voicing-audio-preferences"].status, "follow");
+      assert.equal(probes["voicing-silent-alerts"].status, "follow");
+      assert.equal(probes["voicing-unvoiced-focusable"].status, "follow");
+    });
+  });
 });

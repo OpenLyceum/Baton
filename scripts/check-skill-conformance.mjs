@@ -117,6 +117,9 @@ const firstHit = (files, re, filter = () => true) => files.find((f) => filter(f.
 const anyHit = (files, re, filter) => firstHit(files, re, filter) !== undefined;
 const gap = (path, detail) => ({ ok: false, path, detail });
 const OK = { ok: true };
+const voicingOn = (files) => /\bsupportsVoicing\s*:\s*true\b/.test(files.find((f) => f.rel === "src/init.ts")?.code ?? "");
+const VOICING_API =
+  /\bVoicing\s*\(|\bVoicingNode\b|\bVoicingText\b|\bVoicingRichText\b|\bReadingBlock\s*\(|\bvoicingSpeak\w*\s*\(|\bvoicingUtteranceQueue\b|\bvoicing(?:Name|Object|Context|Hint)Response\b/;
 const isModel = (rel) => /(^|\/)model\//.test(rel);
 const isView = (rel) => /(^|\/)view\//.test(rel) || /View\.ts$|Node\.ts$/.test(rel);
 
@@ -709,6 +712,76 @@ const PROBES = [
       return init && /supportsSound\s*:\s*true/.test(init.code)
         ? OK
         : gap("src/init.ts", "soundManager used but init.ts does not set supportsSound: true");
+    },
+  },
+  {
+    // The queue skips responseCollector (the Preferences > Audio "Sim Voicing Options"
+    // checkboxes) and the node's own voicing visibility.
+    id: "voicing-raw-queue",
+    level: "warn",
+    skill: "scenerystack-voicing",
+    run(files) {
+      const hit = firstHit(files, /\bvoicingUtteranceQueue\b/);
+      if (hit) return gap(hit.rel, "voicingUtteranceQueue used directly (speak through a Voicing node's voicingSpeak*Response)");
+      return voicingOn(files) ? OK : null;
+    },
+  },
+  {
+    id: "voicing-dead-code",
+    level: "warn",
+    skill: "scenerystack-voicing",
+    run(files) {
+      if (voicingOn(files)) return null;
+      const hit = firstHit(files, VOICING_API);
+      return hit ? gap(hit.rel, "Voicing API used but init.ts does not set supportsVoicing: true") : OK;
+    },
+  },
+  {
+    // Joist's VoicingPanelSection already offers the Object / Context / Hint toggles.
+    id: "voicing-audio-preferences",
+    level: "warn",
+    skill: "scenerystack-voicing",
+    run(files) {
+      if (!voicingOn(files)) return null;
+      const main = files.find((f) => f.rel === "src/main.ts");
+      const at = main?.code.search(/\baudioOptions\s*:\s*\{/) ?? -1;
+      if (at === -1) return OK;
+      const open = main.code.indexOf("{", at);
+      const block = main.code.slice(open, closeOf(main.code, open) + 1);
+      return /\bcustomPreferences\b/.test(block)
+        ? gap("src/main.ts", "audioOptions.customPreferences beside Voicing (use the built-in Sim Voicing Options)")
+        : OK;
+    },
+  },
+  {
+    // Per file: a PDOM-only alert with no voicingSpeak* or voicing response beside it is silent in Voicing.
+    id: "voicing-silent-alerts",
+    level: "warn",
+    skill: "scenerystack-voicing",
+    run(files) {
+      if (!voicingOn(files)) return null;
+      const silent = files.find(
+        (f) =>
+          /\b(?:addAccessible(?:Context|Object|Help)?Response|pdomCreateContextResponseAlert)\b/.test(f.code) &&
+          !/\bvoicingSpeak\w*\s*\(|\bvoicing(?:Object|Context)Response\b/.test(f.code),
+      );
+      return silent
+        ? gap(silent.rel, "PDOM-only response (addAccessible*Response / pdomCreateContextResponseAlert) with no Voicing counterpart in the file")
+        : OK;
+    },
+  },
+  {
+    id: "voicing-unvoiced-focusable",
+    level: "warn",
+    skill: "scenerystack-voicing",
+    run(files) {
+      if (!voicingOn(files)) return null;
+      const bare = files.find(
+        (f) =>
+          /\bfocusable\s*[:=]\s*true\b/.test(f.code) &&
+          !/\bVoicing\s*\(|\bVoicingNode\b|\bReadingBlock\s*\(|\bVoicing\.BASIC_ACCESSIBLE_NAME_BEHAVIOR\b|\bvoicing(?:Name|Hint)Response\b/.test(f.code),
+      );
+      return bare ? gap(bare.rel, "focusable custom node that does not compose Voicing (silent on focus)") : OK;
     },
   },
 ];
