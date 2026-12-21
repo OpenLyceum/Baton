@@ -189,7 +189,7 @@ function statusMarkdown(results) {
     `_Last refreshed ${today} by \`node scripts/audit-strings.mjs --write-status\` (\`npm run strings:status\`)._`,
     "",
     "Standard: [`CONVENTIONS.md` §4](../CONVENTIONS.md#4-internationalization). Baseline and plan:",
-    "[`strings-audit-2026-12.md`](strings-audit-2026-12.md).",
+    "[`strings-audit-2026-12.md`](archive/strings-audit-2026-12.md).",
     "",
     `On-target: **${clean.length} / ${present.length}** sims.`,
     "",

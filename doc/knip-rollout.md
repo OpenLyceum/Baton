@@ -8,7 +8,7 @@ Default and production modes each report zero unused exports, types, files,
 cycles, unresolved references, unlisted binaries, and unused dependencies.
 Both modes exited 0 with valid, empty reports in every checkout.
 
-The machine-readable snapshot is [knip-inventory-2026-11-17.json](knip-inventory-2026-11-17.json).
+The machine-readable snapshot is [knip-inventory-2026-11-17.json](archive/knip-inventory-2026-11-17.json).
 It records exit codes, issue counts, HEAD, local dirty state, and config/lock hashes.
 Raw per-repo JSON and stderr are retained locally in
 `/tmp/knip-rollout-refresh-20261117/`. Reproduce them with the inventory command in
@@ -22,7 +22,7 @@ catalog), for **76 required checkouts and 0 advisory** across the workspace.
 Clean inventory results alone do not promote a caller — the other validation
 gates in [`knip.md`](knip.md) still apply when demoting or reviewing a new sim.
 
-The [2026-11-15 snapshot](knip-inventory-2026-11-15.json) recorded 10 clean checkouts
+The [2026-11-15 snapshot](archive/knip-inventory-2026-11-15.json) recorded 10 clean checkouts
 and 65 with findings. Its default mode reported 9 unused exports and 2 unused
 files; production reported 401 unused exports, 21 unused types, and 3 unused files.
 Those historical counts are superseded by the fresh inventory above.

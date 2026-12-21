@@ -3,7 +3,7 @@
 Survey of all 99 cataloged SceneryStack sims (plus `SceneryStackTemplate` as reference) to find
 what stands between the fleet and one shared accessibility baseline.
 
-**Headline:** the structural baseline in [`ACCESSIBILITY.md`](../ACCESSIBILITY.md) is met
+**Headline:** the structural baseline in [`ACCESSIBILITY.md`](../../ACCESSIBILITY.md) is met
 (`npm run a11y:audit` → 0 gaps; a corrected static re-check agrees). The gaps are in what the
 structural audit cannot see. A runtime axe scan of every sim finds **27 sims with a
 critical/serious violation** beyond the two fleet-wide ones (`meta-viewport`, `listitem`).
