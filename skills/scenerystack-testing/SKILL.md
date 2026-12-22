@@ -230,16 +230,21 @@ default 5-minute cap. Always include `&ea` in a fuzz URL; without it assertions 
 A CSP error in the console fails fuzz too. The template's `script-src-attr` hashes exist for
 exactly that reason (see its `vite.config.ts`).
 
-## Axe accessibility pilot
+## Axe accessibility scan
 
-Fleet Health scans the default state of each simulation screen in OpticsLab, Resonance,
-and LadyBug. It uses the sim's Playwright config and publishes JSON results and an HTML report.
-Rule violations appear in the report without failing the job. Browser and scan errors fail it.
-The scan retains shared framework findings alongside sim-specific findings for baseline review.
+Fleet Health scans the default state of every screen in every active sim, using the sim's
+Playwright config. Findings are warnings: they show in the health table and as annotations, and
+never fail the sim. JSON results and an HTML report are uploaded per sim.
+
+Findings that come from SceneryStack or the template are listed in Baton's
+`config/axe-known-issues.json` (axe rule + CSS selector) and counted as known. Anything else is
+new and belongs to the sim. Fix it there; add an entry only for an upstream defect, with a
+selector narrow enough not to hide sim bugs, and delete it when the upstream fix ships.
 
 Run `bash scripts/test-axe.sh ../OpticsLab` from Baton after installing dependencies in both
-repos and installing the sim's Playwright Chromium. Reports go to the sim's
-`test-results/axe/`. Set `AXE_STRICT=1` to exit unsuccessfully on violations.
+repos and installing the sim's Playwright Chromium. It picks a free port, so a running dev
+server is never scanned by mistake. Reports go to the sim's `test-results/axe/`, with totals in
+`summary.json`. Set `AXE_STRICT=1` to exit unsuccessfully on new findings.
 
 ## WebGPU / GPU sims in Playwright
 

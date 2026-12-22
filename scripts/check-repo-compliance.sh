@@ -168,6 +168,7 @@ run_rules() {
     case "$level" in
       pass) pass "$detail" ;;
       warn) warn "$detail" ;;
+      note) echo "  $detail" ;;
       *) fail "$detail" ;;
     esac
   done <<<"$out"
@@ -398,46 +399,7 @@ if { [ -f package.json ] && [ -f src/main.ts ]; } || { [ "$IS_CATALOG_SCENERY_SI
     fail ".claude/settings.json does not enable the $PLUGIN_ID plugin"
   fi
 
-  PROBE=hardcoded-colors
-  # Hardcoded colors in view code (heuristic — ProfileColorProperty entries belong in
-  # <Prefix>Colors.ts). Transparent rgba(0,0,0,0) hit-areas and icon/brand palettes are
-  # accepted; anything else should be themed or documented as a carve-out in AGENTS.md.
-  color_hits="$(python3 - <<'PYCOLORS'
-import re
-from pathlib import Path
-
-# Keep quoted text intact while removing comments, preserving source line numbers.
-# In particular, prose mentioning rgb() is not a CSS color declaration.
-tokens = re.compile(r'''("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|//[^\n]*|/\*[\s\S]*?\*/''')
-# \b keeps names that end in rgb (encodeSrgb, oklabToSrgb, a WGSL srgb()) from matching.
-color = re.compile(r'"#[0-9a-fA-F]{3,8}"|\brgba?\(')
-transparent = re.compile(r'rgba\( *0, *0, *0, *0 *\)')
-# A template literal whose three channels are all ${} interpolations is a colour computed
-# at run time (colormap, spectrum, blend), not a hardcoded value; the alpha may be a literal.
-interp = r'\$\{[^}]*\}'
-computed = re.compile(rf'rgba?\(\s*{interp}\s*,\s*{interp}\s*,\s*{interp}\s*(?:,\s*(?:{interp}|[0-9.]+)\s*)?\)')
-for path in sorted(Path("src").rglob("*.ts")):
-    if any(token in str(path) for token in ("Colors.ts", "Icon", "brand.ts")):
-        continue
-    source = path.read_text()
-    code = tokens.sub(lambda m: m.group(1) if m.group(1) else "\n" * m.group(0).count("\n"), source)
-    for line_number, line in enumerate(code.splitlines(), 1):
-        if color.search(computed.sub("", transparent.sub("", line))):
-            print(f"{path}:{line_number}:{line}")
-PYCOLORS
-)"
-  if [ -n "$color_hits" ]; then
-    if [ -f AGENTS.md ] && grep -qE '^## Compliance carve-outs' AGENTS.md && grep -qiE 'hardcoded colou?rs' AGENTS.md; then
-      pass "hardcoded color carve-outs documented in AGENTS.md ($(echo "$color_hits" | wc -l | tr -d ' ') hit(s))"
-    else
-      warn "possible hardcoded colors outside <Prefix>Colors.ts (theme or document under AGENTS.md ## Compliance carve-outs):"
-      echo "$color_hits" | sed 's/^/  /'
-    fi
-  elif [ -f AGENTS.md ] && awk '/^## /{in_section = /^## Compliance carve-outs?[[:space:]]*$/} in_section' AGENTS.md | grep -qiE 'hardcoded colou?rs'; then
-    warn "no hardcoded colors outside <Prefix>Colors.ts, but AGENTS.md still carves them out — delete the stale hardcoded-colors carve-out"
-  else
-    pass "no hardcoded colors outside <Prefix>Colors.ts"
-  fi
+  run_rules hardcoded-colors
 
   PROBE=screen-summary
   # Screen summaries (ACCESSIBILITY.md layer 2): per-screen *ScreenSummaryContent.ts
@@ -466,36 +428,7 @@ PYCOLORS
     fi
   fi
 
-  PROBE=keyboard-help
-  # Keyboard help dialog (ACCESSIBILITY.md layer 2): every sim ships a
-  # *KeyboardHelpContent.ts wired via createKeyboardHelpNode on each Screen.
-  if [ -n "$(find src -name '*KeyboardHelpContent.ts' -print -quit)" ]; then
-    pass "*KeyboardHelpContent.ts present"
-  else
-    fail "no *KeyboardHelpContent.ts under src/ (ACCESSIBILITY.md — Keyboard Shortcuts dialog)"
-  fi
-  # One wiring shape fleet-wide: each Screen subclass passes
-  # `createKeyboardHelpNode: () => new <Name>KeyboardHelpContent(…)` itself, not a shared
-  # factory, main.ts or init.ts.
-  kbd_unwired="$(python3 - <<'PY'
-import pathlib, re
-strip = lambda t: re.sub(r"/\*[\s\S]*?\*/|(?<![:\"'`\\])//.*", "", t)
-wired = re.compile(r"createKeyboardHelpNode\s*:\s*\(\)\s*=>\s*new\s+\w+KeyboardHelpContent\s*\(")
-for p in sorted(pathlib.Path("src").rglob("*.ts")):
-    if p.name.endswith(".d.ts"):
-        continue
-    code = strip(p.read_text(encoding="utf-8"))
-    if re.search(r"\bextends\s+Screen\s*<", code) and not wired.search(code):
-        print(p)
-    elif p.as_posix() in ("src/main.ts", "src/init.ts") and "createKeyboardHelpNode" in code:
-        print(p)
-PY
-)"
-  if [ -n "$kbd_unwired" ]; then
-    fail "keyboard help not wired in the Screen as createKeyboardHelpNode: () => new <Name>KeyboardHelpContent(): $(echo "$kbd_unwired" | tr '\n' ' ')"
-  else
-    pass "each Screen wires its *KeyboardHelpContent via createKeyboardHelpNode"
-  fi
+  run_rules keyboard-help
 
   PROBE=preferences
   if [ ! -d src/preferences ]; then
@@ -768,46 +701,9 @@ PY
   [ -f .fuzz-playwright.config.ts ] && { new_rule ".fuzz-playwright.config.ts is dead — use FUZZ_PORT with playwright.config.ts"; fuzz_ok=0; }
   [ "$fuzz_ok" -eq 1 ] && pass "fuzz smoke: runner, spec, config"
 
-  PROBE=memory-leak-harness
-  # Memory-leak suite on the shared harness, not a private forceGC copy (CONVENTIONS.md §5).
-  if [ -f tests/memory-leak.test.ts ]; then
-    if grep -qE 'function forceGC' tests/memory-leak.test.ts || ! grep -q 'helpers/memoryLeak' tests/memory-leak.test.ts; then
-      new_rule "tests/memory-leak.test.ts must use tests/helpers/memoryLeak.ts (describeDisposalLeaks / forceGC), not a local forceGC"
-    else
-      pass "memory-leak suite uses the shared harness"
-    fi
-    # Hollow / thin suite gate: empty case lists need emptyOk + custom coverage; a
-    # TimeModel-only (or NumberProperty-only) list with no other forceGC/expectNoListenerGrowth
-    # coverage is a harness smoke, not a sim dispose regression.
-    python3 - <<'PY' || new_rule "tests/memory-leak.test.ts is hollow — list real disposables, or describeDisposalLeaks([], { emptyOk }) plus custom forceGC/expectNoListenerGrowth coverage"
-import json, re, sys
-from pathlib import Path
-# Template ships only TimeModel by design.
-pkg = json.loads(Path("package.json").read_text()) if Path("package.json").exists() else {}
-if pkg.get("name") == "scenerystack-template":
-    sys.exit(0)
-text = open("tests/memory-leak.test.ts").read()
-# Strip block comments so prose mentioning describeDisposalLeaks([]) does not count.
-text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-text = re.sub(r"//.*?$", "", text, flags=re.M)
-m = re.search(r"describeDisposalLeaks\s*\(\s*(\[[\s\S]*?\])\s*(?:,\s*(\{[\s\S]*?\}))?\s*\)", text)
-if not m:
-    # Unusual form (e.g. mapped array) — require some coverage signal.
-    if "forceGC(" in text or "expectNoListenerGrowth(" in text or "keepAlive" in text:
-        sys.exit(0)
-    sys.exit(1)
-cases_src, opts_src = m.group(1), m.group(2) or ""
-names = re.findall(r'name:\s*["\']([^"\']+)["\']', cases_src)
-empty_ok = bool(re.search(r"emptyOk\s*:", opts_src))
-custom = "forceGC(" in text or "expectNoListenerGrowth(" in text
-trivial = {"TimeModel", "NumberProperty"}
-if not names:
-    sys.exit(0 if empty_ok and custom else 1)
-if set(names) <= trivial and not custom and len(names) <= 1:
-    sys.exit(1)
-sys.exit(0)
-PY
+  run_rules memory-leak-harness
 
+  if [ -f tests/memory-leak.test.ts ]; then
     PROBE=memory-leak-inventory
     # Inventory (advisory): classes in src/ that define dispose() (own body, or inherited
     # from a same-sim parent) must be used by the leak suite or carved out as
@@ -892,6 +788,8 @@ PY
       pass "strings JSON and StringManager follow CONVENTIONS.md §4"
     fi
   fi
+
+  run_rules string-placeholders
 
   PROBE=init-version
   # Version: init.ts reads it from package.json so releases cannot leave it stale.
@@ -1013,62 +911,9 @@ $a11y_main"
     fi
   fi
 
-  PROBE=description
-  # One description: package.json feeds index.html (%SIM_DESCRIPTION%) and the manifest.
-  if [ -f index.html ] && [ -f vite.config.ts ]; then
-    desc_problems="$(python3 - <<'PY' 2>/dev/null || true
-import html, json, re
-pkg = json.load(open("package.json")).get("description", "")
-page = open("index.html").read()
-if pkg.startswith("A SceneryStack simulation:") or not pkg.strip():
-    print("package.json description is the rename-sim placeholder — write a real one-sentence description")
-    raise SystemExit
-cfg = open("vite.config.ts").read()
-out = []
-for attr in ('name="description"', 'property="og:description"', 'name="twitter:description"'):
-    m = re.search(re.escape(attr) + r'\s+content="([^"]*)"', page)
-    if m and m.group(1) != "%SIM_DESCRIPTION%" and html.unescape(m.group(1)) != pkg:
-        out.append(f"index.html {attr.split('=')[1]}")
-m = re.search(r'\n\s*description:\s*\n?\s*"((?:[^"\\]|\\.)*)"', cfg)
-if m and json.loads('"' + m.group(1) + '"') != pkg:
-    out.append("vite.config.ts manifest description")
-print("disagrees with package.json (use %SIM_DESCRIPTION% / package.json like the template): " + ", ".join(out) if out else "")
-PY
-)"
-    if [ -n "$desc_problems" ]; then
-      new_rule "description: $desc_problems"
-    else
-      pass "index.html and manifest descriptions come from package.json"
-    fi
-  fi
+  run_rules description
 
-  PROBE=readme-tech-stack
-  # README Tech Stack versions must match the package.json majors.
-  stale_versions="$(python3 - <<'PY' 2>/dev/null || true
-import json, re
-pkg = json.load(open("package.json"))
-deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
-tools = {"SceneryStack": "scenerystack", "Vite": "vite", "TypeScript": "typescript", "Biome": "@biomejs/biome",
-         "Vitest": "vitest", "Playwright": "@playwright/test", "vite-plugin-pwa": "vite-plugin-pwa"}
-text = open("README.md").read()
-m = re.search(r"^## Tech Stack\n(.*?)(?=^## |\Z)", text, re.S | re.M)
-out = []
-for line in (m.group(1) if m else "").splitlines():
-    for name, dep in tools.items():
-        if dep not in deps or not re.search(r"(\[|\b)" + re.escape(name) + r"(\]|\b)(?!-)", line):
-            continue
-        v = re.search(re.escape(name) + r"\]?(?:\([^)]*\))?\s*(?:\|\s*)?\^?~?v?(\d+)", line)
-        want = re.search(r"(\d+)", deps[dep]).group(1)
-        if v and v.group(1) != want:
-            out.append(f"{name} {v.group(1)} (package.json {want})")
-print("; ".join(out))
-PY
-)"
-  if [ -n "$stale_versions" ]; then
-    new_rule "README Tech Stack versions are stale: $stale_versions"
-  else
-    pass "README Tech Stack versions match package.json"
-  fi
+  run_rules readme-tech-stack
 
   PROBE=root-layout
   # Root layout: anything outside the template's set must be carved out in AGENTS.md.

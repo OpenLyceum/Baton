@@ -113,7 +113,9 @@ No `getAllStringProperties()`, no getter returning the whole tree, no per-string
 
 **Interpolation.** `{{name}}` placeholders, filled with `PatternStringProperty` (displayed text)
 or `StringUtils.fillIn` (strings built on demand) — never `String.replace`. The template-owned
-`no-manual-placeholder-replace` Biome plugin enforces it.
+`no-manual-placeholder-replace` Biome plugin enforces it. The names passed must match the string's
+placeholders, and every locale must have the same placeholders as English; the `string-placeholders`
+compliance rule fails otherwise. A `valuePattern` may leave `{{value}}` for `NumberDisplay` to fill.
 
 Audit: `npm run strings:audit` (Baton) and the live table in
 [doc/strings-fleet-status.md](doc/strings-fleet-status.md); `check-repo-compliance.sh` reports

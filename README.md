@@ -34,7 +34,7 @@ Pages simulation landing page.
 | [`.github/workflows/refresh-screenshots.yml`](.github/workflows/refresh-screenshots.yml) | Weekly/manual refresh of card screenshots from live Pages → WebP thumbnails + `docs/index.html` (opens a PR) |
 | [`.github/workflows/fleet-exec.yml`](.github/workflows/fleet-exec.yml) | Fan a command across many repos and open one PR each (manual dispatch) |
 | [`.github/workflows/template-sync.yml`](.github/workflows/template-sync.yml) | Weekly: `check-template-drift.mjs --fix` across **active** sims, opening or updating one `chore/template-sync` PR each (dry-run without `FLEET_PAT`) |
-| [`.github/workflows/fleet-health.yml`](.github/workflows/fleet-health.yml) | Weekly lint, type checks, architecture checks, Knip, build, unit tests, and fuzz for every `active` simulation |
+| [`.github/workflows/fleet-health.yml`](.github/workflows/fleet-health.yml) | Weekly lint, type checks, architecture checks, Knip, build, unit tests, fuzz, and an advisory axe scan for every `active` simulation |
 | [`.github/workflows/conformance-report.yml`](.github/workflows/conformance-report.yml) | Trusted merge of the compliance and health JSON into the conformance scorecard, `conformance: <Sim>` issues and the Pages scorecard ([`doc/conformance.md`](doc/conformance.md)) |
 | [`.github/workflows/gitlab-mirror.yml`](.github/workflows/gitlab-mirror.yml) | Daily push of every repo's git history to the GitLab backup group |
 | [`.github/workflows/sync-dependabot.yml`](.github/workflows/sync-dependabot.yml) | Validate the Dependabot templates |
@@ -242,8 +242,8 @@ Cross-repo automation, all driven from the catalog:
   Baton only. Setup steps (fine-grained PAT or GitHub App): [`doc/fleet-auth.md`](doc/fleet-auth.md).
 - **Health report** — [`fleet-health.yml`](.github/workflows/fleet-health.yml) runs weekly,
   fanning out one matrix job per active simulation (npm download cache reused across runs) to run
-  lint, type checks, architecture checks, both Knip modes, build, unit tests, and quick browser
-  fuzz, then publishing a pass/fail table to the job summary.
+  lint, type checks, architecture checks, both Knip modes, build, unit tests, quick browser
+  fuzz, and an axe scan (warnings only), then publishing a pass/fail table to the job summary.
   Read-only; surfaces sims broken by a shared-workflow or dependency change.
 - **Compliance audit** — [`shared-compliance-check.yml`](.github/workflows/shared-compliance-check.yml)
   audits README structure, CI wiring, and template drift across the org, including resolved

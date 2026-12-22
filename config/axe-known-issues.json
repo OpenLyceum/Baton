@@ -1,0 +1,35 @@
+{
+  "$comment": "Axe findings that come from SceneryStack or the shared template, not from a sim. An element is known when it fails `rule` and matches `selector` (scripts/axe-smoke.spec.ts). Keep selectors narrow, and delete an entry once its upstream fix ships. Guide: skills/scenerystack-testing/SKILL.md.",
+  "issues": [
+    {
+      "rule": "meta-viewport",
+      "selector": "meta[name=\"viewport\"]",
+      "reason": "The template's index.html sets user-scalable=no; SceneryStack provides its own pan and zoom.",
+      "issue": null
+    },
+    {
+      "rule": "listitem",
+      "selector": "[role=\"radiogroup\"] > li",
+      "reason": "sun radio button groups render <li> items in a <ul role=\"radiogroup\">.",
+      "issue": 134
+    },
+    {
+      "rule": "button-name",
+      "selector": "input > button[tabindex=\"-1\"]",
+      "reason": "sun NumberSpinner nests unnamed arrow buttons inside its <input>.",
+      "issue": 134
+    },
+    {
+      "rule": "nested-interactive",
+      "selector": "input[aria-roledescription=\"number spinner\"]",
+      "reason": "Same NumberSpinner arrow buttons, reported on the <input>.",
+      "issue": 134
+    },
+    {
+      "rule": "aria-allowed-attr",
+      "selector": "button[role=\"switch\"][aria-pressed][aria-checked]",
+      "reason": "sun ToggleSwitch sets both aria-pressed and aria-checked.",
+      "issue": null
+    }
+  ]
+}

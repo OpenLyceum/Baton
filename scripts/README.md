@@ -68,7 +68,7 @@ group or this table is stale; regenerate it with `node scripts/baton.mjs --markd
 | [`add-a11y.mjs`](add-a11y.mjs) | Structural a11y audit and fixes; writes `doc/a11y-fleet-status.*` |
 | [`a11y-view.mjs`](a11y-view.mjs) | Serve a built sim and open its accessibility view |
 | [`a11y-fleet-loop.mjs`](a11y-fleet-loop.mjs) | Resumable fleet a11y loop (`--init`, `--run`, `--status`) |
-| [`test-axe.sh`](test-axe.sh) | Run the shared axe smoke against a local sim |
+| [`test-axe.sh`](test-axe.sh) | Run the shared axe scan against a local sim; known upstream findings are in `config/axe-known-issues.json` |
 
 **Tests, soaks and PWA**
 
