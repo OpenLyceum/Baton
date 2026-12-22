@@ -8,8 +8,8 @@ the project. TypeScript and Biome remain responsible for their existing checks.
 
 Knip runs as a step of the CI build job with `unused-mode: required` for every SceneryStack
 simulation and SceneryStackTemplate (see [`knip-reviewed-baselines.md`](knip-reviewed-baselines.md)).
-Both default and production reports, stderr, and exit codes are uploaded as the
-`knip-reports` artifact. The reusable workflow still accepts `advisory` for exceptional
+Findings appear as annotations on the PR. Both default and production JSON reports,
+stderr, and exit codes are uploaded as the `knip-reports` artifact. The reusable workflow still accepts `advisory` for exceptional
 carve-outs, but none are in use. Knip is not part of release scripts or git hooks.
 
 ```bash
@@ -79,6 +79,27 @@ Sim carve-outs (allowed via `config/template-manifest.json` extend keys):
 - RadioactivityAndStatistics lists the standalone USB probe server and browser script
   as `entry`.
 
+## Suppressions (ratchet for tightening)
+
+Knip 6.55+ supports bulk suppressions. Use them only when a stricter shared rule lands
+before every finding is fixed — a template-sync that widens `knip.json`, or a new sim
+onboarded with a backlog — never to hide a fresh finding.
+
+```bash
+npm run knip -- --suppress-all                     # writes .knip-suppressions.json
+npm run knip -- --production --suppress-all        # writes .knip-suppressions.production.json
+npm run knip -- --prune-suppressions               # drop entries that no longer apply
+```
+
+Knip applies a committed suppressions file automatically. CI passes
+`--check-suppressions`, so an entry that no longer applies fails the build until it is
+pruned, and any finding not already listed still fails. Nothing stops a second
+`--suppress-all` from adding entries, so review any diff that grows the file. Compliance
+allows both files at the repo root but warns, with the number of hidden findings, for as
+long as one exists. Delete the file once it is empty;
+`scripts/inventory-knip.mjs` runs with `--no-suppressions` so the inventory still records
+every finding.
+
 ## `@public` vs delete `export` vs `@internal`
 
 Review findings before deleting code or dependencies. Runtime lookups, shell
@@ -132,9 +153,9 @@ production source coverage and all other shared configuration.
 From Baton, with Node 26 on PATH and dependencies already installed in member repos:
 
 ```bash
-python3 scripts/inventory-knip.py --output /tmp/knip-inventory-$(date +%Y%m%d-%H%M%S)
+node scripts/inventory-knip.mjs --output /tmp/knip-inventory-$(date +%Y%m%d-%H%M%S)
 # A single repo, or a different workspace/runtime:
-python3 scripts/inventory-knip.py --only ACPhasor --workspace .. \
+node scripts/inventory-knip.mjs --only ACPhasor --workspace .. \
   --node /path/to/node26 --output /tmp/knip-acphasor
 ```
 
@@ -162,7 +183,7 @@ require the job if merge enforcement is desired. Do not promote a sim merely bec
 its normal-mode report is empty.
 
 The initial rollout and reviewed pilot are recorded in
-[`knip-rollout.md`](knip-rollout.md); current validation and promotion decisions are in
+[`archive/knip-rollout-2026-11.md`](archive/knip-rollout-2026-11.md); current validation and promotion decisions are in
 [`knip-reviewed-baselines.md`](knip-reviewed-baselines.md). Keep both modes active after promotion.
 
 Reference: [Knip documentation](https://knip.dev/overview/getting-started).

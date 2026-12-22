@@ -113,7 +113,9 @@ No `getAllStringProperties()`, no getter returning the whole tree, no per-string
 
 **Interpolation.** `{{name}}` placeholders, filled with `PatternStringProperty` (displayed text)
 or `StringUtils.fillIn` (strings built on demand) — never `String.replace`. The template-owned
-`no-manual-placeholder-replace` Biome plugin enforces it.
+`no-manual-placeholder-replace` Biome plugin enforces it. The names passed must match the string's
+placeholders, and every locale must have the same placeholders as English; the `string-placeholders`
+compliance rule fails otherwise. A `valuePattern` may leave `{{value}}` for `NumberDisplay` to fill.
 
 Audit: `npm run strings:audit` (Baton) and the live table in
 [doc/strings-fleet-status.md](doc/strings-fleet-status.md); `check-repo-compliance.sh` reports
@@ -194,6 +196,11 @@ README.md                   six-section outline (Baton enforces order)
 AGENTS.md                   sim-specific AI/contributor context only
 ```
 
+The two `doc/` files share a light outline (model: Overview → sim-specific sections →
+Simplifications and assumptions → References; implementation notes: Architecture → Key design
+decisions → sim-specific sections → Testing) and a review process; see
+[`doc/sim-docs.md`](doc/sim-docs.md). `scripts/check-sim-docs.sh <SimDir>` flags drift (advisory).
+
 `README.md` uses the fixed outline `## Features / Quick Start / Scripts / Tech Stack /
 License / Contributing` (enforced by Baton's compliance check). Do **not** add a per-repo
 `CONTRIBUTING.md` or `LICENSE` — org defaults apply. `CREDITS.md` is optional.
@@ -208,7 +215,7 @@ License / Contributing` (enforced by Baton's compliance check). Do **not** add a
 | `.githooks/{pre-commit,pre-push}` | present; activated via `prepare` script on `npm install` |
 | `.github/workflows/ci.yml` | calls `OpenLyceum/Baton` reusable CI + shared security workflows |
 | `.github/workflows/deploy.yml` | calls `OpenLyceum/Baton` reusable Pages deploy; `on: push` to `main` **and** `workflow_dispatch` |
-| `.github/dependabot.yml` | present (synced from `Baton/config/dependabot-npm.yml`) |
+| `.github/dependabot.yml` | present (synced from `Baton/config/dependabot-npm-sim.yml`, or `dependabot-npm-private.yml` for a private sim); ignores version updates of template-owned packages, which arrive through `template-sync` |
 
 **PWA** (`vite-plugin-pwa`) is fleet-standard. `scripts/pwa-config.ts` and `scripts/generate-icons.ts` are template-owned. Custom Vite builds call the same PWA helper and document their overrides.
 
@@ -223,7 +230,7 @@ public/screenshots/wide.png  narrow.png   ← 1280×720 and 720×1280; placehold
 |---|---|
 | `package.json` | `vite-plugin-pwa ^2`, `sharp` + `png-to-ico`, the shared keyword set above, `icons` script runs `node scripts/generate-icons.ts` (a `generate-svg-icon &&` prefix is allowed) |
 | PWA configuration | `vite.config.ts` calls `scripts/pwa-config.ts` with `sim.config.json` and `package.json` metadata. The manifest uses `display: "standalone"`, allows device rotation, and includes regular icons, a maskable icon, and wide and narrow screenshots. |
-| `index.html` | `mobile-web-app-capable`, `apple-mobile-web-app-capable`, `theme-color` using `%SIM_THEME_COLOR%`, `description`, Open Graph + Twitter meta (`og:image` / `twitter:image` → `./icons/icon-512.png`), favicon + SVG icon + apple-touch-icon |
+| `index.html` (template-owned; title, theme color and body background come from `sim.config.json`) | `mobile-web-app-capable`, `apple-mobile-web-app-capable`, `theme-color` using `%SIM_THEME_COLOR%`, `description`, Open Graph + Twitter meta (`og:image` / `twitter:image` → `./icons/icon-512.png`), favicon + SVG icon + apple-touch-icon |
 | Single-file mode | `vite build --mode single` skips `VitePWA` (inlines into one HTML file). Omit this only when the bundle cannot be self-contained (document in `AGENTS.md`) |
 
 `sim.config.json` supplies the theme color for the built HTML, manifest, and screenshot background. Placeholders from `npm run icons` are replaced when Baton captures a sim during onboarding or refresh.
@@ -267,6 +274,61 @@ ParentOptions` types above the class, and **never** use lodash `merge` / `_.exte
 the incoming parameter is normally named `providedOptions` (the merged result is `options`); the
 explicit style names it `options` directly.
 
+## 9. Template ownership and conformance
+
+**Approved template revision.** Sims are checked against the template commit pinned in
+`config/template-manifest.json` → `approvedRevision`, not against template `main`. A template
+merge does not move the pin; a Baton PR that advances it starts a `template-sync` wave.
+Push the template first: `scripts/check-template-pin.mjs` fails while the pinned commit is not on
+the template's `origin/main`, because every sim's compliance job checks that commit out.
+`check-template-drift.mjs`, `create-sim.sh`, `template-sync.yml` and
+`shared-compliance-check.yml` all read it.
+
+**Template stamp.** `package.json` carries
+`"openlyceum": { "template": "<40-char sha>" }`, the last sync-relevant template commit the
+sim was synced to. `check-template-drift.mjs --fix` writes it only after a clean re-check;
+`--stamp` / `--print-stamp` set or show it. A sim is current when no sync-relevant template
+change has landed since its stamp.
+
+**Lag and divergence.** A sim behind the approved revision only lags: its CI warns, and
+`template-sync` catches it up. A sim whose template-owned content differs from the template *at
+its own stamp* has been edited by hand, and its CI fails
+(`check-template-drift.sh --pinned <Sim>`; add `--fix` to undo the edit without upgrading).
+Dependency bumps count: the template's packages are bumped in the template only.
+The architecture files are stricter and must match the approved revision itself.
+
+**Ownership classes.** Every template file the manifest names is in exactly one class:
+
+| Class | Manifest keys | Rule |
+|---|---|---|
+| Owned | `exact`, `architecture`, `ownedIfPresent` | byte-identical after name substitution |
+| Extendable | `jsonExtend`, `linesSuperset`, `fleetExtensions` | template content plus listed additions |
+| Template-only / forbidden | `templateOnly`, `forbidden` | must not exist in a sim |
+| Anti-copy | `noTemplateCopies` | sim docs (`AGENTS.md`, `doc/model.md`, …) must not share ≥ 60% of their lines with the template's copy |
+
+Anything else a sim adds to an owned or extendable file needs a `fleetExtensions` entry or a
+carve-out bullet.
+
+**Which repos are sims** comes from the catalog (`structure/repos.json`), not from whether
+`src/main.ts` exists. A cataloged sim with a missing or broken checkout fails.
+
+**Carve-out bullets** under `## Compliance carve-outs` name the approved tokens in backticks
+at the start, then give a reason, optionally followed by a review month:
+``- `token`, `other-token`: reason. (review: 2027-06, ref: #123)``. A bullet whose review
+month has passed counts as expired; one with no backticked token can't be matched by any
+checker (unread). Both keep a sim below L3.
+
+**Conformance levels.** `scripts/conformance-score.mjs` combines compliance, template drift,
+the shaped skill probes, carve-outs and the memory-leak inventory into one level per sim:
+L0 (compliance fails), L1 (compliance passes), L2 (also drift-clean against the approved
+revision with no `fail` probes), L3 (also no warnings, expired or unread carve-outs, leak gaps,
+and a current stamp). Missing data scores `unknown`, never green. The scorecard reports only;
+it blocks nothing yet. Details and finding IDs: [`doc/conformance.md`](doc/conformance.md).
+
+Work still planned (ratchet, required checks, carve-out grammar enforcement, template
+promotions) is tracked in [`doc/standardization/PLAN.md`](doc/standardization/PLAN.md); rules
+move into this section as they ship.
+
 ## Per-sim checklist (PR sign-off gate)
 
 Most of these are checked automatically by Baton's compliance gate (see Verification); the
@@ -306,7 +368,8 @@ rest are a quick manual scan.
   The 2026-09 standardization rules fail, the same as the older structural checks.
 - **Template drift:** `Baton/scripts/check-template-drift.sh <Sim>` compares template-owned files,
   `package.json` scripts and dependencies against `SceneryStackTemplate` using
-  `Baton/config/template-manifest.json`; `--fix` propagates template changes. Anything a sim
+  `Baton/config/template-manifest.json`; `--fix` propagates template changes, including lockfile
+  versions and the extendable JSON files. Anything a sim
   adds to `package.json` or to the extendable keys of `tsconfig.json`, `tsconfig.test.json`,
   `biome.json` and `knip.json` must match a `fleetExtensions` entry in the manifest or be named
   by a `## Compliance carve-outs` bullet (`` `biome.json` ``, `` `build-data` ``, a dependency name, …).

@@ -67,6 +67,8 @@ descriptionAlertNode.addAccessibleResponse(this.levelChangedUtterance);
 
 Centralize this in a small "describer" class that links model Properties → responses, keeping description logic out of the visual nodes.
 
+These responses reach the PDOM only. In a sim with `supportsVoicing: true`, the describer also speaks each one through a Voicing node; see scenerystack-voicing.
+
 ## 3. Alternative (keyboard) input
 
 Interactive objects must be operable without a mouse. For dragging, use `RichDragListener`/`KeyboardDragListener` (see scenerystack-drag-listener). For discrete key actions, use `KeyboardListener`, and **derive its keys from a shared `HotkeyData`** so behavior and the help dialog stay in sync:
@@ -115,7 +117,7 @@ import { InteractiveHighlighting, Path } from "scenerystack/scenery";
 const hitPath = new (InteractiveHighlighting(Path))(shape, { /* options */ });
 ```
 
-Built-in components (buttons, sliders, drag handles via `RichDragListener`) already include highlighting. Enable the user toggle with `supportsInteractiveHighlights: true` in `PreferencesModel` (see scenerystack-preferences). Set a custom `focusHighlight` shape when the default bounds outline is misleading.
+Built-in components (buttons, sliders, drag handles via `RichDragListener`) already include highlighting. Every sim sets `supportsInteractiveHighlights: true` in `PreferencesModel`; it is required by the Feature flags table in `ACCESSIBILITY.md` (see scenerystack-preferences). Keyboard **focus** highlights are always on regardless of that flag, which only adds the pointer-hover ones. Set a custom `focusHighlight` shape when the default bounds outline is misleading.
 
 ## Rules
 
@@ -137,4 +139,4 @@ Built-in components (buttons, sliders, drag handles via `RichDragListener`) alre
 - Duplicating key bindings between the `KeyboardListener` and the help dialog → they drift; share `HotkeyData`.
 - Enabling `supportsInteractiveHighlights` but building custom nodes that don't mix in `InteractiveHighlighting` → those objects show no hover highlight.
 
-Related skills: scenerystack-keyboard-help-dialog, scenerystack-drag-listener, scenerystack-strings, scenerystack-preferences, scenerystack-i18n.
+Related skills: scenerystack-keyboard-help-dialog, scenerystack-drag-listener, scenerystack-strings, scenerystack-preferences, scenerystack-i18n, scenerystack-voicing.

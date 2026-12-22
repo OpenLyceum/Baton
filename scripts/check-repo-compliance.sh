@@ -20,11 +20,13 @@ PLUGIN_ID="$(jq -r '.enabledPlugins | keys[0]' "$CLAUDE_SETTINGS")"
 
 # Optional flags before the repo path:
 #   --local / --tree-only   Skip live GitHub security API checks (create-time / offline)
+#   --json                  Human log to stderr; one JSON document with stable finding IDs to stdout
 # COMPLIANCE_LOCAL=1 is equivalent for older callers.
 LOCAL_TREE_ONLY=0
 if [[ "${COMPLIANCE_LOCAL:-0}" == "1" ]]; then
   LOCAL_TREE_ONLY=1
 fi
+JSON_OUT=0
 REPO_ARG=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -32,11 +34,17 @@ while [[ $# -gt 0 ]]; do
       LOCAL_TREE_ONLY=1
       shift
       ;;
+    --json)
+      JSON_OUT=1
+      shift
+      ;;
     -h | --help)
       cat <<'EOF'
-Usage: check-repo-compliance.sh [--local|--tree-only] <repo-dir>
+Usage: check-repo-compliance.sh [--local|--tree-only] [--json] <repo-dir>
 
   --local / --tree-only  Skip live GitHub security setting probes (tree-only audit).
+  --json                 Print the human log to stderr and a JSON report to stdout:
+                         { sim, source: "compliance", result, findings: [{ id, probe, level, detail }] }
 EOF
       exit 0
       ;;
@@ -60,29 +68,113 @@ if [[ -z "$REPO_ARG" ]]; then
   exit 2
 fi
 
+FINDINGS_FILE="$(mktemp)"
+trap 'rm -f "$FINDINGS_FILE"' EXIT
+PROBE="repo"
+if [[ "$JSON_OUT" -eq 1 ]]; then
+  exec 3>&1 1>&2
+fi
+
+# emit_json <sim> <result>: the JSON report on fd 3. The token rule matches
+# scripts/lib/findings.mjs (digits fold to "n", slug, 96 chars with a sha1 suffix).
+emit_json() {
+  [[ "$JSON_OUT" -eq 1 ]] || return 0
+  python3 - "$1" "$2" "$FINDINGS_FILE" >&3 <<'PY'
+import hashlib, json, re, sys
+sim, result, path = sys.argv[1:4]
+def token(text):
+    slug = re.sub(r"^-+|-+$", "", re.sub(r"[^a-z0-9]+", "-", re.sub(r"[0-9]+", "n", text.lower())))
+    if len(slug) <= 96:
+        return slug or "none"
+    digest = hashlib.sha1(slug.encode()).hexdigest()[:8]
+    return slug[:87].rstrip("-") + "-" + digest
+findings, seen = [], set()
+for line in open(path, encoding="utf-8"):
+    level, probe, detail = line.rstrip("\n").split("\t", 2)
+    fid = f"compliance/{probe}:{sim}:{token(detail)}"
+    if fid in seen:
+        continue
+    seen.add(fid)
+    findings.append({"id": fid, "source": "compliance", "probe": f"compliance/{probe}", "level": level, "path": None, "detail": detail})
+print(json.dumps({"sim": sim, "source": "compliance", "result": result, "findings": findings}, indent=2))
+PY
+}
+
+if [[ ! -d "$REPO_ARG" ]]; then
+  echo "FAIL: repository directory does not exist: $REPO_ARG"
+  echo "Compliance check failed."
+  printf 'fail\trepo\trepository directory does not exist\n' >>"$FINDINGS_FILE"
+  emit_json "$(basename "$REPO_ARG")" fail
+  exit 1
+fi
+
 # Resolve to an absolute path up front so `basename` never sees "." when the
 # caller passes the current directory as a relative path.
 REPO_DIR="$(cd "$REPO_ARG" && pwd)"
 cd "$REPO_DIR"
 
+REPO_NAME=""
+if [ -n "${GITHUB_REPOSITORY:-}" ]; then
+  REPO_NAME="${GITHUB_REPOSITORY##*/}"
+fi
+if [ -z "$REPO_NAME" ]; then
+  REPO_NAME="$(basename "$REPO_DIR")"
+fi
+
+IS_CATALOG_SCENERY_SIM=0
+if [ -f "$CATALOG" ] && jq -e --arg n "$REPO_NAME" '.repos[] | select(.name == $n and .isSimulation == true and .framework == "SceneryStack")' "$CATALOG" >/dev/null 2>&1; then
+  IS_CATALOG_SCENERY_SIM=1
+fi
+
 echo "Checking compliance in: $(pwd)"
 FAIL=0
 WARN=0
 
+# PROBE names the check a finding belongs to; it is part of the stable finding ID.
 fail() {
   echo "FAIL: $1"
   FAIL=1
+  printf 'fail\t%s\t%s\n' "$PROBE" "${1//$'\n'/ }" >>"$FINDINGS_FILE"
 }
 
 warn() {
   echo "WARN: $1"
   WARN=1
+  printf 'warn\t%s\t%s\n' "$PROBE" "${1//$'\n'/ }" >>"$FINDINGS_FILE"
 }
 
 pass() {
   echo "OK: $1"
 }
 
+# run_rules <rule-id>...: run Node rule modules (scripts/compliance/rules/) and replay
+# their records through pass/warn/fail here, so findings keep this script's IDs and
+# exit status. A here-string (not a pipe) keeps FAIL/WARN in this shell.
+run_rules() {
+  local out level probe detail
+  if ! command -v node >/dev/null 2>&1; then
+    PROBE="$1"
+    fail "node is required to run compliance rules: $*"
+    return
+  fi
+  if ! out="$(node "$SCRIPT_DIR/compliance/run.mjs" --dir "$REPO_DIR" "$@")"; then
+    PROBE="$1"
+    fail "compliance rule runner failed: $*"
+    return
+  fi
+  while IFS=$'\t' read -r level probe detail; do
+    [ -n "$level" ] || continue
+    PROBE="$probe"
+    case "$level" in
+      pass) pass "$detail" ;;
+      warn) warn "$detail" ;;
+      note) echo "  $detail" ;;
+      *) fail "$detail" ;;
+    esac
+  done <<<"$out"
+}
+
+PROBE=org-defaults
 if [ -f CONTRIBUTING.md ]; then
   fail "CONTRIBUTING.md must not exist at repo root (use org default from $ORG_CONFIG_REPO)"
 else
@@ -95,6 +187,7 @@ else
   pass "no local LICENSE"
 fi
 
+PROBE=readme-outline
 REQUIRED_SECTIONS=(
   "Features"
   "Quick Start"
@@ -140,6 +233,7 @@ else
   fi
 fi
 
+PROBE=ci-workflow
 if [ ! -f .github/workflows/ci.yml ]; then
   fail ".github/workflows/ci.yml is missing"
 elif ! grep -q "$ORG/Baton/.github/workflows/ci.yml@main" .github/workflows/ci.yml; then
@@ -157,12 +251,14 @@ else
 fi
 
 if [ -f package.json ]; then
+  PROBE=dependabot
   if [ ! -f .github/dependabot.yml ]; then
     fail ".github/dependabot.yml is missing for npm repository"
   else
     pass "dependabot.yml present"
   fi
 
+  PROBE=node-version
   # Node engine / @types/node must track Baton's fleet Node major (ci.yml default).
   # When this script is checked out from Baton (.org-compliance/…), read the major
   # from that tree; otherwise fall back to 26.
@@ -223,6 +319,7 @@ print(engines + '\t' + types + '\t' + dev)
     fi
   done
 elif [ -f pyproject.toml ] || [ -f setup.py ] || [ -f requirements.txt ]; then
+  PROBE=dependabot
   if [ ! -f .github/dependabot.yml ]; then
     fail ".github/dependabot.yml is missing for python repository"
   else
@@ -231,19 +328,31 @@ elif [ -f pyproject.toml ] || [ -f setup.py ] || [ -f requirements.txt ]; then
 fi
 
 # ── SceneryStack simulation structure (see Baton/CONVENTIONS.md) ────────────────
-# Only applies to sim repos (npm package with a src/main.ts bootstrap entry).
-if [ -f package.json ] && [ -f src/main.ts ]; then
+# Applies to cataloged SceneryStack simulations (broken checkouts fail instead of
+# skipping) as well as uncataloged checkouts that ship package.json + src/main.ts.
+PROBE=sim-checkout
+if [ "$IS_CATALOG_SCENERY_SIM" -eq 1 ]; then
+  [ -f package.json ] || fail "package.json is missing for cataloged SceneryStack simulation $REPO_NAME"
+  [ -d src ] || fail "src/ directory is missing for cataloged SceneryStack simulation $REPO_NAME"
+  [ -f src/main.ts ] || fail "src/main.ts is missing for cataloged SceneryStack simulation $REPO_NAME (broken checkout)"
+fi
+
+if { [ -f package.json ] && [ -f src/main.ts ]; } || { [ "$IS_CATALOG_SCENERY_SIM" -eq 1 ] && [ -f package.json ] && [ -d src ]; }; then
+  PROBE=bootstrap-chain
   for f in init assert splash brand main; do
     [ -f "src/$f.ts" ] || fail "src/$f.ts is missing (bootstrap chain)"
   done
 
-  first_import="$(grep -m1 -E '^import ' src/main.ts || true)"
-  if printf '%s' "$first_import" | grep -q '"\./brand'; then
-    pass "main.ts imports ./brand first"
-  else
-    fail "src/main.ts's first import must be \"./brand.js\""
+  if [ -f src/main.ts ]; then
+    first_import="$(grep -m1 -E '^import ' src/main.ts || true)"
+    if printf '%s' "$first_import" | grep -q '"\./brand'; then
+      pass "main.ts imports ./brand first"
+    else
+      fail "src/main.ts's first import must be \"./brand.js\""
+    fi
   fi
 
+  PROBE=namespace-file
   root_ns="$(find src -maxdepth 1 -name '*Namespace.ts')"
   nested_ns="$(find src -mindepth 2 -name '*Namespace.ts')"
   if [ -z "$root_ns" ]; then
@@ -254,12 +363,14 @@ if [ -f package.json ] && [ -f src/main.ts ]; then
     pass "<Prefix>Namespace.ts at src/ root"
   fi
 
+  PROBE=colors-file
   if compgen -G "src/*Colors.ts" >/dev/null; then
     pass "<Prefix>Colors.ts at src/ root"
   else
     fail "no <Prefix>Colors.ts at src/ root"
   fi
 
+  PROBE=constants-file
   # Constants: default is a root <Prefix>Constants.ts; a documented nested layout is
   # allowed (CONVENTIONS.md §2), but constants must exist somewhere under src/.
   if compgen -G "src/*Constants.ts" >/dev/null; then
@@ -274,6 +385,7 @@ if [ -f package.json ] && [ -f src/main.ts ]; then
     fail "no *Constants.ts anywhere under src/"
   fi
 
+  PROBE=claude-settings
   # The scenerystack Claude Code plugin roll-out (config/claude-settings.json).
   if [ ! -f .claude/settings.json ]; then
     fail ".claude/settings.json is missing (run Baton/scripts/sync-claude-settings.sh)"
@@ -287,46 +399,9 @@ if [ -f package.json ] && [ -f src/main.ts ]; then
     fail ".claude/settings.json does not enable the $PLUGIN_ID plugin"
   fi
 
-  # Hardcoded colors in view code (heuristic — ProfileColorProperty entries belong in
-  # <Prefix>Colors.ts). Transparent rgba(0,0,0,0) hit-areas and icon/brand palettes are
-  # accepted; anything else should be themed or documented as a carve-out in AGENTS.md.
-  color_hits="$(python3 - <<'PYCOLORS'
-import re
-from pathlib import Path
+  run_rules hardcoded-colors
 
-# Keep quoted text intact while removing comments, preserving source line numbers.
-# In particular, prose mentioning rgb() is not a CSS color declaration.
-tokens = re.compile(r'''("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|//[^\n]*|/\*[\s\S]*?\*/''')
-# \b keeps names that end in rgb (encodeSrgb, oklabToSrgb, a WGSL srgb()) from matching.
-color = re.compile(r'"#[0-9a-fA-F]{3,8}"|\brgba?\(')
-transparent = re.compile(r'rgba\( *0, *0, *0, *0 *\)')
-# A template literal whose three channels are all ${} interpolations is a colour computed
-# at run time (colormap, spectrum, blend), not a hardcoded value; the alpha may be a literal.
-interp = r'\$\{[^}]*\}'
-computed = re.compile(rf'rgba?\(\s*{interp}\s*,\s*{interp}\s*,\s*{interp}\s*(?:,\s*(?:{interp}|[0-9.]+)\s*)?\)')
-for path in sorted(Path("src").rglob("*.ts")):
-    if any(token in str(path) for token in ("Colors.ts", "Icon", "brand.ts")):
-        continue
-    source = path.read_text()
-    code = tokens.sub(lambda m: m.group(1) if m.group(1) else "\n" * m.group(0).count("\n"), source)
-    for line_number, line in enumerate(code.splitlines(), 1):
-        if color.search(computed.sub("", transparent.sub("", line))):
-            print(f"{path}:{line_number}:{line}")
-PYCOLORS
-)"
-  if [ -n "$color_hits" ]; then
-    if [ -f AGENTS.md ] && grep -qE '^## Compliance carve-outs' AGENTS.md && grep -qiE 'hardcoded colou?rs' AGENTS.md; then
-      pass "hardcoded color carve-outs documented in AGENTS.md ($(echo "$color_hits" | wc -l | tr -d ' ') hit(s))"
-    else
-      warn "possible hardcoded colors outside <Prefix>Colors.ts (theme or document under AGENTS.md ## Compliance carve-outs):"
-      echo "$color_hits" | sed 's/^/  /'
-    fi
-  elif [ -f AGENTS.md ] && awk '/^## /{in_section = /^## Compliance carve-outs?[[:space:]]*$/} in_section' AGENTS.md | grep -qiE 'hardcoded colou?rs'; then
-    warn "no hardcoded colors outside <Prefix>Colors.ts, but AGENTS.md still carves them out — delete the stale hardcoded-colors carve-out"
-  else
-    pass "no hardcoded colors outside <Prefix>Colors.ts"
-  fi
-
+  PROBE=screen-summary
   # Screen summaries (ACCESSIBILITY.md layer 2): per-screen *ScreenSummaryContent.ts
   # files (template pattern), an inline createScreenSummaryContent() factory
   # (OscillationsAndChaos pattern), or a direct `new ScreenSummaryContent(...)`
@@ -340,6 +415,7 @@ PYCOLORS
     warn "no *ScreenSummaryContent.ts and no ScreenSummaryContent construction — a11y screen summaries appear unwired (ACCESSIBILITY.md)"
   fi
 
+  PROBE=focus-highlights
   # Direct shape targets are candidates for review. A default outline can be appropriate.
   if command -v node >/dev/null 2>&1; then
     if focus_targets="$(node "$SCRIPT_DIR/check-focus-highlights.mjs")"; then
@@ -352,14 +428,9 @@ PYCOLORS
     fi
   fi
 
-  # Keyboard help dialog (ACCESSIBILITY.md layer 2): every sim ships a
-  # *KeyboardHelpContent.ts wired via createKeyboardHelpNode on each Screen.
-  if [ -n "$(find src -name '*KeyboardHelpContent.ts' -print -quit)" ]; then
-    pass "*KeyboardHelpContent.ts present"
-  else
-    fail "no *KeyboardHelpContent.ts under src/ (ACCESSIBILITY.md — Keyboard Shortcuts dialog)"
-  fi
+  run_rules keyboard-help
 
+  PROBE=preferences
   if [ ! -d src/preferences ]; then
     fail "src/preferences/ is missing"
   else
@@ -370,6 +441,7 @@ PYCOLORS
     [ "$pref_ok" -eq 1 ] && pass "src/preferences/ has Model, Node, and QueryParameters"
   fi
 
+  PROBE=i18n-files
   if [ ! -f src/i18n/StringManager.ts ]; then
     fail "src/i18n/StringManager.ts is missing"
   else
@@ -384,6 +456,7 @@ PYCOLORS
     fi
   fi
 
+  PROBE=test-layout
   stray_tests="$(find src \( -name '*.test.ts' -o -name '*.spec.ts' \) 2>/dev/null)"
   stray_testdirs="$(find src -type d -name '__tests__' 2>/dev/null)"
   if [ -n "$stray_tests" ] || [ -n "$stray_testdirs" ]; then
@@ -392,6 +465,7 @@ PYCOLORS
     pass "no tests co-located under src/"
   fi
 
+  PROBE=memory-leak-suite
   # Memory-leak suite (CONVENTIONS.md §5): fleet-standard WeakRef + --expose-gc
   # dispose regression. Presence is gated here; `npm test` exercises it in CI.
   if [ ! -f tests/memory-leak.test.ts ]; then
@@ -404,6 +478,7 @@ PYCOLORS
     pass "memory-leak suite + vitest --expose-gc"
   fi
 
+  PROBE=git-hooks
   # Git hooks (CONVENTIONS.md §7): pre-commit / pre-push under .githooks/, activated
   # by the prepare script on npm install.
   hooks_ok=1
@@ -424,6 +499,7 @@ PYCOLORS
   fi
   [ "$hooks_ok" -eq 1 ] && pass ".githooks/ pre-commit + pre-push with prepare activation"
 
+  PROBE=deploy-workflow
   # Pages deploy (CONVENTIONS.md §7): reusable Baton workflow + manual dispatch,
   # matching Baton's own pages.yml triggers so a missed push can be recovered.
   if [ ! -f .github/workflows/deploy.yml ]; then
@@ -436,6 +512,7 @@ PYCOLORS
     pass "deploy.yml uses shared reusable workflow with workflow_dispatch"
   fi
 
+  PROBE=pwa
   # PWA (CONVENTIONS.md §7): vite-plugin-pwa + generate-icons + public assets + index meta.
   if ! grep -q '"vite-plugin-pwa"' package.json; then
     fail "package.json is missing vite-plugin-pwa"
@@ -447,42 +524,9 @@ PYCOLORS
   else
     pass "package.json icons script"
   fi
-  # Shared keyword set. Domain keywords may be added; casing is exact (SceneryStack, not scenerystack).
-  kw_problems="$(python3 - <<'PY'
-import json
-required = ["simulation", "SceneryStack", "interactive", "physics", "education", "pwa"]
-kws = json.load(open("package.json")).get("keywords")
-if not isinstance(kws, list):
-    print("keywords must be an array")
-    raise SystemExit
-folded = {}
-for kw in kws:
-    if isinstance(kw, str):
-        folded.setdefault(kw.lower(), []).append(kw)
-missing = []
-bad_case = []
-for kw in required:
-    if kw in kws:
-        continue
-    alts = [alt for alt in folded.get(kw.lower(), []) if alt != kw]
-    if alts:
-        bad_case.append(f"{alts[0]} (use {kw})")
-    else:
-        missing.append(kw)
-parts = []
-if missing:
-    parts.append("missing " + ", ".join(missing))
-if bad_case:
-    parts.append("wrong casing " + "; ".join(bad_case))
-print("; ".join(parts))
-PY
-)"
-  if [ -n "$kw_problems" ]; then
-    fail "package.json keywords: $kw_problems"
-  else
-    pass "package.json keywords include the shared set"
-  fi
+  run_rules package-keywords
 
+  PROBE=pwa
   if [ ! -f vite.config.ts ]; then
     fail "vite.config.ts is missing (PWA plugin lives there)"
   else
@@ -514,6 +558,7 @@ PY
     pass "generate-icons.ts emits PWA screenshots"
   fi
 
+  PROBE=pwa-assets
   pwa_assets_ok=1
   for f in public/favicon.ico public/icons/icon.svg public/icons/icon-192.png public/icons/icon-512.png public/icons/apple-touch-icon.png public/screenshots/wide.png public/screenshots/narrow.png; do
     if [ ! -f "$f" ]; then
@@ -523,6 +568,7 @@ PY
   done
   [ "$pwa_assets_ok" -eq 1 ] && pass "PWA public icons + screenshots present"
 
+  PROBE=index-html-meta
   if [ ! -f index.html ]; then
     fail "index.html is missing"
   else
@@ -536,6 +582,7 @@ PY
     [ "$html_ok" -eq 1 ] && pass "index.html PWA / share meta"
   fi
 
+  PROBE=sim-docs
   for d in doc/model.md doc/implementation-notes.md; do
     if [ ! -f "$d" ]; then
       fail "$d is missing"
@@ -556,6 +603,21 @@ PY
     fi
   done
 
+  PROBE=sim-docs-outline
+  # Shared doc outline and drift (Baton/doc/sim-docs.md). Advisory: each finding is a WARN.
+  if [ -f doc/model.md ] && [ -f doc/implementation-notes.md ]; then
+    sim_docs_out="$("$SCRIPT_DIR/check-sim-docs.sh" "$REPO_DIR" 2>&1 || true)"
+    sim_docs_warns="$(printf '%s\n' "$sim_docs_out" | sed -n 's/^  WARN //p')"
+    if [ -z "$sim_docs_warns" ]; then
+      pass "doc/ follows the shared outline (Baton/doc/sim-docs.md)"
+    else
+      while IFS= read -r line; do
+        warn "doc/$line (see Baton/doc/sim-docs.md)"
+      done <<<"$sim_docs_warns"
+    fi
+  fi
+
+  PROBE=biome-schema
   # biome.json points $schema at the schema shipped inside the installed CLI, so
   # it can never drift from the pinned @biomejs/biome. A versioned biomejs.dev URL
   # went stale on every Dependabot bump and needed a hand-pushed sync commit.
@@ -567,6 +629,41 @@ PY
       fail "biome.json \$schema must be \"$biome_local_schema\" (version-free, so Dependabot Biome bumps need no sync)"
     fi
   fi
+
+  PROBE=biome-plugins-resolved
+  # Resolve the config the way Biome does (`biome inspect plugins`, Biome 2.6) and check every
+  # biome-plugins/*.grit rule reaches one file in each src/ folder, so an override cannot
+  # silently drop one. *Colors.ts is never the sample: no-inline-color skips it on purpose.
+  # Needs the sim's installed CLI: skipped where node_modules is absent (CI compliance).
+  if [ -f biome.json ] && [ -d biome-plugins ] && [ -d src ] && [ -x node_modules/.bin/biome ]; then
+    dropped=""
+    inspect_failed=""
+    while IFS= read -r sample; do
+      if ! resolved_plugins="$(node_modules/.bin/biome inspect plugins --path "$sample" --colors=off 2>&1)"; then
+        inspect_failed=1
+        break
+      fi
+      for grit in biome-plugins/*.grit; do
+        grep -qF "$grit" <<<"$resolved_plugins" || dropped="$dropped $(basename "$grit" .grit) ($(dirname "$sample")/)"
+      done
+    done < <(find src -name '*.ts' ! -name '*.d.ts' ! -name '*Colors.ts' | sort |
+      awk '{ dir = $0; sub("/[^/]*$", "", dir) } !seen[dir]++')
+    if [ -n "$inspect_failed" ]; then
+      warn "biome inspect plugins failed (Biome older than 2.6?)"
+    elif [ -n "$dropped" ]; then
+      warn "Biome plugins not applied:$dropped (check biome.json overrides)"
+    else
+      pass "every Biome plugin applies in every src/ folder"
+    fi
+  fi
+
+  PROBE=knip-suppressions
+  # A suppressions file is a temporary backlog (doc/knip.md): allowed, but visible until it is gone.
+  for suppressions in .knip-suppressions.json .knip-suppressions.production.json; do
+    [ -f "$suppressions" ] || continue
+    hidden="$(jq '[.suppressions[]?[]? | length] | add // 0' "$suppressions" 2>/dev/null || echo "an unreadable number of")"
+    warn "$suppressions hides $hidden Knip finding(s) — fix them, then npm run knip -- --prune-suppressions (doc/knip.md)"
+  done
 
   # ── Standardization rules (2026-09 fleet sweep) ─────────────────────────────
   # These fail. They shipped as warnings until every sim passed; that bar is met.
@@ -594,6 +691,7 @@ sys.exit(1)
 PY
   }
 
+  PROBE=fuzz-smoke
   # Fuzz smoke: the template's runner, spec and config (CONVENTIONS.md §5).
   fuzz_ok=1
   for f in tests/fuzz/fuzz.spec.ts playwright.config.ts scripts/test-fuzz.ts; do
@@ -603,45 +701,10 @@ PY
   [ -f .fuzz-playwright.config.ts ] && { new_rule ".fuzz-playwright.config.ts is dead — use FUZZ_PORT with playwright.config.ts"; fuzz_ok=0; }
   [ "$fuzz_ok" -eq 1 ] && pass "fuzz smoke: runner, spec, config"
 
-  # Memory-leak suite on the shared harness, not a private forceGC copy (CONVENTIONS.md §5).
-  if [ -f tests/memory-leak.test.ts ]; then
-    if grep -qE 'function forceGC' tests/memory-leak.test.ts || ! grep -q 'helpers/memoryLeak' tests/memory-leak.test.ts; then
-      new_rule "tests/memory-leak.test.ts must use tests/helpers/memoryLeak.ts (describeDisposalLeaks / forceGC), not a local forceGC"
-    else
-      pass "memory-leak suite uses the shared harness"
-    fi
-    # Hollow / thin suite gate: empty case lists need emptyOk + custom coverage; a
-    # TimeModel-only (or NumberProperty-only) list with no other forceGC/expectNoListenerGrowth
-    # coverage is a harness smoke, not a sim dispose regression.
-    python3 - <<'PY' || new_rule "tests/memory-leak.test.ts is hollow — list real disposables, or describeDisposalLeaks([], { emptyOk }) plus custom forceGC/expectNoListenerGrowth coverage"
-import json, re, sys
-from pathlib import Path
-# Template ships only TimeModel by design.
-pkg = json.loads(Path("package.json").read_text()) if Path("package.json").exists() else {}
-if pkg.get("name") == "scenerystack-template":
-    sys.exit(0)
-text = open("tests/memory-leak.test.ts").read()
-# Strip block comments so prose mentioning describeDisposalLeaks([]) does not count.
-text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-text = re.sub(r"//.*?$", "", text, flags=re.M)
-m = re.search(r"describeDisposalLeaks\s*\(\s*(\[[\s\S]*?\])\s*(?:,\s*(\{[\s\S]*?\}))?\s*\)", text)
-if not m:
-    # Unusual form (e.g. mapped array) — require some coverage signal.
-    if "forceGC(" in text or "expectNoListenerGrowth(" in text or "keepAlive" in text:
-        sys.exit(0)
-    sys.exit(1)
-cases_src, opts_src = m.group(1), m.group(2) or ""
-names = re.findall(r'name:\s*["\']([^"\']+)["\']', cases_src)
-empty_ok = bool(re.search(r"emptyOk\s*:", opts_src))
-custom = "forceGC(" in text or "expectNoListenerGrowth(" in text
-trivial = {"TimeModel", "NumberProperty"}
-if not names:
-    sys.exit(0 if empty_ok and custom else 1)
-if set(names) <= trivial and not custom and len(names) <= 1:
-    sys.exit(1)
-sys.exit(0)
-PY
+  run_rules memory-leak-harness
 
+  if [ -f tests/memory-leak.test.ts ]; then
+    PROBE=memory-leak-inventory
     # Inventory (advisory): classes in src/ that define dispose() (own body, or inherited
     # from a same-sim parent) must be used by the leak suite or carved out as
     # `memory-leak:<Class>`. ScreenViews / Sims / YourModel placeholders are skipped.
@@ -666,6 +729,7 @@ PY
     fi
   fi
 
+  PROBE=leak-soaks
   # By-hand leak soaks (CONVENTIONS.md §5): headless (Vitest, tests/soak/headless.soak.ts) and
   # browser (Playwright, tests/soak/browser.spec.ts), both template-owned harnesses, not CI.
   # A missing headless.soak.ts: node scripts/generate-headless-soak.mjs <Sim>.
@@ -682,6 +746,7 @@ PY
     new_rule "leak soaks missing:$soak_missing (sync from the template; see CONVENTIONS.md §5)"
   fi
 
+  PROBE=test-setup
   # A test script and the shared setup (CONVENTIONS.md §5).
   if ! grep -qE '"test":\s*"' package.json; then
     new_rule "package.json has no test script (CI would skip unit tests silently)"
@@ -691,6 +756,7 @@ PY
     pass "test script + tests/setup.ts"
   fi
 
+  PROBE=locale-parity
   # Locale parity: every strings_<xx>.json has a satisfies pair against English.
   if [ -f src/i18n/StringManager.ts ]; then
     parity_missing=""
@@ -709,6 +775,7 @@ PY
     fi
   fi
 
+  PROBE=strings-shape
   # String JSON and StringManager shape (CONVENTIONS.md §4). Warnings until the 2026-12
   # strings alignment reaches every sim (doc/strings-fleet-status.md), then new_rule.
   if [ -f src/i18n/StringManager.ts ] && [ -f src/i18n/strings_en.json ] && command -v node >/dev/null 2>&1; then
@@ -722,6 +789,9 @@ PY
     fi
   fi
 
+  run_rules string-placeholders
+
+  PROBE=init-version
   # Version: init.ts reads it from package.json so releases cannot leave it stale.
   if [ -f src/init.ts ] && ! grep -q 'from "../package.json"' src/init.ts; then
     new_rule "src/init.ts must take version from package.json (import { version } from \"../package.json\")"
@@ -729,6 +799,7 @@ PY
     pass "init.ts version comes from package.json"
   fi
 
+  PROBE=a11y-feature-flags
   # Accessibility feature flags (ACCESSIBILITY.md → Feature flags). init.ts and the
   # PreferencesModel in main.ts must agree, and required features are never switched off.
   if [ -f src/init.ts ] && [ -f src/main.ts ]; then
@@ -759,6 +830,7 @@ $a11y_main"
     fi
   fi
 
+  PROBE=template-leftovers
   # Template leftovers — placeholder preference/a11y strings and Sim* files (the template itself ships them).
   if grep -q '"name": "scenerystack-template"' package.json; then
     leftovers=""
@@ -772,6 +844,7 @@ $a11y_main"
     pass "no template placeholders (exampleToggle, Sim*.ts) left"
   fi
 
+  PROBE=colors-inline
   # Colors are declared inline (template form), not through a local factory helper.
   colors_file="$(find src -maxdepth 1 -name '*Colors.ts' | head -1)"
   if [ -n "$colors_file" ] && grep -qE '^(export )?(function \w+\(|const \w+ = \([^)]*\)[^=]*=>)' "$colors_file" \
@@ -779,12 +852,14 @@ $a11y_main"
     new_rule "$colors_file wraps ProfileColorProperty in a helper — declare each color inline like the template"
   fi
 
+  PROBE=unused-timemodel
   # The template's sample TimeModel is for sims with a clock; unused, it is dead code.
   if [ -f src/common/TimeModel.ts ] && ! grep -q '"name": "scenerystack-template"' package.json \
     && [ -z "$(grep -rl 'TimeModel' src --include='*.ts' | grep -v '^src/common/TimeModel.ts$' || true)" ]; then
     new_rule "src/common/TimeModel.ts is unused — delete it (and tests/TimeModel.test.ts) or compose it into a model"
   fi
 
+  PROBE=ts-conventions
   # TS conventions: named exports, an explicit extension on relative imports.
   # .js is the fleet default (bundler resolution). .ts is allowed where Node runs the
   # module directly — Node's type stripper does not map a .js specifier onto a .ts file.
@@ -802,6 +877,7 @@ $a11y_main"
     pass "relative imports use .js or .ts extensions"
   fi
 
+  PROBE=constants-register
   # Constants register with the namespace like every other module.
   root_constants="$(find src -maxdepth 1 -name '*Constants.ts' | head -1)"
   if [ -n "$root_constants" ] && ! grep -qE '\.register\(' "$root_constants"; then
@@ -810,6 +886,7 @@ $a11y_main"
     pass "$(basename "$root_constants") registers with the namespace"
   fi
 
+  PROBE=theme-color
   # index.html theme-color and the manifest agree; manifest has a background_color.
   if [ -f index.html ] && [ -f vite.config.ts ]; then
     # The shared PWA config writes %SIM_THEME_COLOR% instead of a literal color, so no match is normal.
@@ -834,61 +911,11 @@ $a11y_main"
     fi
   fi
 
-  # One description: package.json feeds index.html (%SIM_DESCRIPTION%) and the manifest.
-  if [ -f index.html ] && [ -f vite.config.ts ]; then
-    desc_problems="$(python3 - <<'PY' 2>/dev/null || true
-import html, json, re
-pkg = json.load(open("package.json")).get("description", "")
-page = open("index.html").read()
-if pkg.startswith("A SceneryStack simulation:") or not pkg.strip():
-    print("package.json description is the rename-sim placeholder — write a real one-sentence description")
-    raise SystemExit
-cfg = open("vite.config.ts").read()
-out = []
-for attr in ('name="description"', 'property="og:description"', 'name="twitter:description"'):
-    m = re.search(re.escape(attr) + r'\s+content="([^"]*)"', page)
-    if m and m.group(1) != "%SIM_DESCRIPTION%" and html.unescape(m.group(1)) != pkg:
-        out.append(f"index.html {attr.split('=')[1]}")
-m = re.search(r'\n\s*description:\s*\n?\s*"((?:[^"\\]|\\.)*)"', cfg)
-if m and json.loads('"' + m.group(1) + '"') != pkg:
-    out.append("vite.config.ts manifest description")
-print("disagrees with package.json (use %SIM_DESCRIPTION% / package.json like the template): " + ", ".join(out) if out else "")
-PY
-)"
-    if [ -n "$desc_problems" ]; then
-      new_rule "description: $desc_problems"
-    else
-      pass "index.html and manifest descriptions come from package.json"
-    fi
-  fi
+  run_rules description
 
-  # README Tech Stack versions must match the package.json majors.
-  stale_versions="$(python3 - <<'PY' 2>/dev/null || true
-import json, re
-pkg = json.load(open("package.json"))
-deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
-tools = {"SceneryStack": "scenerystack", "Vite": "vite", "TypeScript": "typescript", "Biome": "@biomejs/biome",
-         "Vitest": "vitest", "Playwright": "@playwright/test", "vite-plugin-pwa": "vite-plugin-pwa"}
-text = open("README.md").read()
-m = re.search(r"^## Tech Stack\n(.*?)(?=^## |\Z)", text, re.S | re.M)
-out = []
-for line in (m.group(1) if m else "").splitlines():
-    for name, dep in tools.items():
-        if dep not in deps or not re.search(r"(\[|\b)" + re.escape(name) + r"(\]|\b)(?!-)", line):
-            continue
-        v = re.search(re.escape(name) + r"\]?(?:\([^)]*\))?\s*(?:\|\s*)?\^?~?v?(\d+)", line)
-        want = re.search(r"(\d+)", deps[dep]).group(1)
-        if v and v.group(1) != want:
-            out.append(f"{name} {v.group(1)} (package.json {want})")
-print("; ".join(out))
-PY
-)"
-  if [ -n "$stale_versions" ]; then
-    new_rule "README Tech Stack versions are stale: $stale_versions"
-  else
-    pass "README Tech Stack versions match package.json"
-  fi
+  run_rules readme-tech-stack
 
+  PROBE=root-layout
   # Root layout: anything outside the template's set must be carved out in AGENTS.md.
   stray_root=""
   while IFS= read -r entry; do
@@ -897,6 +924,8 @@ PY
       AGENTS.md|README.md|CREDITS.md|SECURITY.md|package.json|package-lock.json|index.html|biome.json|biome-plugins) ;;
       tsconfig.json|tsconfig.test.json|tsconfig.scripts.json|vite.config.ts|sim.config.json|vitest.config.ts|vitest.soak.config.ts|playwright.config.ts) ;;
       .dependency-cruiser.cjs|.dependency-cruiser.local.cjs|knip.json) ;;
+      # Knip bulk suppressions (doc/knip.md): allowed here, reported by the knip-suppressions probe.
+      .knip-suppressions.json|.knip-suppressions.production.json) ;;
       # Node version pin, template-synced; its major is checked against the fleet Node above.
       .nvmrc) ;;
       playwright-report|test-results|coverage|.vite|.cache) ;;
@@ -915,19 +944,13 @@ PY
     pass "root layout matches the template"
   fi
 
+  PROBE=src-layout
   for d in src/model src/view; do
     [ -d "$d" ] && fail "$d exists at src/ root — model/ and view/ belong inside a screen folder"
   done
 fi
 
-REPO_NAME=""
-if [ -n "${GITHUB_REPOSITORY:-}" ]; then
-  REPO_NAME="${GITHUB_REPOSITORY##*/}"
-fi
-if [ -z "$REPO_NAME" ]; then
-  REPO_NAME="$(basename "$REPO_DIR")"
-fi
-
+PROBE=github-security
 if [[ "$LOCAL_TREE_ONLY" -eq 1 ]]; then
   pass "skipping live GitHub security checks (tree-only / --local)"
 elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
@@ -942,6 +965,7 @@ elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
 
   SEC_JSON=$(gh api "repos/$ORG/$REPO_NAME" --jq '.security_and_analysis // {}' 2>/dev/null || echo "{}")
   IS_PRIVATE=$(gh api "repos/$ORG/$REPO_NAME" --jq '.private' 2>/dev/null || echo "false")
+  PROBE=catalog-private
   # The catalog's "private" flag picks the monthly Dependabot variant (sync-dependabot.sh,
   # check-template-drift.mjs). Warn when it disagrees with GitHub, e.g. after a repo goes public.
   GH_PRIVATE=$(gh api "repos/$ORG/$REPO_NAME" --jq '.private' 2>/dev/null || echo "")
@@ -953,6 +977,7 @@ elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
       warn "catalog says private=$CATALOG_PRIVATE but GitHub says private=$GH_PRIVATE — update \"private\" in Baton/structure/repos.json, then run scripts/sync-dependabot.sh $REPO_NAME"
     fi
   fi
+  PROBE=github-security
   if [ -n "$SEC_JSON" ] && [ "$SEC_JSON" != "{}" ] && [ "$SEC_JSON" != "null" ]; then
     DEP_UPDATES=$(python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("dependabot_security_updates",{}).get("status","unknown"))' <<<"$SEC_JSON")
     if [ "$DEP_UPDATES" = "enabled" ]; then
@@ -982,11 +1007,14 @@ fi
 
 if [ "$FAIL" -ne 0 ]; then
   echo "Compliance check failed."
+  emit_json "$REPO_NAME" fail
   exit 1
 fi
 
 if [ "$WARN" -ne 0 ]; then
   echo "Compliance check passed with warnings."
+  emit_json "$REPO_NAME" warn
 else
   echo "Compliance check passed."
+  emit_json "$REPO_NAME" pass
 fi

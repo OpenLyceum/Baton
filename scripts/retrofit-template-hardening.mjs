@@ -45,8 +45,9 @@ function parseHexColor(hex) {
 }
 
 function themeColorFromIndex(html) {
-  const m = html.match(/name=["']theme-color["']\s+content=["']([^"']+)["']/i)
-    || html.match(/content=["']([^"']+)["']\s+name=["']theme-color["']/i);
+  const m =
+    html.match(/name=["']theme-color["']\s+content=["']([^"']+)["']/i) ||
+    html.match(/content=["']([^"']+)["']\s+name=["']theme-color["']/i);
   return m?.[1] ?? "#1a1a2e";
 }
 
@@ -123,7 +124,7 @@ function patchDependabot() {
 
 // ── vite.config.ts ────────────────────────────────────────────────────────────
 
-function patchViteConfig(pkgName, displayName, description) {
+function patchViteConfig(pkgName, displayName, _description) {
   const path = "vite.config.ts";
   let text = tryRead(path);
   if (!text) {
@@ -134,7 +135,7 @@ function patchViteConfig(pkgName, displayName, description) {
   // Security header doc + Referrer / Permissions
   if (!text.includes('"Referrer-Policy"')) {
     text = text.replace(
-      / \*  - CSP: restrict resource loading to same-origin \+ known blob\/data exceptions\n \*  - X-Content-Type-Options:/,
+      / \* {2}- CSP: restrict resource loading to same-origin \+ known blob\/data exceptions\n \* {2}- X-Content-Type-Options:/,
       " *  - CSP: restrict resource loading to same-origin + known blob/data exceptions\n *  - Referrer / Permissions: tighten default browser leakage\n *  - X-Content-Type-Options:",
     );
     text = text.replace(
@@ -156,10 +157,13 @@ function patchViteConfig(pkgName, displayName, description) {
     log("vite: added CSP TODOs");
   }
 
-  const hasInlineLimit =
-    /assetsInlineLimit:\s*(?:100_000_000|100\s*\*\s*1024\s*\*\s*1024)/.test(text);
+  const hasInlineLimit = /assetsInlineLimit:\s*(?:100_000_000|100\s*\*\s*1024\s*\*\s*1024)/.test(text);
   const hasWorkboxLimit = /maximumFileSizeToCacheInBytes:\s*12\s*\*\s*1024\s*\*\s*1024/.test(text);
-  if (!text.includes("INLINE_LIMIT_BYTES") && !text.includes("WORKBOX_MAX_FILE_BYTES") && (hasInlineLimit || hasWorkboxLimit)) {
+  if (
+    !text.includes("INLINE_LIMIT_BYTES") &&
+    !text.includes("WORKBOX_MAX_FILE_BYTES") &&
+    (hasInlineLimit || hasWorkboxLimit)
+  ) {
     const constants = [
       hasInlineLimit
         ? "/** Single-file mode: inline every imported asset as base64 (effectively unlimited). */\nconst INLINE_LIMIT_BYTES = 100 * 1024 * 1024;"
@@ -170,16 +174,10 @@ function patchViteConfig(pkgName, displayName, description) {
     ]
       .filter(Boolean)
       .join("\n\n");
-    text = text.replace(
-      /(const securityHeaders: Record<string, string> = \{[\s\S]*?\n\};\n)/,
-      `$1\n${constants}\n`,
-    );
+    text = text.replace(/(const securityHeaders: Record<string, string> = \{[\s\S]*?\n\};\n)/, `$1\n${constants}\n`);
     if (hasInlineLimit) {
       text = text.replace(/assetsInlineLimit:\s*100_000_000/, "assetsInlineLimit: INLINE_LIMIT_BYTES");
-      text = text.replace(
-        /assetsInlineLimit:\s*100\s*\*\s*1024\s*\*\s*1024/,
-        "assetsInlineLimit: INLINE_LIMIT_BYTES",
-      );
+      text = text.replace(/assetsInlineLimit:\s*100\s*\*\s*1024\s*\*\s*1024/, "assetsInlineLimit: INLINE_LIMIT_BYTES");
     }
     if (hasWorkboxLimit) {
       text = text.replace(
@@ -198,25 +196,16 @@ function patchViteConfig(pkgName, displayName, description) {
 
   // PWA id / categories / display_override / screenshots
   if (!/^\s*id:\s*"/m.test(text) && text.includes("manifest:")) {
-    text = text.replace(
-      /(manifest:\s*\{\n)(\s*)(name:)/,
-      `$1$2id: ${JSON.stringify(pkgName)},\n$2$3`,
-    );
+    text = text.replace(/(manifest:\s*\{\n)(\s*)(name:)/, `$1$2id: ${JSON.stringify(pkgName)},\n$2$3`);
     log(`vite: set manifest.id = ${pkgName}`);
   }
 
   if (!text.includes('categories: ["education", "science"]')) {
     // Prefer after description: line inside manifest
     if (/description:\s*"[^"]*",\n/.test(text)) {
-      text = text.replace(
-        /(description:\s*"[^"]*",\n)/,
-        `$1              categories: ["education", "science"],\n`,
-      );
+      text = text.replace(/(description:\s*"[^"]*",\n)/, `$1              categories: ["education", "science"],\n`);
     } else {
-      text = text.replace(
-        /(short_name:\s*"[^"]*",\n)/,
-        `$1              categories: ["education", "science"],\n`,
-      );
+      text = text.replace(/(short_name:\s*"[^"]*",\n)/, `$1              categories: ["education", "science"],\n`);
     }
     log("vite: added categories");
   }
@@ -252,10 +241,7 @@ function patchViteConfig(pkgName, displayName, description) {
               ],
 `;
     // Insert before closing of manifest (before workbox sibling) — after icons array
-    text = text.replace(
-      /(icons:\s*\[[\s\S]*?\],\n)(\s*\},)/,
-      `$1${screenshotsBlock}$2`,
-    );
+    text = text.replace(/(icons:\s*\[[\s\S]*?\],\n)(\s*\},)/, `$1${screenshotsBlock}$2`);
     log("vite: added screenshots array");
   }
 
@@ -325,8 +311,7 @@ function patchReadme() {
 
   // Relative form: GitHub resolves ../../ against the repo serving the README,
   // so the badge carries no org or repo name and survives any rename.
-  const badge =
-    "[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)";
+  const badge = "[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)";
   if (!text.includes("actions/workflows/ci.yml/badge.svg")) {
     text = text.replace(/^(#[^\n]+)\n/, `$1\n\n${badge}\n`);
     log("README: added CI badge");
@@ -422,16 +407,16 @@ function patchGenerateIcons(themeHex) {
 
   // Ensure mkdirSync import
   if (!text.includes("mkdirSync")) {
-    text = text.replace(
-      /import \{([^}]+)\} from "node:fs";/,
-      (_m, inner) => {
-        const parts = inner.split(",").map((s) => s.trim()).filter(Boolean);
-        if (!parts.includes("mkdirSync")) {
-          parts.unshift("mkdirSync");
-        }
-        return `import { ${parts.join(", ")} } from "node:fs";`;
-      },
-    );
+    text = text.replace(/import \{([^}]+)\} from "node:fs";/, (_m, inner) => {
+      const parts = inner
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (!parts.includes("mkdirSync")) {
+        parts.unshift("mkdirSync");
+      }
+      return `import { ${parts.join(", ")} } from "node:fs";`;
+    });
   }
 
   // Header comment
@@ -442,10 +427,7 @@ function patchGenerateIcons(themeHex) {
 
   // Insert THEME_BG after whatever local holds the SVG bytes (`svg` or `svgBuffer`).
   if (!text.includes("THEME_BG")) {
-    const inserted = text.replace(
-      /(const (?:svg|svgBuffer)\b[^;]*readFileSync\([^;]+;\n)/,
-      `$1\n${themeLine}`,
-    );
+    const inserted = text.replace(/(const (?:svg|svgBuffer)\b[^;]*readFileSync\([^;]+;\n)/, `$1\n${themeLine}`);
     if (inserted === text) {
       log("WARN: could not find svg/svgBuffer read to insert THEME_BG — skip screenshots");
       write(path, text);
@@ -456,10 +438,7 @@ function patchGenerateIcons(themeHex) {
 
   const svgIdent = /\bconst svgBuffer\b/.test(text) ? "svgBuffer" : "svg";
   if (!/\bconst density\b/.test(text)) {
-    text = text.replace(
-      /(const THEME_BG = \{[^}]+};\n)/,
-      `$1\nconst density = 512;\n`,
-    );
+    text = text.replace(/(const THEME_BG = \{[^}]+};\n)/, `$1\nconst density = 512;\n`);
   }
   const publicExpr = /\bconst publicDir\b/.test(text)
     ? "publicDir"

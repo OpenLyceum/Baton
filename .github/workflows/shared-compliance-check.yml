@@ -9,7 +9,7 @@ on:
         required: false
   workflow_dispatch:
   schedule:
-    - cron: '0 6 * * 1'
+    - cron: "0 6 * * 1"
 
 permissions:
   contents: read
@@ -34,66 +34,118 @@ jobs:
           repository: ${{ github.repository_owner }}/Baton
           path: .org-compliance
 
-      # Inputs and event fields reach the script through env, never by direct
-      # ${{ }} interpolation into the shell.
-      - name: Run compliance checks
-        env:
-          INPUT_REPO: ${{ inputs.repo-name }}
-          CALLER_REPO: ${{ github.event.repository.name }}
-          OWNER: ${{ github.repository_owner }}
-        run: |
-          REPO="${INPUT_REPO:-$CALLER_REPO}"
-          echo "Checking repository: $REPO"
-          GITHUB_REPOSITORY="$OWNER/$REPO" \
-            bash .org-compliance/scripts/check-repo-compliance.sh "$PWD"
-
-      # Architecture policy must match the template. Other template files can
-      # catch up through the weekly audit and template-sync PRs.
-      - name: Check out SceneryStackTemplate for the drift check
-        if: hashFiles('src/main.ts') != ''
-        uses: actions/checkout@v7.0.1
-        with:
-          repository: ${{ github.repository_owner }}/SceneryStackTemplate
-          path: .org-template
-
+      # Set up Node before compliance checks so Node-backed probes inside
+      # check-repo-compliance.sh (focus highlights, memory-leak inventory) always run on Node 26.
       - uses: actions/setup-node@v7.2.0
-        if: hashFiles('src/main.ts') != ''
         with:
           # Mirrors the fleet Node default — bump all setup-node workflows together.
           node-version: "26"
 
-      - name: Template drift (advisory)
-        if: hashFiles('src/main.ts') != ''
-        continue-on-error: true
+      - name: Resolve repository metadata from catalog
+        id: meta
         env:
           INPUT_REPO: ${{ inputs.repo-name }}
           CALLER_REPO: ${{ github.event.repository.name }}
         run: |
+          set -euo pipefail
           REPO="${INPUT_REPO:-$CALLER_REPO}"
-          if ! node .org-compliance/scripts/check-template-drift.mjs --template .org-template --dir "$PWD" --name "$REPO"; then
-            echo "::warning title=Template drift::$REPO differs from SceneryStackTemplate — run Baton/scripts/check-template-drift.sh --fix $REPO (or add a Compliance carve-out)"
+          tpl_name="$(jq -r '.template // "SceneryStackTemplate"' .org-compliance/config/template-manifest.json)"
+          approved_rev="$(jq -r '.approvedRevision // empty' .org-compliance/config/template-manifest.json)"
+          if [ -z "$approved_rev" ]; then
+            echo "config/template-manifest.json is missing approvedRevision" >&2
+            exit 1
+          fi
+          is_template="false"
+          if [ "$REPO" = "$tpl_name" ]; then
+            is_template="true"
+          fi
+          is_sim="false"
+          if jq -e --arg n "$REPO" '.repos[] | select(.name == $n and .isSimulation == true and .framework == "SceneryStack")' .org-compliance/structure/repos.json >/dev/null 2>&1; then
+            is_sim="true"
+          elif [ -f src/main.ts ]; then
+            is_sim="true"
+          fi
+          {
+            echo "repo=$REPO"
+            echo "approved_revision=$approved_rev"
+            echo "is_template=$is_template"
+            echo "is_sim=$is_sim"
+          } >> "$GITHUB_OUTPUT"
+
+      # Baton's pinned TypeScript parses sim sources for the shaped skill probes and, inside
+      # check-repo-compliance.sh, the memory-leak inventory and focus-highlight check. Install
+      # only that package into a side prefix, before any step that parses TypeScript.
+      - name: Install the TypeScript parser
+        if: steps.meta.outputs.is_sim == 'true'
+        run: |
+          set -euo pipefail
+          ts_version="$(jq -r '.devDependencies.typescript' .org-compliance/package.json)"
+          npm install --prefix "$RUNNER_TEMP/baton-ts" --no-audit --no-fund --silent "typescript@$ts_version"
+          echo "NODE_PATH=$RUNNER_TEMP/baton-ts/node_modules" >> "$GITHUB_ENV"
+
+      # Inputs and event fields reach the script through env, never by direct
+      # ${{ }} interpolation into the shell.
+      - name: Run compliance checks
+        env:
+          REPO: ${{ steps.meta.outputs.repo }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          echo "Checking repository: $REPO"
+          GITHUB_REPOSITORY="$OWNER/$REPO" \
+            bash .org-compliance/scripts/check-repo-compliance.sh "$PWD"
+
+      # Template-owned content must match the template at the sim's own stamp, and architecture
+      # policy must match the approved revision. Lag behind the approved revision is advisory:
+      # template-sync PRs and the weekly audit catch it up.
+      - name: Check out SceneryStackTemplate at approved revision
+        if: steps.meta.outputs.is_sim == 'true' && steps.meta.outputs.is_template != 'true'
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/SceneryStackTemplate
+          ref: ${{ steps.meta.outputs.approved_revision }}
+          fetch-depth: 0
+          path: .org-template
+
+      - name: Template drift (advisory)
+        # SceneryStackTemplate itself may legitimately sit ahead of approvedRevision while a
+        # template change is staged; exempt it from upstream drift against the prior pin.
+        if: steps.meta.outputs.is_sim == 'true' && steps.meta.outputs.is_template != 'true'
+        continue-on-error: true
+        env:
+          REPO: ${{ steps.meta.outputs.repo }}
+          APPROVED_REVISION: ${{ steps.meta.outputs.approved_revision }}
+        run: |
+          if ! node .org-compliance/scripts/check-template-drift.mjs --template .org-template --revision "$APPROVED_REVISION" --dir "$PWD" --name "$REPO"; then
+            echo "::warning title=Template drift::$REPO differs from SceneryStackTemplate ($APPROVED_REVISION) — run Baton/scripts/check-template-drift.sh --fix $REPO (or add a Compliance carve-out)"
+            exit 1
+          fi
+
+      - name: No hand edits to template-owned files
+        if: steps.meta.outputs.is_sim == 'true' && steps.meta.outputs.is_template != 'true'
+        env:
+          REPO: ${{ steps.meta.outputs.repo }}
+        run: |
+          if ! node .org-compliance/scripts/check-template-drift.mjs --pinned --template .org-template --dir "$PWD" --name "$REPO"; then
+            echo "::error title=Template-owned content changed::$REPO differs from the SceneryStackTemplate revision it is stamped with. Make the change in SceneryStackTemplate, undo it here (Baton/scripts/check-template-drift.sh --pinned --fix $REPO), or add a Compliance carve-out"
             exit 1
           fi
 
       # Required conventions can fail here. Heuristic probes report warnings.
       - name: Skill conformance
-        if: hashFiles('src/main.ts') != ''
+        if: steps.meta.outputs.is_sim == 'true'
         env:
-          INPUT_REPO: ${{ inputs.repo-name }}
-          CALLER_REPO: ${{ github.event.repository.name }}
+          REPO: ${{ steps.meta.outputs.repo }}
         run: |
-          REPO="${INPUT_REPO:-$CALLER_REPO}"
           node .org-compliance/scripts/check-skill-conformance.mjs --dir "$PWD" --name "$REPO"
 
       - name: Verify shared architecture policy
         # Template changes are validated by its own architecture regression suite.
-        if: hashFiles('src/main.ts') != '' && github.repository != format('{0}/SceneryStackTemplate', github.repository_owner)
+        if: steps.meta.outputs.is_sim == 'true' && steps.meta.outputs.is_template != 'true'
         env:
-          INPUT_REPO: ${{ inputs.repo-name }}
-          CALLER_REPO: ${{ github.event.repository.name }}
+          REPO: ${{ steps.meta.outputs.repo }}
+          APPROVED_REVISION: ${{ steps.meta.outputs.approved_revision }}
         run: |
-          REPO="${INPUT_REPO:-$CALLER_REPO}"
-          node .org-compliance/scripts/check-template-drift.mjs --architecture --template .org-template --dir "$PWD" --name "$REPO"
+          node .org-compliance/scripts/check-template-drift.mjs --architecture --template .org-template --revision "$APPROVED_REVISION" --dir "$PWD" --name "$REPO"
 
   # Org-wide audit (dispatch/schedule). Fan out one sim per runner so they audit in
   # parallel with isolated logs, mirroring fleet-health.yml: `discover` builds the
@@ -104,6 +156,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.list.outputs.matrix }}
+      approved_revision: ${{ steps.list.outputs.approved_revision }}
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -111,12 +164,18 @@ jobs:
         id: list
         run: |
           set -euo pipefail
-          # Active only — same scope as fleet-health.yml. Draft/wip sims are often
-          # private; keep them off the hosted matrix so they stay out of Pages and
-          # do not consume private Actions minutes. Local:
+          # Active + public SceneryStack sims only — same scope as fleet-health.yml.
+          # Draft/private sims stay off the hosted matrix so they stay out of public logs
+          # and Pages and do not consume private Actions minutes. Local:
           #   scripts/check-repo-compliance.sh <Sim>
-          matrix=$(jq -c '[.repos[] | select(.isSimulation == true and .status == "active") | .name]' structure/repos.json)
+          matrix=$(jq -c '[.repos[] | select(.isSimulation == true and .framework == "SceneryStack" and .status == "active" and (.private // false) == false) | .name]' structure/repos.json)
+          approved_rev=$(jq -r '.approvedRevision // empty' config/template-manifest.json)
+          if [ -z "$approved_rev" ]; then
+            echo "config/template-manifest.json is missing approvedRevision" >&2
+            exit 1
+          fi
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "approved_revision=$approved_rev" >> "$GITHUB_OUTPUT"
 
   audit:
     needs: discover-all
@@ -129,10 +188,12 @@ jobs:
       - name: Check out Baton for the compliance script
         uses: actions/checkout@v7.0.1
 
-      - name: Check out SceneryStackTemplate for the drift check
+      - name: Check out SceneryStackTemplate at approved revision
         uses: actions/checkout@v7.0.1
         with:
           repository: ${{ github.repository_owner }}/SceneryStackTemplate
+          ref: ${{ needs.discover-all.outputs.approved_revision }}
+          fetch-depth: 0
           path: .org-template
 
       - uses: actions/setup-node@v7.2.0
@@ -140,11 +201,19 @@ jobs:
           # Mirrors the fleet Node default — bump all setup-node workflows together.
           node-version: "26"
 
+      - name: Install the skill-probe parser
+        run: |
+          set -euo pipefail
+          ts_version="$(jq -r '.devDependencies.typescript' package.json)"
+          npm install --prefix "$RUNNER_TEMP/baton-ts" --no-audit --no-fund --silent "typescript@$ts_version"
+          echo "NODE_PATH=$RUNNER_TEMP/baton-ts/node_modules" >> "$GITHUB_ENV"
+
       - name: Audit ${{ matrix.sim }}
         env:
           GH_TOKEN: ${{ github.token }}
           SIM: ${{ matrix.sim }}
           OWNER: ${{ github.repository_owner }}
+          APPROVED_REVISION: ${{ needs.discover-all.outputs.approved_revision }}
         run: |
           set -uo pipefail
           WORKDIR=$(mktemp -d)
@@ -159,25 +228,28 @@ jobs:
             rc=1
           fi
           drift="✅"
-          if [ -f "$WORKDIR/src/main.ts" ] && ! node scripts/check-template-drift.mjs --template .org-template --dir "$WORKDIR" --name "$SIM"; then
+          if ! node scripts/check-template-drift.mjs --template .org-template --revision "$APPROVED_REVISION" --dir "$WORKDIR" --name "$SIM"; then
             drift="❌"
             rc=1
           fi
-          skills="–"
-          if [ -f "$WORKDIR/src/main.ts" ]; then
-            if ! node scripts/check-skill-conformance.mjs --dir "$WORKDIR" --name "$SIM"; then
-              skills="❌"
-              rc=1
-            elif node scripts/check-skill-conformance.mjs --strict --dir "$WORKDIR" --name "$SIM" >/dev/null; then
-              skills="✅"
-            else
-              skills="⚠️" # warn-level probe gaps only
-            fi
+          skills="❌"
+          if ! node scripts/check-skill-conformance.mjs --dir "$WORKDIR" --name "$SIM"; then
+            skills="❌"
+            rc=1
+          elif node scripts/check-skill-conformance.mjs --strict --dir "$WORKDIR" --name "$SIM" >/dev/null; then
+            skills="✅"
+          else
+            skills="⚠️" # warn-level probe gaps only
           fi
           # Carve-out count is informational: a number that keeps growing is drift
           # being approved one bullet at a time (scripts/list-carve-outs.mjs).
           carve_outs=$(node scripts/list-carve-outs.mjs --count --dir "$WORKDIR" --name "$SIM")
           echo "| $SIM | $compliance | $drift | $skills | $carve_outs |" > "row-$SIM.md"
+          # Machine-readable record for the trusted Conformance Report workflow
+          # (scripts/conformance-score.mjs, doc/conformance.md). Keyed by the audited sha inside.
+          GITHUB_REPOSITORY="$OWNER/$SIM" node scripts/conformance-score.mjs --live --json \
+            --template .org-template --revision "$APPROVED_REVISION" \
+            --dir "$WORKDIR" --name "$SIM" > "conformance-$SIM.json" || rm -f "conformance-$SIM.json"
           rm -rf "$WORKDIR"
           exit "$rc"
 
@@ -188,6 +260,39 @@ jobs:
           name: compliance-row-${{ matrix.sim }}
           path: row-${{ matrix.sim }}.md
           if-no-files-found: ignore
+
+      - name: Upload conformance record
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: conformance-json-${{ matrix.sim }}
+          path: conformance-${{ matrix.sim }}.json
+          if-no-files-found: ignore
+
+  # Planned GitHub metadata/settings changes are conformance findings (PLAN.md §5.2).
+  # Check mode only: GET requests, no writes. Settings needs admin read, so a missing
+  # FLEET_PAT surfaces as PERMISSION items, which the report treats as unknown.
+  github-config:
+    needs: discover-all
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Check repository metadata and settings
+        env:
+          GH_TOKEN: ${{ secrets.FLEET_PAT || github.token }}
+        run: |
+          set -uo pipefail
+          mkdir -p github-config
+          scripts/sync-github-metadata.sh --simulation --check > github-config/metadata.txt 2>&1 || true
+          scripts/sync-github-settings.sh --simulation --check > github-config/settings.txt 2>&1 || true
+          tail -n 1 github-config/metadata.txt github-config/settings.txt
+
+      - name: Upload GitHub config check
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: conformance-github-config
+          path: github-config/
 
   report-all:
     needs: [discover-all, audit]
@@ -202,8 +307,13 @@ jobs:
           merge-multiple: true
 
       - name: Assemble report
+        env:
+          EXPECTED_MATRIX: ${{ needs.discover-all.outputs.matrix }}
+          AUDIT_RESULT: ${{ needs.audit.result }}
         run: |
           set -euo pipefail
+          expected_count=$(jq 'length' <<<"$EXPECTED_MATRIX")
+          actual_count=$(find rows -name 'row-*.md' 2>/dev/null | wc -l | tr -d ' ')
           {
             echo "# Fleet compliance report"
             echo
@@ -212,7 +322,17 @@ jobs:
             find rows -name '*.md' -exec cat {} + 2>/dev/null | sort || true
           } >> "$GITHUB_STEP_SUMMARY"
 
+          if [ "$actual_count" -ne "$expected_count" ]; then
+            echo "Expected $expected_count compliance rows from matrix, but downloaded $actual_count (one or more audit jobs crashed before uploading)." >&2
+            exit 1
+          fi
+
           if find rows -name '*.md' -exec cat {} + 2>/dev/null | grep -q '❌'; then
             echo "One or more simulations failed compliance, drifted from the template, or failed a skill probe — see the table above (fix drift with scripts/check-template-drift.sh --fix <Sim>; probes with scripts/check-skill-conformance.mjs <Sim>)." >&2
+            exit 1
+          fi
+
+          if [ "$AUDIT_RESULT" != "success" ]; then
+            echo "Audit job result was '$AUDIT_RESULT'." >&2
             exit 1
           fi

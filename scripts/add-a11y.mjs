@@ -21,7 +21,7 @@
  * is preserved across refreshes.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -303,7 +303,9 @@ function buildGeneratedMarkdown(results, withGaps) {
   lines.push("");
   lines.push(`_Last refreshed ${today} by \`node scripts/add-a11y.mjs --write-status\`._`);
   lines.push("");
-  lines.push(`Audited **${results.length}** local sims · **${withGaps.length}** with gaps · **${withNotes.length}** notes-only.`);
+  lines.push(
+    `Audited **${results.length}** local sims · **${withGaps.length}** with gaps · **${withNotes.length}** notes-only.`,
+  );
   lines.push("");
   lines.push("### Gap counts");
   lines.push("");
@@ -332,7 +334,9 @@ function buildGeneratedMarkdown(results, withGaps) {
   lines.push("");
   lines.push("### Soft notes (not gaps)");
   lines.push("");
-  lines.push("These pass compliance but diverge from the preferred template shape — watch when touching the sim or forking a new one from it.");
+  lines.push(
+    "These pass compliance but diverge from the preferred template shape — watch when touching the sim or forking a new one from it.",
+  );
   lines.push("");
   if (withNotes.length === 0) {
     lines.push("_None._");
@@ -420,10 +424,7 @@ function writeStatus(results, withGaps) {
   if (existsSync(STATUS_MD)) {
     const prev = readFileSync(STATUS_MD, "utf8");
     if (prev.includes(GENERATED_START) && prev.includes(GENERATED_END)) {
-      next = prev.replace(
-        new RegExp(`${GENERATED_START}[\\s\\S]*?${GENERATED_END}\\n?`),
-        generated,
-      );
+      next = prev.replace(new RegExp(`${GENERATED_START}[\\s\\S]*?${GENERATED_END}\\n?`), generated);
     } else {
       next = defaultStatusDocument(generated);
     }

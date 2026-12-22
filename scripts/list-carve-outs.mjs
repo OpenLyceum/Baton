@@ -10,7 +10,9 @@
  * A bullet should name what it approves and why (`- \`path\`: reason`). It is
  * "temporary" when it links an issue (#123 or an issues URL) or says pending / until /
  * TODO / temporary / migrate; everything else is treated as a permanent design decision.
- * Bullets with no reason are flagged.
+ * Bullets with no reason are flagged. An optional `(review: YYYY-MM)` marks a bullet
+ * "expired" once that month has passed; --json lists each bullet's approved tokens and
+ * one stable ID per token (scripts/lib/findings.mjs).
  *
  * Usage:
  *   node scripts/list-carve-outs.mjs <Sim> [<Sim> …]
@@ -23,6 +25,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isExpired, readCarveOuts } from "./lib/carve-outs.mjs";
+import { findingId } from "./lib/findings.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const batonRoot = resolve(here, "..");
@@ -59,41 +63,22 @@ if (sims.length === 0) {
   process.exit(2);
 }
 
-const TEMPORARY = /(^|\s)#\d+\b|\/issues\/\d+|\b(pending|until|todo|temporary|migrate|follow-up)\b/i;
-
-function inventory(simDir) {
-  let text = "";
-  try {
-    text = readFileSync(join(simDir, "AGENTS.md"), "utf8");
-  } catch {
-    return [];
-  }
-  const bullets = [];
-  const re = /^## Compliance carve-outs?\s*$([\s\S]*?)(?=^## |(?![\s\S]))/gm;
-  for (const m of text.matchAll(re)) {
-    for (const raw of m[1].split(/\n(?=[-*] )/)) {
-      const bullet = raw.trim();
-      if (!/^[-*] /.test(bullet)) continue;
-      const line = bullet.replace(/\s+/g, " ");
-      const reason = line.replace(/^[-*] +(`[^`]+`(,\s*`[^`]+`)*|\*\*[^*]+\*\*)/, "").replace(/^[\s:—–-]+/, "");
-      bullets.push({
-        text: line.slice(0, 160),
-        kind: TEMPORARY.test(line) ? "temporary" : "permanent",
-        hasReason: reason.length >= 8,
-      });
-    }
-  }
-  return bullets;
-}
-
 const results = sims.map((sim) => {
   const dir = dirOverride && sim === (nameOverride ?? basename(dirOverride)) ? dirOverride : join(workspace, sim);
-  const bullets = inventory(dir);
+  const bullets = readCarveOuts(dir).map((b) => ({
+    ...b,
+    expired: isExpired(b.review),
+    // One ID per approved token (a bullet can approve several); untokened bullets key on their text.
+    ids: (b.tokens.length ? b.tokens : [b.text]).map((t) => findingId("carve-out", "bullet", sim, t)),
+  }));
   return {
     sim,
+    source: "carve-outs",
     total: bullets.length,
     temporary: bullets.filter((b) => b.kind === "temporary").length,
     missingReason: bullets.filter((b) => !b.hasReason).map((b) => b.text),
+    expired: bullets.filter((b) => b.expired).map((b) => b.text),
+    tokens: bullets.flatMap((b) => b.tokens),
     bullets,
   };
 });
@@ -109,5 +94,7 @@ if (countOnly) {
     if (r.total) console.log(`| ${r.sim} | ${r.total} | ${r.temporary} | ${r.missingReason.length} |`);
   }
   const total = results.reduce((n, r) => n + r.total, 0);
-  console.log(`\n${total} carve-out bullet(s) across ${results.filter((r) => r.total).length} of ${results.length} sim(s).`);
+  console.log(
+    `\n${total} carve-out bullet(s) across ${results.filter((r) => r.total).length} of ${results.length} sim(s).`,
+  );
 }

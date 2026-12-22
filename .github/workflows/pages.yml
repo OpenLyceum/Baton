@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # fetch the latest conformance-report artifact
   pages: write
   id-token: write
 
@@ -31,6 +32,21 @@ jobs:
 
       - name: Generate landing page
         run: scripts/generate-pages-index.sh
+
+      # docs/conformance.html comes from the trusted Conformance Report workflow's latest
+      # artifact (active sims only). With no artifact the page says every sim is unknown.
+      - name: Fetch the conformance scorecard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          run_id="$(gh run list --repo "$REPO" --workflow conformance-report.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          if [ -n "$run_id" ] && gh run download "$run_id" --repo "$REPO" --name conformance-report --dir "$RUNNER_TEMP/conformance"; then
+            cp "$RUNNER_TEMP/conformance/conformance.html" docs/conformance.html
+          else
+            node scripts/conformance-report.mjs --placeholder --out docs
+          fi
 
       - name: Setup Pages
         uses: actions/configure-pages@v6.0.0

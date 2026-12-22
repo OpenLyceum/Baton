@@ -37,6 +37,7 @@ onReadyToLaunch(() => {
 ```typescript
 import { optionize, type EmptySelfOptions } from "scenerystack/phet-core";
 import { Screen, type ScreenOptions } from "scenerystack/sim";
+import { DopplerEffectKeyboardHelpContent } from "./view/DopplerEffectKeyboardHelpContent.js";
 
 type DopplerEffectScreenOptions = ScreenOptions;
 
@@ -46,6 +47,8 @@ export class DopplerEffectScreen extends Screen<DopplerEffectModel, DopplerEffec
       {
         name: StringManager.getInstance().screenNameStringProperty,
         backgroundColorProperty: DopplerEffectColors.backgroundProperty,
+        // Required in every Screen subclass, in exactly this shape (see scenerystack-keyboard-help-dialog)
+        createKeyboardHelpNode: () => new DopplerEffectKeyboardHelpContent(),
         // homeScreenIcon: createIntroIcon(),  // multi-screen — see below
       },
       providedOptions,

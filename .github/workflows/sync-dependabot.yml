@@ -20,7 +20,7 @@ jobs:
       - name: Check template files exist
         run: |
           set -euo pipefail
-          for file in config/dependabot-npm.yml config/dependabot-actions.yml config/dependabot-pip.yml; do
+          for file in config/dependabot-npm.yml config/dependabot-npm-sim.yml config/dependabot-npm-private.yml config/dependabot-actions.yml config/dependabot-pip.yml; do
             test -f "$file"
             grep -q '^version: 2$' "$file"
             grep -q '^updates:' "$file"

@@ -1,0 +1,87 @@
+name: Conformance Report
+
+# Trusted reporting job (PLAN.md §5.1–5.2, doc/conformance.md). The weekly compliance audit
+# and fleet health run untrusted sim code with read-only tokens and only upload JSON. This
+# workflow runs Baton code alone: it downloads the latest JSON from both, merges it with
+# scripts/conformance-report.mjs (missing or stale data is "unknown"), reconciles the
+# `conformance: <Sim>` issues and the rolling summary issue, and redeploys Pages so
+# docs/conformance.html picks up the new report artifact.
+
+on:
+  workflow_run:
+    workflows: ["Shared compliance check", "Fleet Health"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: conformance-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    # Only fleet runs from Baton's main branch (schedule or dispatch), never PR or push runs.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write # download artifacts from the audit runs and dispatch pages.yml
+      issues: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          # Mirrors the fleet Node default — bump all setup-node workflows together.
+          node-version: "26"
+
+      - name: Download the latest audit artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          latest_run() {
+            gh run list --repo "$REPO" --workflow "$1" --branch main --status completed --limit 20 \
+              --json databaseId,event \
+              --jq '[.[] | select(.event == "schedule" or .event == "workflow_dispatch")][0].databaseId // empty'
+          }
+          mkdir -p data/scores data/health data/github
+          compliance_run="$(latest_run shared-compliance-check.yml)"
+          health_run="$(latest_run fleet-health.yml)"
+          if [ -n "$compliance_run" ]; then
+            gh run download "$compliance_run" --repo "$REPO" --pattern 'conformance-json-*' --dir data/scores || true
+            gh run download "$compliance_run" --repo "$REPO" --name conformance-github-config --dir data/github || true
+          fi
+          if [ -n "$health_run" ]; then
+            gh run download "$health_run" --repo "$REPO" --pattern 'health-json-*' --dir data/health || true
+          fi
+          echo "compliance run: ${compliance_run:-none}; fleet-health run: ${health_run:-none}"
+
+      - name: Merge into the scorecard
+        run: |
+          node scripts/conformance-report.mjs --scores data/scores --health data/health --github data/github --out report
+          cat report/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: conformance-report
+          path: report/
+          retention-days: 90
+
+      - name: Reconcile conformance issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/sync-conformance-issues.sh --apply --repo "$GITHUB_REPOSITORY" report
+
+      - name: Redeploy Pages with the new scorecard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main

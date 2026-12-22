@@ -83,8 +83,17 @@ jobs:
         # checkout, not this repo. Renaming the org means editing this line.
         uses: OpenLyceum/Baton/.github/actions/security-audit@main
 
+      # The fleet lint script is `biome check`: print GitHub annotations next to the
+      # default output. Other lint scripts run as-is.
       - name: Lint
-        run: npm run lint
+        shell: bash
+        run: |
+          set -euo pipefail
+          if jq -e '.scripts.lint // "" | startswith("biome ")' package.json >/dev/null; then
+            npm run lint -- --reporter=default --reporter=github
+          else
+            npm run lint
+          fi
 
       - name: Architecture boundaries
         if: inputs.run-architecture
@@ -115,11 +124,14 @@ jobs:
           mkdir -p knip-reports
           failed=0
           for mode in default production; do
-            args=()
+            # A committed .knip-suppressions[.production].json hides its listed issues; a
+            # stale entry fails here, and compliance warns while the file exists (doc/knip.md).
+            args=(--check-suppressions)
             if [ "$mode" = production ]; then args+=(--production); fi
             status=0
-            npm run --silent knip -- "${args[@]}" --reporter json \
-              > "knip-reports/$mode.json" 2> "knip-reports/$mode.stderr" || status=$?
+            # Annotations on stdout; the JSON report to a file.
+            outputs=(--reporter github-actions --reporter json --output-file "json=knip-reports/$mode.json")
+            npm run --silent knip -- "${args[@]}" "${outputs[@]}" 2> "knip-reports/$mode.stderr" || status=$?
             valid=true
             if ! jq -e 'type == "object" and (.issues | type == "array")' "knip-reports/$mode.json" >/dev/null; then
               valid=false

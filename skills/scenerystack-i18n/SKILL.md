@@ -95,7 +95,7 @@ This only works if every visible string is a `StringProperty` passed to its node
 ## Rules
 
 - Edit **all** locale files together; never let them drift.
-- One placeholder syntax: `{{name}}`. Match the names in `PatternStringProperty`.
+- One placeholder syntax: `{{name}}`. Match the names in `PatternStringProperty` / `StringUtils.fillIn` and in every locale; the `string-placeholders` compliance rule fails on a mismatch.
 - New translatable text → JSON in every locale → StringManager getter → node. No shortcuts.
 - Locale list registered in `src/init.ts`; the title/screen names also come from StringManager.
 

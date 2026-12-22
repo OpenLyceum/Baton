@@ -292,23 +292,45 @@ EOF
 
   # Docs must read as filled in, not a copied stub: the check counts non-blank,
   # non-heading lines with no TODO/placeholder marker and wants at least five.
+  # Headings follow the shared outline in doc/sim-docs.md (check-sim-docs.sh).
   cat >"$dir/doc/model.md" <<'EOF'
 # Model
+
+Educator-facing model; the code is described in [implementation-notes.md](./implementation-notes.md).
+
+## Overview
 
 The model tracks a single particle in one dimension.
 Position integrates velocity with a fixed timestep.
 Velocity integrates the net applied force over mass.
+
+## Simplifications and assumptions
+
 Energy is reported as the sum of kinetic and potential terms.
 Reset restores every Property to its initial value.
+
+## References
+
+Any introductory mechanics text.
 EOF
 
   cat >"$dir/doc/implementation-notes.md" <<'EOF'
 # Implementation notes
 
+Developer notes; the physics is in [model.md](./model.md).
+
+## Architecture
+
 Each screen owns a model and a view, wired in the screen constructor.
 The view listens to model Properties and never writes to them directly.
+
+## Key design decisions
+
 Disposal is explicit: every listener added is removed in dispose.
 Colors resolve through FixtureSimColors so both profiles stay themed.
+
+## Testing
+
 Strings resolve through StringManager for locale switching at runtime.
 EOF
 }

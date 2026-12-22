@@ -8,6 +8,7 @@
 # exactly one rule, and asserts the audit fails with that rule's message.
 
 setup() {
+  bats_require_minimum_version 1.5.0
   load 'helpers/common'
   stub_gh
   SIM="$BATS_TEST_TMPDIR/sim"
@@ -391,6 +392,42 @@ EOF
   assert_output --partial "a11y screen summaries appear unwired"
 }
 
+@test "Screen that wires its KeyboardHelpContent passes" {
+  cat >"$SIM/src/intro/IntroScreen.ts" <<'EOF'
+export class IntroScreen extends Screen<IntroModel, IntroScreenView> {
+  public constructor() {
+    super(m, v, {
+      createKeyboardHelpNode: () =>
+        new IntroKeyboardHelpContent({ sliders: true }),
+    });
+  }
+}
+EOF
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "each Screen wires its *KeyboardHelpContent via createKeyboardHelpNode"
+}
+
+@test "Screen without createKeyboardHelpNode fails" {
+  cat >"$SIM/src/intro/IntroScreen.ts" <<'EOF'
+// createKeyboardHelpNode: () => new IntroKeyboardHelpContent() is only a comment here.
+export class IntroScreen extends Screen<IntroModel, IntroScreenView> {
+  public constructor() { super(...sharedScreenArgs()); }
+}
+EOF
+  run_compliance "$SIM"
+  assert_failure
+  assert_output --partial "keyboard help not wired in the Screen"
+  assert_output --partial "src/intro/IntroScreen.ts"
+}
+
+@test "keyboard help wired in main.ts fails" {
+  echo 'const s = new Sim(t, [screen], { createKeyboardHelpNode: () => new H() });' >>"$SIM/src/main.ts"
+  run_compliance "$SIM"
+  assert_failure
+  assert_output --partial "src/main.ts"
+}
+
 @test "missing KeyboardHelpContent fails" {
   rm "$SIM/src/FixtureSimKeyboardHelpContent.ts"
   run_compliance "$SIM"
@@ -526,6 +563,32 @@ EOF
   assert_output --partial "doc/model.md is filled"
 }
 
+@test "compliant docs follow the shared outline" {
+  run_compliance "$SIM"
+  assert_output --partial "doc/ follows the shared outline"
+}
+
+@test "doc missing an outline section warns" {
+  sed -i '/^## References/,$d' "$SIM/doc/model.md"
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "WARN: doc/model.md: missing spine section '## References'"
+}
+
+@test "doc with a template-derived section warns" {
+  printf '\n## PWA\n\nInstallable offline.\n' >>"$SIM/doc/implementation-notes.md"
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "WARN: doc/implementation-notes.md: template-derived section"
+}
+
+@test "doc naming a file that does not exist warns" {
+  printf '\nSee `src/NoSuchFile.ts`.\n' >>"$SIM/doc/implementation-notes.md"
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial 'WARN: doc/implementation-notes.md: `src/NoSuchFile.ts` does not exist'
+}
+
 @test "a long placeholder paragraph still warns" {
   { printf '# Model\n\nTODO: '; printf 'placeholder content %.0s' {1..100}; printf '\n'; } >"$SIM/doc/model.md"
   run_compliance "$SIM"
@@ -543,6 +606,41 @@ EOF
 @test "local biome.json \$schema passes" {
   run_compliance "$SIM"
   assert_output --partial "biome.json \$schema uses the installed CLI's schema"
+}
+
+# Install the real Biome CLI and one GritQL rule, applied to src/** plus the given extra patterns.
+install_biome_plugin() {
+  mkdir -p "$SIM/node_modules/.bin" "$SIM/biome-plugins"
+  ln -s "$BATON_ROOT/node_modules/.bin/biome" "$SIM/node_modules/.bin/biome"
+  printf 'language js\n\n`eval($x)` as $call where { register_diagnostic(span = $call, message = "no eval") }\n' \
+    >"$SIM/biome-plugins/no-eval.grit"
+  jq --argjson includes "$1" \
+    '.overrides = [{ includes: ["src/**"], plugins: [{ path: "./biome-plugins/no-eval.grit", includes: $includes }] }]' \
+    "$SIM/biome.json" >"$SIM/biome.json.new"
+  mv "$SIM/biome.json.new" "$SIM/biome.json"
+}
+
+@test "Biome plugin reaching every src/ folder passes" {
+  install_biome_plugin '["**", "!**/*Colors.ts"]'
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "every Biome plugin applies in every src/ folder"
+}
+
+@test "Biome plugin excluded from one src/ folder warns and names it" {
+  install_biome_plugin '["**", "!src/intro/model/**"]'
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "WARN: Biome plugins not applied: no-eval (src/intro/model/) (check"
+}
+
+@test "Knip suppressions file is allowed at the root but warns with its size" {
+  echo '{"version":1,"suppressions":{"src/a.ts":{"exports":{"x":{},"y":{}}},"src/b.ts":{"files":{"src/b.ts":{}}}}}' \
+    >"$SIM/.knip-suppressions.json"
+  run_compliance "$SIM"
+  assert_success
+  assert_output --partial "WARN: .knip-suppressions.json hides 3 Knip finding(s)"
+  refute_output --partial "root entries"
 }
 
 @test "src/model at the src root fails" {
@@ -962,14 +1060,60 @@ STUB
   refute_output --partial "Dependabot vulnerability alerts are not enabled"
 }
 
-# ── Non-simulation repos ──────────────────────────────────────────────────────
+# ── Non-simulation repos & catalog-based identification ───────────────────────
 
-@test "npm repo without src/main.ts skips the simulation structure rules" {
+@test "non-existent repository directory fails cleanly" {
+  run_compliance "$BATS_TEST_TMPDIR/does-not-exist"
+  assert_failure
+  assert_output --partial "FAIL: repository directory does not exist"
+}
+
+@test "npm repo without src/main.ts skips the simulation structure rules when not a cataloged sim" {
   rm -r "$SIM/src" "$SIM/tests" "$SIM/.githooks" "$SIM/doc" "$SIM/.claude"
   run_compliance "$SIM"
   assert_success
   refute_output --partial "bootstrap chain"
   refute_output --partial "src/preferences/ is missing"
+}
+
+@test "cataloged SceneryStack simulation missing src/main.ts fails instead of skipping" {
+  local cat_file="$BATS_TEST_TMPDIR/catalog.json"
+  cat >"$cat_file" <<JSON
+{
+  "organization": "$(fleet_org)",
+  "repos": [
+    { "name": "BrokenSim", "type": "simulation", "isSimulation": true, "framework": "SceneryStack", "status": "active" }
+  ]
+}
+JSON
+  local broken="$BATS_TEST_TMPDIR/BrokenSim"
+  make_compliant_sim "$broken"
+  rm "$broken/src/main.ts"
+
+  run env PATH="$STUB_BIN:$PATH" FLEET_CATALOG="$cat_file" "$BATON_ROOT/scripts/check-repo-compliance.sh" --local "$broken"
+  assert_failure
+  assert_output --partial "FAIL: src/main.ts is missing for cataloged SceneryStack simulation BrokenSim"
+  assert_output --partial "FAIL: src/main.ts is missing (bootstrap chain)"
+}
+
+@test "cataloged SceneryStack simulation missing package.json and src/ fails loudly" {
+  local cat_file="$BATS_TEST_TMPDIR/catalog.json"
+  cat >"$cat_file" <<JSON
+{
+  "organization": "$(fleet_org)",
+  "repos": [
+    { "name": "EmptySim", "type": "simulation", "isSimulation": true, "framework": "SceneryStack", "status": "active" }
+  ]
+}
+JSON
+  local empty_sim="$BATS_TEST_TMPDIR/EmptySim"
+  make_compliant_sim "$empty_sim"
+  rm -rf "$empty_sim/package.json" "$empty_sim/src"
+
+  run env PATH="$STUB_BIN:$PATH" FLEET_CATALOG="$cat_file" "$BATON_ROOT/scripts/check-repo-compliance.sh" --local "$empty_sim"
+  assert_failure
+  assert_output --partial "FAIL: package.json is missing for cataloged SceneryStack simulation EmptySim"
+  assert_output --partial "FAIL: src/ directory is missing for cataloged SceneryStack simulation EmptySim"
 }
 
 @test "default focus highlights on custom shapes warn without failing compliance" {
@@ -999,4 +1143,32 @@ TS
   refute_output --partial "src/Handles.ts:9"
   assert_output --partial "src/Handles.ts:10 (Circle)"
   refute_output --partial "src/Handles.ts:11"
+}
+
+# ── --json (doc/conformance.md) ───────────────────────────────────────────────
+
+@test "--json on the compliant fixture prints one passing record and nothing else on stdout" {
+  run --separate-stderr env PATH="$STUB_BIN:$PATH" "$BATON_ROOT/scripts/check-repo-compliance.sh" --json "$SIM"
+  assert_success
+  [ "$(jq -r '.source' <<<"$output")" = "compliance" ]
+  [ "$(jq -r '.sim' <<<"$output")" = "sim" ]
+  [ "$(jq -r '.result' <<<"$output")" = "warn" ]
+  [ "$(jq -r '[.findings[] | select(.level == "fail")] | length' <<<"$output")" -eq 0 ]
+  [[ "$stderr" == *"WARN: gh not available"* ]]
+}
+
+@test "--json names the failing probe with a stable finding ID" {
+  touch "$SIM/LICENSE"
+  run --separate-stderr env PATH="$STUB_BIN:$PATH" "$BATON_ROOT/scripts/check-repo-compliance.sh" --json "$SIM"
+  assert_failure
+  [ "$(jq -r '.result' <<<"$output")" = "fail" ]
+  [ "$(jq -r '.findings[] | select(.level == "fail") | .id' <<<"$output")" = "compliance/org-defaults:sim:license-must-not-exist-at-repo-root-use-org-default-from-openlyceum-github" ]
+  [ "$(jq -r '.findings[] | select(.level == "fail") | .probe' <<<"$output")" = "compliance/org-defaults" ]
+}
+
+@test "--json on a missing directory still prints a failing record" {
+  run --separate-stderr env PATH="$STUB_BIN:$PATH" "$BATON_ROOT/scripts/check-repo-compliance.sh" --json "$BATS_TEST_TMPDIR/does-not-exist"
+  assert_failure
+  [ "$(jq -r '.result' <<<"$output")" = "fail" ]
+  [ "$(jq -r '.findings | length' <<<"$output")" -eq 1 ]
 }

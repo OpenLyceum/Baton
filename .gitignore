@@ -45,3 +45,6 @@ audit.json
 /tmp
 .claude/*
 __pycache__/
+
+# Generated at deploy time by pages.yml (scripts/conformance-report.mjs)
+docs/conformance.html

@@ -27,19 +27,21 @@ Pages simulation landing page.
 | [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) | Reusable GitHub Pages deploy workflow |
 | [`.github/workflows/shared-codeql.yml`](.github/workflows/shared-codeql.yml) | Reusable CodeQL analysis ([`doc/codeql.md`](doc/codeql.md)) |
 | [`.github/workflows/shared-dependency-review.yml`](.github/workflows/shared-dependency-review.yml) | Reusable dependency review |
+| [`.github/workflows/shared-code-security-availability.yml`](.github/workflows/shared-code-security-availability.yml) | Reusable check for whether GitHub Code Security is available on the calling repo |
 | [`.github/workflows/shared-compliance-check.yml`](.github/workflows/shared-compliance-check.yml) | README and repo-structure compliance audit; the weekly fleet run covers `active` sims only (draft/private stay on local `check-repo-compliance.sh` to avoid private Actions minutes) |
 | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) | Build and deploy the org simulation index to GitHub Pages |
 | [`.github/workflows/optimize-assets.yml`](.github/workflows/optimize-assets.yml) | Regenerate WebP card thumbnails from screenshots and commit them back |
 | [`.github/workflows/refresh-screenshots.yml`](.github/workflows/refresh-screenshots.yml) | Weekly/manual refresh of card screenshots from live Pages → WebP thumbnails + `docs/index.html` (opens a PR) |
 | [`.github/workflows/fleet-exec.yml`](.github/workflows/fleet-exec.yml) | Fan a command across many repos and open one PR each (manual dispatch) |
 | [`.github/workflows/template-sync.yml`](.github/workflows/template-sync.yml) | Weekly: `check-template-drift.mjs --fix` across **active** sims, opening or updating one `chore/template-sync` PR each (dry-run without `FLEET_PAT`) |
-| [`.github/workflows/fleet-health.yml`](.github/workflows/fleet-health.yml) | Weekly lint, type checks, architecture checks, Knip, build, unit tests, and fuzz for every `active` simulation |
+| [`.github/workflows/fleet-health.yml`](.github/workflows/fleet-health.yml) | Weekly lint, type checks, architecture checks, Knip, build, unit tests, fuzz, and an advisory axe scan for every `active` simulation |
+| [`.github/workflows/conformance-report.yml`](.github/workflows/conformance-report.yml) | Trusted merge of the compliance and health JSON into the conformance scorecard, `conformance: <Sim>` issues and the Pages scorecard ([`doc/conformance.md`](doc/conformance.md)) |
 | [`.github/workflows/gitlab-mirror.yml`](.github/workflows/gitlab-mirror.yml) | Daily push of every repo's git history to the GitLab backup group |
 | [`.github/workflows/sync-dependabot.yml`](.github/workflows/sync-dependabot.yml) | Validate the Dependabot templates |
 | [`.github/workflows/baton-selfcheck.yml`](.github/workflows/baton-selfcheck.yml) | Validate Baton's own invariants (skills, catalog schema, Node-version sync, script syntax) and lint workflows with actionlint |
 | [`.github/dependabot.yml`](.github/dependabot.yml) | Dependabot for Baton itself (npm + Actions) |
-| [`scripts/`](scripts/) | Repo catalog tools, compliance checks, Dependabot/metadata sync, screenshots |
-| [`tests/`](tests/) | Bats tests for the scripts (`npx bats tests/`; run by `baton-selfcheck.yml`) |
+| [`scripts/`](scripts/) | Repo catalog tools, compliance checks, Dependabot/metadata sync, screenshots; `node scripts/baton.mjs` lists them by job |
+| [`tests/`](tests/) | Tests for the scripts: Node unit tests (`npm test`) and Bats suites (`npx bats tests/`), both run by `baton-selfcheck.yml` |
 | [`screenshots/`](screenshots/) | Full-size sim screenshots the landing-page thumbnails are made from |
 | [`config/`](config/) | Canonical Dependabot, Claude-settings, and GitHub-repo-settings baselines |
 | [`structure/repos.json`](structure/repos.json) | Machine-readable catalog of org repositories |
@@ -49,7 +51,7 @@ Pages simulation landing page.
 | [`doc/a11y-fleet-status.md`](doc/a11y-fleet-status.md) | Living open-gap inventory + remediation log (`npm run a11y:status`) |
 | [`skills/`](skills/) | SceneryStack development reference docs for AI assistants |
 | [`.claude-plugin/`](.claude-plugin/) | Marketplace + plugin manifests that package `skills/` as the `scenerystack@baton` Claude Code plugin |
-| [`docs/`](docs/) | Generated landing page ([openlyceum.github.io/Baton](https://openlyceum.github.io/Baton/)) |
+| [`docs/`](docs/) | Generated landing page ([www.openlyceum.com](https://www.openlyceum.com/), custom domain of `openlyceum.github.io/Baton`) |
 | [`doc/add-simulation.md`](doc/add-simulation.md) | Checklist for adding a sim to the catalog and landing page |
 | [`doc/github-repo-settings.md`](doc/github-repo-settings.md) | GitHub settings/security baseline for sims + apply/check script |
 | [`doc/fleet-git.md`](doc/fleet-git.md) | Cheat sheet: everyday git across local checkouts (`pull`/`push`/`status` all) |
@@ -57,6 +59,7 @@ Pages simulation landing page.
 | [`doc/dependency-cruiser.md`](doc/dependency-cruiser.md) | Architecture boundaries, template enforcement and fleet adoption |
 | [`doc/fleet-auth.md`](doc/fleet-auth.md) | Setting up the `FLEET_PAT` / GitHub App that lets `fleet-exec` open PRs |
 | [`doc/gitlab-mirror.md`](doc/gitlab-mirror.md) | GitLab backup mirror: setup, initial import, periodic sync, restore |
+| [`doc/conformance.md`](doc/conformance.md) | Conformance levels L0–L3, finding IDs, shaped probes and the reporting data path |
 
 ## Claude Code plugin
 
@@ -90,27 +93,31 @@ which merges those keys into every SceneryStack repo's settings without clobberi
 
 ## Shared CI
 
-Each simulation's `.github/workflows/ci.yml` calls the reusable workflows from this repo:
+Each simulation's `.github/workflows/ci.yml` calls the reusable workflows from this repo. The
+template's copy is canonical (it also sets the `permissions` block the reusable jobs need); its
+jobs are:
 
 ```yaml
 jobs:
   ci:
+    if: github.event_name != 'schedule' || !github.event.repository.private
     uses: OpenLyceum/Baton/.github/workflows/ci.yml@main
+    with:
+      run-architecture: true
+      unused-mode: required
+  compliance:
+    if: github.event_name != 'schedule' || !github.event.repository.private
+    uses: OpenLyceum/Baton/.github/workflows/shared-compliance-check.yml@main
   dependency-review:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.repository.private
     uses: OpenLyceum/Baton/.github/workflows/shared-dependency-review.yml@main
   codeql:
+    if: ${{ !github.event.repository.private }}
     uses: OpenLyceum/Baton/.github/workflows/shared-codeql.yml@main
 ```
 
-Optional compliance checking:
-
-```yaml
-  compliance:
-    uses: OpenLyceum/Baton/.github/workflows/shared-compliance-check.yml@main
-    with:
-      repo-name: ${{ github.event.repository.name }}
-```
+`run-architecture` and `unused-mode` default to off in the reusable workflow; every sim passes
+the values above (see [`doc/knip-reviewed-baselines.md`](doc/knip-reviewed-baselines.md)).
 
 `ci.yml` runs the test step automatically when the caller defines a `test` npm script — no per-repo
 flag needed. Pass `run-tests: "true"` to force it on (e.g. before a test script exists) or
@@ -235,13 +242,14 @@ Cross-repo automation, all driven from the catalog:
   Baton only. Setup steps (fine-grained PAT or GitHub App): [`doc/fleet-auth.md`](doc/fleet-auth.md).
 - **Health report** — [`fleet-health.yml`](.github/workflows/fleet-health.yml) runs weekly,
   fanning out one matrix job per active simulation (npm download cache reused across runs) to run
-  lint, type checks, architecture checks, both Knip modes, build, unit tests, and quick browser
-  fuzz, then publishing a pass/fail table to the job summary.
+  lint, type checks, architecture checks, both Knip modes, build, unit tests, quick browser
+  fuzz, and an axe scan (warnings only), then publishing a pass/fail table to the job summary.
   Read-only; surfaces sims broken by a shared-workflow or dependency change.
 - **Compliance audit** — [`shared-compliance-check.yml`](.github/workflows/shared-compliance-check.yml)
   audits README structure, CI wiring, and template drift across the org, including resolved
-  lockfile versions of shared direct dependencies. The drift checker reports lockfile differences
-  for review. Use npm to align the affected entries. The fleet audit reports the results in one table.
+  lockfile versions of shared direct dependencies, which `check-template-drift.sh --fix` aligns.
+  A sim PR fails when it changes template-owned content; lag behind the approved revision only
+  warns. The fleet audit reports the results in one table.
 - **Private simulations** — [`structure/private-sim-allowlist.txt`](structure/private-sim-allowlist.txt)
   records intentional catalog exclusions. The uncataloged-repo check honors these entries only
   while GitHub reports the repositories as private.
@@ -249,7 +257,9 @@ Cross-repo automation, all driven from the catalog:
   `deploy.yml` skip CodeQL, dependency review and deploy on private repos at no cost, and
   `sync-dependabot.sh` and the drift checker give private repos
   [`config/dependabot-npm-private.yml`](config/dependabot-npm-private.yml) (monthly, grouped), so
-  none of this needs a carve-out. Compliance warns when the flag disagrees with GitHub.
+  none of this needs a carve-out. Public sims get
+  [`config/dependabot-npm-sim.yml`](config/dependabot-npm-sim.yml); both variants leave template-owned
+  packages to the template's own Dependabot. Compliance warns when the flag disagrees with GitHub.
 - **Everyday git fan-out** — [`doc/fleet-git.md`](doc/fleet-git.md) is a cheat sheet for running
   git across your local checkouts (`pull all`, `push all`, `status all`), built on
   `parse-repos.sh paths`. Use it for ad-hoc local work; use `fleet-exec.sh` to land the same
@@ -277,6 +287,8 @@ runs `setup-node` — bump them together:
 - [`.github/workflows/refresh-screenshots.yml`](.github/workflows/refresh-screenshots.yml) — `setup-node` step
 - [`.github/workflows/baton-selfcheck.yml`](.github/workflows/baton-selfcheck.yml) — `setup-node` step
 - [`.github/workflows/shared-compliance-check.yml`](.github/workflows/shared-compliance-check.yml) — `setup-node` steps (template drift)
+- [`.github/workflows/template-sync.yml`](.github/workflows/template-sync.yml) — `setup-node` step
+- [`.github/workflows/conformance-report.yml`](.github/workflows/conformance-report.yml) — `setup-node` step
 
 [`scripts/check-node-version.sh`](scripts/check-node-version.sh) enforces that they stay in
 sync (run in CI by [`baton-selfcheck.yml`](.github/workflows/baton-selfcheck.yml)), so a half-done

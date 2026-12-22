@@ -1,12 +1,17 @@
 {
   "$comment": "Template-owned files and package.json surface for SceneryStack sims. Read by scripts/check-template-drift.mjs. The template repo is the source of content; this file only says WHAT must match and HOW. A sim approves a deviation by naming the path (or script) in backticks under its AGENTS.md '## Compliance carve-outs' section.",
   "template": "SceneryStackTemplate",
+  "approvedRevision": "aa1d1513962c0839d4f71bbed576d9cebe90caee",
   "tokens": {
     "packageName": "scenerystack-template",
     "repoName": "SceneryStackTemplate"
   },
+  "simVariants": {
+    "$comment": "Template-owned files that sims take from Baton instead of the template (path relative to Baton), because the template itself needs different content. The drift checker compares them against this file, and sync-dependabot.sh writes it.",
+    ".github/dependabot.yml": "config/dependabot-npm-sim.yml"
+  },
   "privateVariants": {
-    "$comment": "Template-owned files that repos marked \"private\": true in structure/repos.json take from Baton instead (path relative to Baton). The drift checker compares them against this file, and sync-dependabot.sh writes it.",
+    "$comment": "Like simVariants, for repos marked \"private\": true in structure/repos.json; wins over simVariants. The drift checker compares them against this file, and sync-dependabot.sh writes it.",
     ".github/dependabot.yml": "config/dependabot-npm-private.yml"
   },
   "exact": [
@@ -20,6 +25,7 @@
     ".claude/settings.json",
     ".claude/hooks/session-start.sh",
     ".nvmrc",
+    "index.html",
     "SECURITY.md",
     "tsconfig.scripts.json",
     "vite.config.ts",
@@ -51,10 +57,20 @@
   ],
   "architecture": {
     "files": [".dependency-cruiser.cjs", "tests/architecture.node-test.ts"],
-    "scripts": ["check:architecture", "test:architecture"]
+    "scripts": ["check:architecture", "test:architecture"],
+    "invocations": {
+      "$comment": "Where the architecture check must keep running. Each file needs an uncommented line containing the text; each package.json script needs an `&&` step equal to it. Checked by --architecture (required in compliance CI) with no carve-outs, so a sim cannot quietly stop enforcing the shared config.",
+      "files": {
+        ".githooks/pre-push": "npm run check:architecture",
+        ".github/workflows/ci.yml": "run-architecture: true"
+      },
+      "scripts": {
+        "release": "npm run check:architecture"
+      }
+    }
   },
   "ownedIfPresent": [
-    "src/common/TimeModel.ts"
+    "src/common/TimeModel.ts", "tests/TimeModel.test.ts"
   ],
   "linesSuperset": [
     ".gitignore"
@@ -121,6 +137,7 @@
     "$comment": "Docs that must be sim-specific: a copy sharing at least `threshold` of its non-blank lines with the template's file is flagged.",
     "threshold": 0.6,
     "files": [
+      "AGENTS.md",
       "doc/model.md",
       "doc/implementation-notes.md",
       "doc/multi-screen.md",
@@ -192,7 +209,8 @@
       "private",
       "license",
       "engines",
-      "devEngines"
+      "devEngines",
+      "allowScripts"
     ],
     "overridesSuperset": true
   }

@@ -17,7 +17,8 @@ default.
 >
 > **Fleet status:** structural Layer 1–2 coverage and Layer-3 keyboard drag for play-area
 > objects are expected on every active sim. Automation covers only part of this: the weekly
-> compliance audit checks that screen-summary and keyboard-help content exist, and the fuzz
+> compliance audit checks that screen-summary and keyboard-help content exist and that every
+> `Screen` wires its keyboard help itself, and the fuzz
 > smoke's keyboard run (`?fuzzBoard`) drives the parallel DOM; everything else is a manual
 > PDOM/keyboard review. Layer-3 keyboard drag is
 > required for **play-area objects and
@@ -55,7 +56,7 @@ Rules:
   leaves a dead toggle or an unreachable feature.
 - Voicing is optional while the fleet completes the three required layers below. A sim that opts
   in (MazeGame, OscillationsAndChaos, Resonance and WaveComposer as of 2026-12-20) still needs
-  those layers in full.
+  those layers in full, plus the [Voicing rules](#voicing-opt-in).
 - Sim-specific controls go in a single `<Prefix>PreferencesNode` under `customPreferences` on the
   tab they belong to (usually `simulationOptions`), not in new feature flags.
 
@@ -121,7 +122,35 @@ sliders. Good fleet references: `FourierOptics`, `MazeGame`, and `BasicCoordinat
   infer geometry inside composite nodes or verify that a custom outline tracks a moving target.
 - Each screen provides a `*KeyboardHelpContent` (extends `TwoColumnKeyboardHelpContent`)
   wired through `createKeyboardHelpNode` in the `Screen`, starting from a
-  `BasicActionsKeyboardHelpSection` plus sim-specific sections.
+  `BasicActionsKeyboardHelpSection` plus sim-specific sections. Every `Screen` subclass
+  writes `createKeyboardHelpNode: () => new <Name>KeyboardHelpContent(…)` itself, never in a
+  shared screen factory, `main.ts` or `init.ts`; compliance fails otherwise. A class may extend
+  a shared base (a sim's `common/view` class or Keystone's `VideoAnalysisKeyboardHelpContent`).
+
+## Voicing (opt-in)
+
+Voicing speaks through its own queue, separate from the PDOM. SceneryStack's sun controls
+already speak their `accessibleName` and `accessibleContextResponse*` on user input, and Joist
+supplies the Voicing toolbar and the **Sim Voicing Options** (Object Details, Surrounding Context
+Changes, Helpful Hints). Everything else is the sim's job. A sim that opts in:
+
+1. Never uses `voicingUtteranceQueue`. It speaks through a node that composes `Voicing`
+   (`voicingSpeakObjectResponse` / `ContextResponse` / `HintResponse`), so the Sim Voicing Options
+   and node visibility apply.
+2. Sends each sim-level event (collision, preset, reset, mode change) to both channels from one
+   helper: `addAccessible*Response` for the PDOM, `voicingSpeak*Response` for Voicing.
+   `addAccessible*Response` and slider `pdomCreateContextResponseAlert` alone are silent in Voicing.
+3. Adds no speech `lazyLink` beside a sun control's `accessibleContextResponse*` (it doubles the
+   speech and fires on programmatic changes) and no `voicingNameResponse` that repeats
+   `accessibleName`.
+4. Composes `Voicing` on every custom focusable node, with
+   `accessibleNameBehavior: Voicing.BASIC_ACCESSIBLE_NAME_BEHAVIOR` and a `voicingHintResponse`.
+5. Adds no Voicing toggles under `audioOptions.customPreferences` and no `a11y.<screen>.voicing`
+   string group.
+
+A sim that does not opt in uses no Voicing API. Patterns and examples:
+[`scenerystack-voicing`](skills/scenerystack-voicing/SKILL.md). The `voicing-*` skill probes
+check these rules (see [Verification](#verification)).
 
 ## Required file & string structure (mirror the template)
 
@@ -175,6 +204,7 @@ Copy this into each sim's accessibility PR and tick every box:
 - [ ] Every draggable object has a `KeyboardDragListener`/`KeyboardListener`.
 - [ ] `*KeyboardHelpContent` reflects the sim's actual interactions.
 - [ ] Manual check: screen summary reads, all controls are named, Tab order matches `pdomOrder`, `?` dialog is correct.
+- [ ] Voicing sims only: the [Voicing rules](#voicing-opt-in) hold; with Voicing on in English, each sim-level event is spoken once and each Sim Voicing Option silences its category.
 
 ## New-sim traps (from fleet remediation)
 
@@ -199,6 +229,9 @@ Live open/closed inventory: [`doc/a11y-fleet-status.md`](doc/a11y-fleet-status.m
   the minimum description bar (`accessible-context-response` and `accessible-help-text`,
   currently `warn` probes while the fleet catches up, to ratchet to `fail` once the fleet
   passes) alongside `keyboard-help-dialog`, `keyboard-help-sections`, and `drag-listener`.
+  The `voicing-*` probes cover the [Voicing rules](#voicing-opt-in): `voicing-raw-queue`,
+  `voicing-dead-code` and `voicing-audio-preferences` are exact and `fail`; `voicing-silent-alerts` and
+  `voicing-unvoiced-focusable` are per-file heuristics and stay `warn`.
 - **Build / parity:** `npm run check` (or `tsc --noEmit`) — fails if any locale lacks an `a11y` key.
 - **Manual PDOM** — From Baton, run `npm run a11y -- StandingWaves` with the target repo name
   and open the printed URL. Check the summary and control names in Formatted view, then use

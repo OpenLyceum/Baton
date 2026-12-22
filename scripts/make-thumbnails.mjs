@@ -9,7 +9,7 @@
 //
 // Usage: node scripts/make-thumbnails.mjs [--width N] [sim ...]
 
-import { existsSync, mkdirSync, readFileSync, copyFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";

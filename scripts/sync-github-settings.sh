@@ -12,10 +12,11 @@ BASELINE_PATH="$(cd "$SCRIPT_DIR/.." && pwd)/config/github-repo-baseline.json"
 MODE="check"
 DRY_RUN=0
 REPO_NAME=""
-# Default: simulations + template (matches baseline.appliesTo.primary)
+# Default: active, public simulations + SceneryStackTemplate
 FILTER_SIMULATION=""
 INCLUDE_TEMPLATE=1
 ALL_CATALOG=0
+INCLUDE_DRAFTS=0
 
 usage() {
   cat <<'EOF'
@@ -25,19 +26,21 @@ Check or apply GitHub repository settings from config/github-repo-baseline.json
 (wiki/projects off, Dependabot alerts + security updates, secret scanning +
 push protection, private vulnerability reporting, Pages build_type=workflow).
 
-By default operates on catalog simulations plus SceneryStackTemplate.
+By default operates on active, public catalog simulations plus SceneryStackTemplate
+so hosted runs never log or mutate private drafts unless explicitly asked.
 
 Modes:
   --check            Report drift; exit 1 if any (default)
-  --apply            Enable missing baseline settings via the GitHub API
+  --apply            Enable missing baseline settings via the GitHub API; exit 1 on any fetch/write/recheck failure
   --dry-run          With --apply, print actions without calling mutating APIs
 
 Scope:
-  --simulation       Simulations only (skip template)
+  --simulation       Simulations only (skip template; active + public unless --include-drafts)
+  --include-drafts   Include draft and private simulations in the scope
   --all              Every catalog repo (public + private)
   --repo NAME        A single repository
 
-Requires: gh auth login (repo scope), jq, python3.
+Requires: gh auth login (repo + admin scope for writes), jq, python3.
 
 Examples:
   scripts/sync-github-settings.sh --check
@@ -64,6 +67,10 @@ while [[ $# -gt 0 ]]; do
     --simulation)
       FILTER_SIMULATION="true"
       INCLUDE_TEMPLATE=0
+      shift
+      ;;
+    --include-drafts)
+      INCLUDE_DRAFTS=1
       shift
       ;;
     --all)
@@ -108,21 +115,26 @@ if ! gh auth status >/dev/null 2>&1; then
   exit 1
 fi
 
+repos_reset_filters
 if [[ -n "$REPO_NAME" ]]; then
   FILTER_NAME="$REPO_NAME"
-fi
-if [[ "$ALL_CATALOG" -eq 0 && -z "$REPO_NAME" && -z "${FILTER_SIMULATION:-}" ]]; then
-  # Default primary scope: simulations (template added below)
+elif [[ "$ALL_CATALOG" -eq 0 ]]; then
   FILTER_SIMULATION="true"
+  if [[ "$INCLUDE_DRAFTS" -eq 0 ]]; then
+    FILTER_STATUS="active"
+    FILTER_PUBLIC="true"
+  fi
 fi
 
 repos_json="$(repos_list_json)"
-FILTER_NAME=""
-FILTER_SIMULATION=""
+repos_reset_filters
 
 names="$(jq -r '.[].name' <<<"$repos_json")"
 if [[ "$INCLUDE_TEMPLATE" -eq 1 ]]; then
-  if ! grep -qx 'SceneryStackTemplate' <<<"$names"; then
+  tpl_ok="$(jq -r --argjson drafts "$INCLUDE_DRAFTS" '
+    first(.repos[] | select(.name == "SceneryStackTemplate" and ($drafts == 1 or (.private // false) == false)) | .name) // empty
+  ' "$(repos_catalog_path)")"
+  if [[ -n "$tpl_ok" ]] && ! grep -qx 'SceneryStackTemplate' <<<"$names"; then
     names="${names}"$'\n'"SceneryStackTemplate"
   fi
 fi
@@ -179,19 +191,43 @@ def gh_api(method, path, body=None, check=False):
     return p.returncode, (p.stdout or "").strip(), (p.stderr or "").strip()
 
 
+def is_permission_error(err, out="", has_admin=True):
+    combined = f"{err} {out}".lower()
+    if any(
+        marker in combined
+        for marker in (
+            "http 403",
+            "must have admin rights",
+            "resource not accessible",
+            "admin access",
+            "insufficient",
+            "forbidden",
+        )
+    ):
+        return True
+    if not has_admin and "http 404" in combined:
+        return True
+    return False
+
+
 def st(sec, key):
     return (sec.get(key) or {}).get("status", "?")
 
 
 def evaluate(name):
-    """Return (issues, private, wants_pages) for one repo. Empty issues == compliant."""
+    """Return (issues, private, wants_pages), fetch_ok for one repo. Empty issues == compliant."""
     code, out, err = gh_api("GET", f"repos/{ORG}/{name}")
     if code != 0:
-        # Fetch failure: report as a single opaque drift item so it shows up.
-        return ([f"fetch failed ({(err or out)[:80]})"], False, False), False
+        msg = (err or out)[:120]
+        if is_permission_error(err, out, has_admin=True):
+            return ([f"PERMISSION: repo fetch denied ({msg})"], False, False), False
+        return ([f"fetch failed ({msg})"], False, False), False
 
     data = json.loads(out)
     private = bool(data.get("private"))
+    perms = data.get("permissions")
+    # Only treat has_admin as False when permissions object is present and admin is explicitly falsey.
+    has_admin = True if not isinstance(perms, dict) else bool(perms.get("admin"))
     sec = data.get("security_and_analysis") or {}
     homepage = data.get("homepage") or ""
     wants_pages = bool(data.get("has_pages")) or "github.io" in homepage
@@ -205,11 +241,14 @@ def evaluate(name):
         if actual != expected:
             issues.append(f"{k}={actual!r} (want {expected!r})")
 
-    # Vulnerability alerts: GET returns 204 when enabled, 404 when disabled
-    vuln_code, _, _ = gh_api("GET", f"repos/{ORG}/{name}/vulnerability-alerts")
+    # Vulnerability alerts: GET returns 204 when enabled, 404 when disabled (or when lacking admin rights)
+    vuln_code, vuln_out, vuln_err = gh_api("GET", f"repos/{ORG}/{name}/vulnerability-alerts")
     vuln_on = vuln_code == 0
     if sec_want.get("vulnerability_alerts") and not vuln_on:
-        issues.append("vulnerability_alerts=off")
+        if is_permission_error(vuln_err, vuln_out, has_admin=has_admin):
+            issues.append(f"PERMISSION: vulnerability_alerts unreadable ({(vuln_err or vuln_out)[:80]})")
+        else:
+            issues.append("vulnerability_alerts=off")
 
     if not private:
         for k in SEC_STATUS_KEYS:
@@ -218,24 +257,33 @@ def evaluate(name):
             actual = st(sec, k)
             expected = sec_want[k]
             if actual != expected:
-                issues.append(f"{k}={actual} (want {expected})")
+                if actual == "?" and not has_admin:
+                    issues.append(f"PERMISSION: {k} unreadable (security_and_analysis requires admin/security scope)")
+                else:
+                    issues.append(f"{k}={actual} (want {expected})")
 
         if sec_want.get("private_vulnerability_reporting"):
-            pvr_code, pvr_out, _ = gh_api("GET", f"repos/{ORG}/{name}/private-vulnerability-reporting")
-            pvr_on = False
-            if pvr_code == 0:
-                try:
-                    pvr_on = bool(json.loads(pvr_out).get("enabled"))
-                except Exception:
-                    pvr_on = False
-            if not pvr_on:
-                issues.append("private_vulnerability_reporting=off")
+            pvr_code, pvr_out, pvr_err = gh_api("GET", f"repos/{ORG}/{name}/private-vulnerability-reporting")
+            if pvr_code != 0 and is_permission_error(pvr_err, pvr_out, has_admin=has_admin):
+                issues.append(f"PERMISSION: private_vulnerability_reporting unreadable ({(pvr_err or pvr_out)[:80]})")
+            else:
+                pvr_on = False
+                if pvr_code == 0:
+                    try:
+                        pvr_on = bool(json.loads(pvr_out).get("enabled"))
+                    except Exception:
+                        pvr_on = False
+                if not pvr_on:
+                    issues.append("private_vulnerability_reporting=off")
 
         # Pages: only require workflow when the repo already has Pages or a homepage Pages URL
         if wants_pages and pages_want:
-            p_code, p_out, _ = gh_api("GET", f"repos/{ORG}/{name}/pages")
+            p_code, p_out, p_err = gh_api("GET", f"repos/{ORG}/{name}/pages")
             if p_code != 0:
-                issues.append("pages=missing (want build_type=workflow)")
+                if "http 403" in f"{p_err} {p_out}".lower() or "resource not accessible" in f"{p_err} {p_out}".lower():
+                    issues.append(f"PERMISSION: pages unreadable ({(p_err or p_out)[:80]})")
+                else:
+                    issues.append("pages=missing (want build_type=workflow)")
             else:
                 build = json.loads(p_out).get("build_type")
                 if build != pages_want:
@@ -243,14 +291,17 @@ def evaluate(name):
     else:
         # Private: secret scanning / PVR often unavailable without Advanced Security.
         dep = st(sec, "dependabot_security_updates")
-        if dep not in ("enabled", "?"):
+        if dep == "?" and not has_admin:
+            issues.append("PERMISSION: dependabot_security_updates unreadable (admin scope required)")
+        elif dep not in ("enabled", "?"):
             issues.append(f"dependabot_security_updates={dep} (want enabled)")
 
     return (issues, private, wants_pages), True
 
 
 def apply_baseline(name, private, wants_pages):
-    """Enable every baseline setting the GitHub API exposes for this repo."""
+    """Enable every baseline setting the GitHub API exposes for this repo. Returns error count."""
+    errors = 0
     patch = {k: repo_want[k] for k in REPO_KEYS if k in repo_want}
     if not private:
         patch["security_and_analysis"] = {
@@ -259,35 +310,51 @@ def apply_baseline(name, private, wants_pages):
             "secret_scanning_push_protection": {"status": sec_want["secret_scanning_push_protection"]},
         }
     code, out, err = gh_api("PATCH", f"repos/{ORG}/{name}", patch)
+    if code != 0:
+        errors += 1
     print(f"  patch: {'ok' if code == 0 else 'FAIL: ' + (err or out)[:120]}")
 
     if sec_want.get("vulnerability_alerts"):
-        code, _, err = gh_api("PUT", f"repos/{ORG}/{name}/vulnerability-alerts")
-        print(f"  vulnerability-alerts: {'ok' if code == 0 else 'FAIL: ' + err[:80]}")
+        code, out, err = gh_api("PUT", f"repos/{ORG}/{name}/vulnerability-alerts")
+        if code != 0:
+            errors += 1
+        print(f"  vulnerability-alerts: {'ok' if code == 0 else 'FAIL: ' + (err or out)[:80]}")
 
-    code, _, err = gh_api("PUT", f"repos/{ORG}/{name}/automated-security-fixes")
-    print(f"  automated-security-fixes: {'ok' if code == 0 else 'FAIL: ' + err[:80]}")
+    code, out, err = gh_api("PUT", f"repos/{ORG}/{name}/automated-security-fixes")
+    if code != 0:
+        errors += 1
+    print(f"  automated-security-fixes: {'ok' if code == 0 else 'FAIL: ' + (err or out)[:80]}")
 
     if not private and sec_want.get("private_vulnerability_reporting"):
-        code, _, err = gh_api("PUT", f"repos/{ORG}/{name}/private-vulnerability-reporting")
-        print(f"  private-vulnerability-reporting: {'ok' if code == 0 else 'FAIL: ' + err[:80]}")
+        code, out, err = gh_api("PUT", f"repos/{ORG}/{name}/private-vulnerability-reporting")
+        if code != 0:
+            errors += 1
+        print(f"  private-vulnerability-reporting: {'ok' if code == 0 else 'FAIL: ' + (err or out)[:80]}")
 
     if not private and wants_pages and pages_want:
         p_code, _, _ = gh_api("GET", f"repos/{ORG}/{name}/pages")
         if p_code != 0:
-            code, _, err = gh_api("POST", f"repos/{ORG}/{name}/pages", {"build_type": pages_want})
-            print(f"  pages create: {'ok' if code == 0 else 'FAIL: ' + err[:80]}")
+            code, out, err = gh_api("POST", f"repos/{ORG}/{name}/pages", {"build_type": pages_want})
+            if code != 0:
+                errors += 1
+            print(f"  pages create: {'ok' if code == 0 else 'FAIL: ' + (err or out)[:80]}")
         else:
-            code, _, err = gh_api("PUT", f"repos/{ORG}/{name}/pages", {"build_type": pages_want})
-            print(f"  pages update: {'ok' if code == 0 else 'FAIL: ' + err[:80]}")
+            code, out, err = gh_api("PUT", f"repos/{ORG}/{name}/pages", {"build_type": pages_want})
+            if code != 0:
+                errors += 1
+            print(f"  pages update: {'ok' if code == 0 else 'FAIL: ' + (err or out)[:80]}")
+    return errors
 
 
 drift_count = 0
 ok_count = 0
 applied_count = 0
+error_count = 0
 
 for name in names:
     (issues, private, wants_pages), fetch_ok = evaluate(name)
+    if not fetch_ok:
+        error_count += 1
 
     if not issues:
         print(f"{name}: ok")
@@ -310,14 +377,15 @@ for name in names:
         print("  skipped: cannot apply — repo fetch failed")
         continue
 
-    apply_baseline(name, private, wants_pages)
+    write_errors = apply_baseline(name, private, wants_pages)
+    error_count += write_errors
     applied_count += 1
 
-    # Re-evaluate so the summary reflects post-apply state, not the pre-apply
-    # drift we just fixed. The earlier versions printed a misleading "drift=N"
-    # after a successful apply.
-    (after, _, _), _ = evaluate(name)
-    if after:
+    # Re-evaluate so the summary and exit status reflect post-apply state.
+    (after, _, _), after_fetch_ok = evaluate(name)
+    if not after_fetch_ok:
+        error_count += 1
+    if after or not after_fetch_ok:
         print("  still drifting after apply:")
         for item in after:
             print(f"  - {item}")
@@ -328,9 +396,15 @@ for name in names:
 
 print()
 if MODE == "apply" and not DRY_RUN:
-    print(f"ok={ok_count} drift={drift_count} applied={applied_count} total={len(names)} mode={MODE}")
+    print(
+        f"ok={ok_count} drift={drift_count} errors={error_count} applied={applied_count} total={len(names)} mode={MODE}"
+    )
+    if drift_count or error_count:
+        sys.exit(1)
 else:
-    print(f"ok={ok_count} drift={drift_count} total={len(names)} mode={MODE}")
-if MODE == "check" and drift_count:
-    sys.exit(1)
+    print(f"ok={ok_count} drift={drift_count} errors={error_count} total={len(names)} mode={MODE}")
+    if MODE == "check" and (drift_count or error_count):
+        sys.exit(1)
+    if DRY_RUN and error_count:
+        sys.exit(1)
 PY

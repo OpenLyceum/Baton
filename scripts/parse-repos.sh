@@ -32,6 +32,8 @@ Options:
   --lineage LINEAGE  Filter by lineage (original|phet|naap)
   --simulation       Only repositories with isSimulation=true
   --no-simulation    Only repositories with isSimulation=false
+  --public           Only public repositories (private != true)
+  --private          Only private repositories (private == true)
   --catalog PATH     Override path to repos.json
   --format FORMAT    list output: text, tsv, json, names (default: text)
   --fields FIELDS    Comma-separated fields for text/tsv list output
@@ -66,6 +68,12 @@ consume_filter_arg() {
       ;;
     --no-simulation)
       FILTER_SIMULATION="false"
+      ;;
+    --public)
+      FILTER_PUBLIC="true"
+      ;;
+    --private)
+      FILTER_PUBLIC="false"
       ;;
     --catalog)
       REPOS_JSON="${2:?Missing value for --catalog}"
@@ -145,7 +153,7 @@ parse_global_args() {
         FIELDS="${2:?Missing value for --fields}"
         shift 2
         ;;
-      --type|--status|--lineage|--simulation|--no-simulation|--catalog|--require-local)
+      --type|--status|--lineage|--simulation|--no-simulation|--public|--private|--catalog|--require-local)
         consume_filter_arg "$@" || {
           echo "Unknown option: $1" >&2
           exit 2

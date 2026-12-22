@@ -138,10 +138,36 @@ new DragListener({
 });
 ```
 
+## Re-entrant Property sets from a drag
+
+A handle that writes a `Vector2Property` whose own listener writes it back (a rotatable axis
+tip that snaps to the angle, a ruler body that re-centres its midpoint handle) sets a Property
+while that Property is still notifying. Fuzz then fails with axon's "reentry detected"
+assertion, even though manual testing looks fine. Guard the write-back with a flag, and when
+the change came from the drag itself, defer the re-sync to the next frame:
+
+```typescript
+import { stepTimer } from "scenerystack/axon";
+
+if (!movingFromMidpoint) {
+  recentre();
+} else if (!recentrePending) {
+  recentrePending = true;
+  stepTimer.runOnNextTick(() => {
+    recentrePending = false;
+    if (!this.isDisposed) {
+      recentre();
+    }
+  });
+}
+```
+
+Reference: Keystone `src/video-analysis/view/VideoOverlayNodes.ts` (axis tip and ruler).
+
 ## Rules
 
 - Convert coordinates **only** through the screen's `ModelViewTransform2` (see scenerystack-model-view-transform). Never hand-roll `* scale`.
-- Every pointer-draggable object that matters for interaction needs *a* keyboard path — but only *one*. Reach for `RichDragListener` when the object has no keyboard path yet; leave a plain `DragListener` when an existing `HotkeyData` listener or an `AccessibleSlider` mixin already owns the arrows.
+- Every pointer-draggable object that matters for interaction needs *a* keyboard path — but only *one*. Reach for `RichDragListener` when the object has no keyboard path yet; leave a plain `DragListener` when an existing `HotkeyData` listener or an `AccessibleSlider` mixin already owns the arrows. A plain `DragListener` with no keyboard path in the same file carries a `Pointer-only:` comment naming the slider or hotkey that covers it; `scripts/check-skill-conformance.mjs` reports a gap for a `DragListener` with neither, and `scripts/add-a11y.mjs` looks for the same token.
 - `dragBoundsProperty` is in **model** coordinates when you pass a `transform`. Keep it on the model so physics and view agree.
 - **Don't pass `allowTouchSnag: true` — it is already `DragListener`'s default.** Pass it only to turn snagging *off* (`false`), e.g. when a parent needs the touch stream.
 - A focusable draggable node needs `tagName` **and** `accessibleName`. Setting `focusable = true` without a `tagName` is a silent no-op: with no PDOM element there is nothing to focus, so the node never enters the tab order.

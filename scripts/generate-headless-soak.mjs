@@ -139,7 +139,10 @@ for (const match of main.matchAll(/^import\s+(type\s+)?([\s\S]*?)\s+from\s+["'](
       .map((s) => s.trim())
       .filter(Boolean);
   }
-  const head = clause.replace(/\{[\s\S]*\}/, "").replace(/,\s*$/, "").trim();
+  const head = clause
+    .replace(/\{[\s\S]*\}/, "")
+    .replace(/,\s*$/, "")
+    .trim();
   if (head.startsWith("* as ")) {
     const ns = head.slice(5).trim();
     if (used(ns)) {
@@ -150,7 +153,14 @@ for (const match of main.matchAll(/^import\s+(type\s+)?([\s\S]*?)\s+from\s+["'](
   if (head) {
     defaultName = head;
   }
-  const keepNamed = named.filter((spec) => used(spec.split(/\s+as\s+/).pop().replace(/^type\s+/, "")));
+  const keepNamed = named.filter((spec) =>
+    used(
+      spec
+        .split(/\s+as\s+/)
+        .pop()
+        .replace(/^type\s+/, ""),
+    ),
+  );
   const keepDefault = defaultName && used(defaultName) ? defaultName : null;
   if (/Colors$/.test(defaultName ?? "") && source.startsWith("./")) {
     colorsName = defaultName;
@@ -222,4 +232,6 @@ describeHeadlessSoak({
 
 mkdirSync(join(simDir, "tests", "soak"), { recursive: true });
 writeFileSync(outPath, out, "utf8");
-console.log(`${sim}: wrote tests/soak/headless.soak.ts (screens: ${screensVar}; tracked: ${tracked.join(", ") || "none"})`);
+console.log(
+  `${sim}: wrote tests/soak/headless.soak.ts (screens: ${screensVar}; tracked: ${tracked.join(", ") || "none"})`,
+);

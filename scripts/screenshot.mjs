@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 /**
  * screenshot.mjs — capture a SceneryStack simulation's screen as a PNG.
  *
@@ -22,14 +23,13 @@
  * Exit codes: 0 ok, 1 capture/launch failure, 2 bad arguments.
  */
 
-import { chromium } from "playwright";
 import { existsSync, readdirSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
-import { startDistServer } from "./lib/serve-dist.mjs";
-
+import { basename, dirname, join, resolve } from "node:path";
+import { chromium } from "playwright";
 import { screenshotScenes } from "./lib/screenshot-scenes.mjs";
+import { startDistServer } from "./lib/serve-dist.mjs";
 
 // ── argument parsing ─────────────────────────────────────────────────────────
 function parseArgs(argv) {
@@ -43,16 +43,37 @@ function parseArgs(argv) {
     const a = argv[i];
     const next = () => argv[++i];
     switch (a) {
-      case "--sim": out.sim = next(); break;
-      case "--url": out.url = next(); break;
-      case "--dist": out.dist = next(); break;
-      case "--out": out.out = next(); break;
-      case "--screen": out.screen = Number(next()); break;
-      case "--width": out.width = Number(next()); break;
-      case "--height": out.height = Number(next()); break;
-      case "--timeout": out.timeout = Number(next()); break;
-      case "--settle": out.settle = Number(next()); break;
-      case "-h": case "--help": out.help = true; break;
+      case "--sim":
+        out.sim = next();
+        break;
+      case "--url":
+        out.url = next();
+        break;
+      case "--dist":
+        out.dist = next();
+        break;
+      case "--out":
+        out.out = next();
+        break;
+      case "--screen":
+        out.screen = Number(next());
+        break;
+      case "--width":
+        out.width = Number(next());
+        break;
+      case "--height":
+        out.height = Number(next());
+        break;
+      case "--timeout":
+        out.timeout = Number(next());
+        break;
+      case "--settle":
+        out.settle = Number(next());
+        break;
+      case "-h":
+      case "--help":
+        out.help = true;
+        break;
       default:
         throw new Error(`Unknown argument: ${a}`);
     }
@@ -68,7 +89,11 @@ function findChromium() {
   if (override && existsSync(override)) return override;
 
   const bundled = (() => {
-    try { return chromium.executablePath(); } catch { return null; }
+    try {
+      return chromium.executablePath();
+    } catch {
+      return null;
+    }
   })();
   if (bundled && existsSync(bundled)) return null; // let Playwright use its own
 
@@ -98,7 +123,9 @@ function findChromium() {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
-    console.log("Usage: node screenshot.mjs (--dist <dir> | --url <url>) --out <file.png> [--sim NAME] [--screen N] [--width W --height H]");
+    console.log(
+      "Usage: node screenshot.mjs (--dist <dir> | --url <url>) --out <file.png> [--sim NAME] [--screen N] [--width W --height H]",
+    );
     return 0;
   }
   if (!!opts.dist === !!opts.url || !opts.out) {
@@ -114,7 +141,7 @@ async function main() {
   const profile = screenshotScenes[name];
   const screen = opts.screen ?? profile?.screen ?? 1;
   const scene = screen === profile?.screen ? profile : undefined;
-  const local = opts.dist && await startDistServer(opts.dist, { crossOrigin: true });
+  const local = opts.dist && (await startDistServer(opts.dist, { crossOrigin: true }));
   const url = new URL(opts.url ?? local.origin);
   url.searchParams.set("screens", screen);
   for (const [key, value] of Object.entries(scene?.query ?? {})) url.searchParams.set(key, value);
@@ -122,7 +149,13 @@ async function main() {
   const browser = await chromium.launch({
     ...(executablePath ? { executablePath } : {}),
     args: profile?.webgpu
-      ? ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--use-angle=vulkan", "--disable-vulkan-surface"]
+      ? [
+          "--enable-unsafe-webgpu",
+          "--enable-features=Vulkan",
+          "--use-vulkan=swiftshader",
+          "--use-angle=vulkan",
+          "--disable-vulkan-surface",
+        ]
       : ["--no-sandbox", "--disable-gpu", "--use-gl=swiftshader"],
   });
 
@@ -141,11 +174,7 @@ async function main() {
     await page.waitForFunction(
       () => {
         const sim = globalThis.phet?.joist?.sim;
-        return !!(
-          sim &&
-          sim.isConstructionCompleteProperty?.value &&
-          globalThis.phet?.joist?.ScreenshotGenerator
-        );
+        return !!(sim?.isConstructionCompleteProperty?.value && globalThis.phet?.joist?.ScreenshotGenerator);
       },
       null,
       { timeout: opts.timeout },

@@ -1,4 +1,4 @@
-# Checking strings and keyboard help
+# Checking strings, keyboard help and Voicing
 
 Run from Baton with Node 26.
 
@@ -41,3 +41,21 @@ or through a spread options constant) does not count as a slider. Verify the
 rendered dialog before changing it. Document unavoidable exceptions under `## Compliance carve-outs`
 in the simulation's AGENTS.md with a `skill:keyboard-help-sections` bullet
 explaining the affected screen and condition.
+
+## Voicing
+
+The `voicing-*` probes follow the [Voicing rules](../ACCESSIBILITY.md#voicing-opt-in).
+A sim opts in when `src/init.ts` sets `supportsVoicing: true`; otherwise only
+`voicing-dead-code` applies.
+
+| Probe | Applies to | Gap |
+|---|---|---|
+| `voicing-raw-queue` | every sim | `voicingUtteranceQueue` anywhere in `src/` |
+| `voicing-dead-code` | sims without Voicing | any Voicing API (`Voicing(`, `VoicingNode`, `voicingSpeak*`, `voicing*Response`, …) |
+| `voicing-audio-preferences` | Voicing sims | `customPreferences` inside `main.ts` `audioOptions` |
+| `voicing-silent-alerts` | Voicing sims | a file with `addAccessible*Response` or `pdomCreateContextResponseAlert` and no `voicingSpeak*` or `voicingObjectResponse` / `voicingContextResponse` |
+| `voicing-unvoiced-focusable` | Voicing sims | a file that sets `focusable: true` without composing `Voicing` (or setting a voicing name/hint or `Voicing.BASIC_ACCESSIBLE_NAME_BEHAVIOR`) |
+
+The first three are exact and `fail`. The last two work per file, so a helper that
+speaks for another file's alerts can trip them; they stay `warn`. Record a reviewed exception as a
+`skill:voicing-silent-alerts` or `skill:voicing-unvoiced-focusable` carve-out.

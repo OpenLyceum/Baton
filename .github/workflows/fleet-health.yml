@@ -1,9 +1,10 @@
 name: Fleet Health
 
 # Org-wide health check: clone every active simulation and run lint, type-check,
-# architecture, Knip, build, unit tests and the fuzz smoke, then publish a pass/fail table and
-# retain artifacts for failed fuzz runs. Catches a sim that a shared-workflow or dependency change quietly
-# broke. Read-only — uses the default token to clone public repos.
+# architecture, Knip, build, unit tests, the fuzz smoke and an axe scan, then publish a pass/fail
+# table and retain artifacts for failed fuzz runs. Axe findings are warnings: they show in the
+# table and as annotations but never fail a sim. Catches a sim that a shared-workflow or
+# dependency change quietly broke. Read-only — uses the default token to clone public repos.
 #
 # Runs one sim per matrix job so they execute in parallel with isolated logs;
 # `discover` builds the sim list from the catalog and `report` aggregates the
@@ -11,11 +12,11 @@ name: Fleet Health
 
 on:
   schedule:
-    - cron: '0 7 * * 1' # Mondays 07:00 UTC, just after the 06:00 compliance audit
+    - cron: "0 7 * * 1" # Mondays 07:00 UTC, just after the 06:00 compliance audit
   workflow_dispatch:
     inputs:
       repos:
-        description: 'Optional space/comma-separated repos to limit the run (default: all active sims)'
+        description: "Optional space/comma-separated repos to limit the run (default: all active sims)"
         type: string
         required: false
 
@@ -31,7 +32,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.list.outputs.matrix }}
-      axe_matrix: ${{ steps.list.outputs.axe_matrix }}
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -47,8 +47,6 @@ jobs:
             matrix=$(jq -c '[.repos[] | select(.isSimulation == true and .status == "active") | .name]' structure/repos.json)
           fi
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
-          axe_matrix=$(jq -c 'map(select(. == "OpticsLab" or . == "Resonance" or . == "LadyBug"))' <<< "$matrix")
-          echo "axe_matrix=$axe_matrix" >> "$GITHUB_OUTPUT"
 
   health:
     needs: discover
@@ -58,11 +56,17 @@ jobs:
       matrix:
         sim: ${{ fromJson(needs.discover.outputs.matrix) }}
     steps:
+      # Baton supplies the axe scan (scripts/test-axe.sh) and its known-issues list.
+      - uses: actions/checkout@v7.0.1
+        with:
+          path: baton
+          persist-credentials: false
+
       - uses: actions/setup-node@v7.2.0
         with:
           # Mirrors the fleet Node default — bump all setup-node workflows together.
           # See Baton/README.md ("Node version").
-          node-version: '26'
+          node-version: "26"
 
       # Sims are cloned into a mktemp dir, so setup-node's lockfile-based cache does
       # not apply. Cache the shared ~/.npm download dir per sim so repeat runs skip
@@ -77,15 +81,22 @@ jobs:
             fleet-health-npm-${{ runner.os }}-${{ matrix.sim }}-
             fleet-health-npm-${{ runner.os }}-
 
+      - name: Install Baton's axe tooling
+        continue-on-error: true
+        working-directory: baton
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: npm ci --no-audit --no-fund
+
       - name: Check ${{ matrix.sim }}
         env:
           GH_TOKEN: ${{ github.token }}
           SIM: ${{ matrix.sim }}
-          PLAYWRIGHT_HTML_ONLY_FAILURES: '1'
+          PLAYWRIGHT_HTML_ONLY_FAILURES: "1"
         run: |
           set -uo pipefail
 
-          icon() { case "$1" in 0) printf '✅' ;; 1) printf '❌' ;; 2) printf '—' ;; esac; }
+          icon() { case "$1" in 0) printf '✅' ;; 1) printf '❌' ;; 2) printf '—' ;; 4) printf '⚠️' ;; esac; }
 
           # Run an npm script if the repo defines it: 0 pass, 1 fail, 2 absent.
           # Output stays quiet on success; a failure prints its tail so the job log is diagnosable.
@@ -118,11 +129,15 @@ jobs:
           dir="$(mktemp -d)"
           row=""
           status=0
+          sha=""
+          inst=3 lint=3 chk=3 arch=3 knip=3 bld=3 tst=3 browser=3 fz=3 axe=2 axe_new=0 axe_known=0
+          axe_cell="—"
 
           if ! gh repo clone "${{ github.repository_owner }}/$SIM" "$dir" -- --depth 1 --quiet; then
-            row="| $SIM | ❌ clone | — | — | — | — | — | — | — | — |"
+            row="| $SIM | ❌ clone | — | — | — | — | — | — | — | — | — |"
             status=1
           else
+            sha="$(git -C "$dir" rev-parse HEAD)"
             # Reproducible install when a lockfile is present; fall back otherwise.
             if [ -f "$dir/package-lock.json" ]; then
               ( cd "$dir" && npm ci --no-audit --no-fund >/dev/null 2>&1 ) && inst=0 || inst=1
@@ -131,7 +146,7 @@ jobs:
             fi
 
             if [ "$inst" -ne 0 ]; then
-              row="| $SIM | $(icon 1) | — | — | — | — | — | — | — | — |"
+              row="| $SIM | $(icon 1) | — | — | — | — | — | — | — | — | — |"
               status=1
             else
               run_script "$dir" lint;  case $? in 0) lint=0 ;; 2) lint=2 ;; *) lint=1; status=1 ;; esac
@@ -140,8 +155,8 @@ jobs:
               run_required_script "$dir" test:architecture || arch=1
               run_required_script "$dir" check:architecture || arch=1
               knip=0
-              run_required_script "$dir" knip || knip=1
-              run_required_script "$dir" knip -- --production || knip=1
+              run_required_script "$dir" knip -- --check-suppressions || knip=1
+              run_required_script "$dir" knip -- --production --check-suppressions || knip=1
               if (( arch || knip )); then status=1; fi
               run_script "$dir" build; case $? in 0) bld=0 ;; 2) bld=2 ;; *) bld=1; status=1 ;; esac
               run_script "$dir" test;  case $? in 0) tst=0 ;; 2) tst=2 ;; *) tst=1; status=1 ;; esac
@@ -165,6 +180,30 @@ jobs:
                     done
                     ;;
                 esac
+
+                # Axe scan of every screen, advisory: 4 = new findings, or the scan broke.
+                axe_dir="$RUNNER_TEMP/axe-report"
+                axe_log="$RUNNER_TEMP/axe.log"
+                axe=0
+                axe_cell="⚠️ no result"
+                if ! timeout 300 bash "$GITHUB_WORKSPACE/baton/scripts/test-axe.sh" "$dir" "$axe_dir" >"$axe_log" 2>&1; then
+                  axe=4
+                  echo "::group::axe scan failed (last 40 lines)"
+                  tail -n 40 "$axe_log"
+                  echo "::endgroup::"
+                  echo "::warning title=$SIM axe::The axe scan did not complete cleanly"
+                fi
+                if [ -f "$axe_dir/summary.json" ]; then
+                  axe_new="$(jq '.findings | length' "$axe_dir/summary.json")"
+                  axe_known="$(jq '[.known[]] | add // 0' "$axe_dir/summary.json")"
+                  if [ "$axe_new" -gt 0 ]; then
+                    axe=4
+                    jq -r --arg sim "$SIM" '.findings | group_by([.screen, .rule])[]
+                      | "::warning title=\($sim) axe::Screen \(.[0].screen): \(.[0].rule), \(length) element(s). \(.[0].help)"' \
+                      "$axe_dir/summary.json"
+                  fi
+                  axe_cell="$(icon "$axe") $axe_new new, $axe_known known"
+                fi
               else
                 echo "::group::Playwright Chromium installation failed (last 80 lines)"
                 tail -n 80 "$dir/browser-install.log"
@@ -174,13 +213,27 @@ jobs:
                 fz=2
                 status=1
               fi
-              row="| $SIM | $(icon "$inst") | $(icon "$lint") | $(icon "$chk") | $(icon "$arch") | $(icon "$knip") | $(icon "$bld") | $(icon "$tst") | $(icon "$browser") | $(icon "$fz") |"
+              row="| $SIM | $(icon "$inst") | $(icon "$lint") | $(icon "$chk") | $(icon "$arch") | $(icon "$knip") | $(icon "$bld") | $(icon "$tst") | $(icon "$browser") | $(icon "$fz") | $axe_cell |"
             fi
           fi
 
           rm -rf "$dir"
           echo "$row" > "row-$SIM.md"
           echo "$row"
+
+          # Machine-readable row for the Conformance Report workflow (doc/conformance.md).
+          word() { case "$1" in 0) echo pass ;; 1) echo fail ;; 2) echo absent ;; 4) echo warn ;; *) echo unknown ;; esac; }
+          jq -n --arg sim "$SIM" --arg sha "$sha" --arg at "$(date -u +%FT%TZ)" \
+            --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --arg status "$([ "$status" -eq 0 ] && echo pass || echo fail)" \
+            --arg install "$(word "$inst")" --arg lint "$(word "$lint")" --arg check "$(word "$chk")" \
+            --arg architecture "$(word "$arch")" --arg knip "$(word "$knip")" --arg build "$(word "$bld")" \
+            --arg test "$(word "$tst")" --arg browser "$(word "$browser")" --arg fuzz "$(word "$fz")" \
+            --arg axe "$(word "$axe")" --argjson axeNew "$axe_new" --argjson axeKnown "$axe_known" \
+            '{sim: $sim, sha: (if $sha == "" then null else $sha end), generatedAt: $at, runUrl: $url, status: $status,
+              steps: {install: $install, lint: $lint, check: $check, architecture: $architecture, knip: $knip,
+                      build: $build, test: $test, browser: $browser, fuzz: $fuzz},
+              axe: {status: $axe, new: $axeNew, known: $axeKnown}}' > "health-$SIM.json"
           exit "$status"
 
       - name: Upload row
@@ -191,6 +244,14 @@ jobs:
           path: row-${{ matrix.sim }}.md
           if-no-files-found: ignore
 
+      - name: Upload health record
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: health-json-${{ matrix.sim }}
+          path: health-${{ matrix.sim }}.json
+          if-no-files-found: ignore
+
       - name: Upload fuzz failure artifacts
         if: failure()
         uses: actions/upload-artifact@v7.0.2
@@ -199,44 +260,14 @@ jobs:
           path: ${{ runner.temp }}/fuzz-artifacts/
           if-no-files-found: ignore
 
-  axe-pilot:
-    needs: discover
-    if: needs.discover.outputs.axe_matrix != '[]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        sim: ${{ fromJson(needs.discover.outputs.axe_matrix) }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: '26'
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-      - name: Run axe accessibility pilot
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SIM: ${{ matrix.sim }}
-        run: |
-          set -euo pipefail
-          sim_dir="$(mktemp -d)"
-          trap 'rm -rf -- "$sim_dir"' EXIT
-          gh repo clone "${GITHUB_REPOSITORY_OWNER}/$SIM" "$sim_dir" -- --depth 1 --quiet
-          (
-            cd "$sim_dir"
-            npm ci --no-audit --no-fund
-            npx --no-install playwright install --with-deps chromium
-          )
-          bash scripts/test-axe.sh "$sim_dir" "$RUNNER_TEMP/axe-report"
       - name: Upload axe results
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: axe-report-${{ matrix.sim }}
           path: ${{ runner.temp }}/axe-report/
-          if-no-files-found: warn
+          if-no-files-found: ignore
+          retention-days: 14
 
   report:
     needs: [discover, health]
@@ -256,8 +287,8 @@ jobs:
           {
             echo "# Fleet health report"
             echo
-            echo "| Repo | Install | Lint | Type-check | Architecture | Knip | Build | Test | Browser install | Fuzz |"
-            echo "|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|"
+            echo "| Repo | Install | Lint | Type-check | Architecture | Knip | Build | Test | Browser install | Fuzz | Axe |"
+            echo "|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|"
             find rows -name '*.md' -exec cat {} + 2>/dev/null | sort || true
           } >> "$GITHUB_STEP_SUMMARY"
 
