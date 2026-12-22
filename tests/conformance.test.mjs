@@ -408,6 +408,8 @@ describe("finding IDs", () => {
     fs.writeFileSync(path.join(sim, "LICENSE"), "x\n");
     const result = spawnSync("bash", [path.join(BATON, "scripts/check-repo-compliance.sh"), "--local", "--json", sim], {
       encoding: "utf8",
+      // GitHub Actions sets this to Baton, and the script takes the repo name from it.
+      env: { ...process.env, GITHUB_REPOSITORY: "" },
     });
     const report = JSON.parse(result.stdout);
     assert.equal(report.result, "fail");

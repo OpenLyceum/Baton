@@ -12,6 +12,10 @@ export BATON_ROOT
 # real Node/npm ahead of the stubs in $STUB_BIN (e.g. an nvm PATH shim).
 unset BASH_ENV
 
+# GitHub Actions sets this to Baton itself, and check-repo-compliance.sh takes the
+# repo name from it, so fixtures would be audited as "Baton".
+unset GITHUB_REPOSITORY
+
 # The fleet Node major, read from the same place check-repo-compliance.sh reads it
 # (Baton's ci.yml `node-version` default). Fixtures derive their pins from this so
 # the suite survives a fleet Node bump; the "wrong major" cases hardcode a value
