@@ -131,7 +131,7 @@ EOF
   "type": "module",
   "keywords": ["simulation", "SceneryStack", "interactive", "physics", "education", "pwa"],
   "engines": { "node": ">=${major}" },
-  "devEngines": { "runtime": { "name": "node", "version": ">=${major}", "onFail": "error" } },
+  "devEngines": { "runtime": { "name": "node", "version": ">=${major}", "onFail": "warn" } },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "test": "vitest run",

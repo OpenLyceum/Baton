@@ -289,11 +289,12 @@ print(engines + '\t' + types + '\t' + dev)
     pass "engines.node is $ENGINES_NODE"
   fi
 
-  # devEngines makes npm refuse to install/run scripts on an older local Node.
-  if [[ "$DEV_RUNTIME" =~ ^\>=${EXPECTED_NODE_MAJOR}(\.0\.0)?\|error$ ]]; then
-    pass "devEngines.runtime requires Node >=${EXPECTED_NODE_MAJOR} (onFail: error)"
+  # devEngines makes npm warn on an older local Node. It must not be `error`:
+  # Dependabot runs an older Node, so its security updates fail with EBADDEVENGINES.
+  if [[ "$DEV_RUNTIME" =~ ^\>=${EXPECTED_NODE_MAJOR}(\.0\.0)?\|warn$ ]]; then
+    pass "devEngines.runtime requires Node >=${EXPECTED_NODE_MAJOR} (onFail: warn)"
   else
-    fail "devEngines.runtime must be { name: node, version: >=${EXPECTED_NODE_MAJOR}, onFail: error } (found: ${DEV_RUNTIME:-missing})"
+    fail "devEngines.runtime must be { name: node, version: >=${EXPECTED_NODE_MAJOR}, onFail: warn } (found: ${DEV_RUNTIME:-missing})"
   fi
 
   if [ -z "$TYPES_NODE" ]; then

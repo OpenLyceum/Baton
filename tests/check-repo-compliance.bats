@@ -151,8 +151,8 @@ setup() {
   assert_output --partial "devEngines.runtime must be"
 }
 
-@test "devEngines.runtime that only warns fails" {
-  sed -i 's/"onFail": "error"/"onFail": "warn"/' "$SIM/package.json"
+@test "devEngines.runtime that blocks Dependabot (onFail: error) fails" {
+  sed -i 's/"onFail": "warn"/"onFail": "error"/' "$SIM/package.json"
   run_compliance "$SIM"
   assert_failure
   assert_output --partial "devEngines.runtime must be"

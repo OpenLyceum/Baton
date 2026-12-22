@@ -169,7 +169,7 @@ simulation repo, and runs [`scripts/check-repo-compliance.sh`](scripts/check-rep
   [`shared-dependency-review.yml`](.github/workflows/shared-dependency-review.yml) and
   [`shared-codeql.yml`](.github/workflows/shared-codeql.yml); `.github/workflows/deploy.yml`
   calls the reusable Pages deploy and allows `workflow_dispatch`; `.github/dependabot.yml` present.
-- **Node pins** — `engines.node` is `>=26`, `devEngines.runtime` requires Node `>=26` with `onFail: "error"`, and `@types/node` major is `26` (matching the fleet Node
+- **Node pins** — `engines.node` is `>=26`, `devEngines.runtime` requires Node `>=26` with `onFail: "warn"`, and `@types/node` major is `26` (matching the fleet Node
   version); a `.nvmrc` / `.node-version`, if present, agrees.
 - **SceneryStack structure** (sims only) — the five-file bootstrap chain with `main.ts` importing
   `./brand.js` first; `<Prefix>Namespace.ts`, `<Prefix>Colors.ts`, and `*Constants.ts` at the `src/`
@@ -298,7 +298,7 @@ OpenLyceum workspace), it also asserts each `package.json` matches the same majo
 Member repos must keep:
 
 - `engines.node`: `>=26` (floor matching the workflow major)
-- `devEngines.runtime`: `{ "name": "node", "version": ">=26", "onFail": "error" }` — npm refuses to install or run scripts on an older local Node (copied from SceneryStackTemplate)
+- `devEngines.runtime`: `{ "name": "node", "version": ">=26", "onFail": "warn" }` — npm warns on an older local Node; `"error"` would also stop Dependabot security updates, which run on an older Node (copied from SceneryStackTemplate)
 - `@types/node`: major **26** (Dependabot ignores `@types/node` major bumps — bump
   SceneryStackTemplate and repos together when CI `node-version` changes; see `config/dependabot-npm.yml`)
 
