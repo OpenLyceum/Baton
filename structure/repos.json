@@ -3198,6 +3198,40 @@
       "shortDescription": "Relativistic momentum and energy: approaching c (with Bertozzi's data), energy\u2013momentum four-vectors, relativistic collisions, and reaction thresholds."
     },
     {
+      "name": "RelativisticMagnetism",
+      "displayName": "Relativistic Magnetism",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Magnetism as a consequence of length contraction, on two screens: slide from the lab frame to a moving charge's rest frame and watch two rows of charge contract unequally, a neutral wire become charged and the magnetic force become an electric one, then see why an imbalance of 1 part in 10\u00b2\u2075 still matters in a real copper wire.",
+      "deployedUrl": "https://openlyceum.github.io/RelativisticMagnetism",
+      "physicsTopics": [
+        "special relativity",
+        "magnetism",
+        "length contraction",
+        "electric fields",
+        "reference frames"
+      ],
+      "screens": [
+        {
+          "id": "two-frames",
+          "title": "Two Frames"
+        },
+        {
+          "id": "real-wire",
+          "title": "Real Wire"
+        }
+      ],
+      "status": "active",
+      "shortDescription": "Slide from the lab frame to a moving charge's rest frame and watch length contraction turn a magnetic force into an electric one, then try it with a real copper wire."
+    },
+    {
       "name": "Resonance",
       "displayName": "Resonance",
       "type": "simulation",
