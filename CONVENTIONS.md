@@ -215,7 +215,7 @@ License / Contributing` (enforced by Baton's compliance check). Do **not** add a
 | `.githooks/{pre-commit,pre-push}` | present; activated via `prepare` script on `npm install` |
 | `.github/workflows/ci.yml` | calls `OpenLyceum/Baton` reusable CI + shared security workflows |
 | `.github/workflows/deploy.yml` | calls `OpenLyceum/Baton` reusable Pages deploy; `on: push` to `main` **and** `workflow_dispatch` |
-| `.github/dependabot.yml` | present (synced from `Baton/config/dependabot-npm.yml`) |
+| `.github/dependabot.yml` | present (synced from `Baton/config/dependabot-npm-sim.yml`, or `dependabot-npm-private.yml` for a private sim); ignores version updates of template-owned packages, which arrive through `template-sync` |
 
 **PWA** (`vite-plugin-pwa`) is fleet-standard. `scripts/pwa-config.ts` and `scripts/generate-icons.ts` are template-owned. Custom Vite builds call the same PWA helper and document their overrides.
 
@@ -279,6 +279,8 @@ explicit style names it `options` directly.
 **Approved template revision.** Sims are checked against the template commit pinned in
 `config/template-manifest.json` → `approvedRevision`, not against template `main`. A template
 merge does not move the pin; a Baton PR that advances it starts a `template-sync` wave.
+Push the template first: `scripts/check-template-pin.mjs` fails while the pinned commit is not on
+the template's `origin/main`, because every sim's compliance job checks that commit out.
 `check-template-drift.mjs`, `create-sim.sh`, `template-sync.yml` and
 `shared-compliance-check.yml` all read it.
 
@@ -287,6 +289,13 @@ merge does not move the pin; a Baton PR that advances it starts a `template-sync
 sim was synced to. `check-template-drift.mjs --fix` writes it only after a clean re-check;
 `--stamp` / `--print-stamp` set or show it. A sim is current when no sync-relevant template
 change has landed since its stamp.
+
+**Lag and divergence.** A sim behind the approved revision only lags: its CI warns, and
+`template-sync` catches it up. A sim whose template-owned content differs from the template *at
+its own stamp* has been edited by hand, and its CI fails
+(`check-template-drift.sh --pinned <Sim>`; add `--fix` to undo the edit without upgrading).
+Dependency bumps count: the template's packages are bumped in the template only.
+The architecture files are stricter and must match the approved revision itself.
 
 **Ownership classes.** Every template file the manifest names is in exactly one class:
 
@@ -359,7 +368,8 @@ rest are a quick manual scan.
   The 2026-09 standardization rules fail, the same as the older structural checks.
 - **Template drift:** `Baton/scripts/check-template-drift.sh <Sim>` compares template-owned files,
   `package.json` scripts and dependencies against `SceneryStackTemplate` using
-  `Baton/config/template-manifest.json`; `--fix` propagates template changes. Anything a sim
+  `Baton/config/template-manifest.json`; `--fix` propagates template changes, including lockfile
+  versions and the extendable JSON files. Anything a sim
   adds to `package.json` or to the extendable keys of `tsconfig.json`, `tsconfig.test.json`,
   `biome.json` and `knip.json` must match a `fleetExtensions` entry in the manifest or be named
   by a `## Compliance carve-outs` bullet (`` `biome.json` ``, `` `build-data` ``, a dependency name, …).

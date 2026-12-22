@@ -12,6 +12,7 @@ const SCRIPTS = {
   "check:architecture": "depcruise --config .dependency-cruiser.cjs src",
   "test:architecture": "node --test tests/*.node-test.ts",
 };
+const SIM_VARIANT = fs.readFileSync(path.join(BATON, "config/dependabot-npm-sim.yml"), "utf8");
 const PRIVATE_VARIANT = fs.readFileSync(path.join(BATON, "config/dependabot-npm-private.yml"), "utf8");
 
 function dumps(value) {
@@ -94,8 +95,10 @@ describe("private variant drift", () => {
     assert.deepEqual(dependabotIssues(sim), []);
   });
 
-  test("public repo keeps the template copy", () => {
-    assert.deepEqual(dependabotIssues(makeSim("Open", "interval: weekly\n")), []);
-    assert.deepEqual(dependabotIssues(makeSim("Open2", PRIVATE_VARIANT)), ["differs from template"]);
+  test("public sim must match the sim variant, not the template copy", () => {
+    assert.deepEqual(dependabotIssues(makeSim("Open", SIM_VARIANT)), []);
+    const detail = ["differs from Baton config/dependabot-npm-sim.yml"];
+    assert.deepEqual(dependabotIssues(makeSim("Open2", PRIVATE_VARIANT)), detail);
+    assert.deepEqual(dependabotIssues(makeSim("Open3", "interval: weekly\n")), detail);
   });
 });

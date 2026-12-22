@@ -6,8 +6,12 @@
     "packageName": "scenerystack-template",
     "repoName": "SceneryStackTemplate"
   },
+  "simVariants": {
+    "$comment": "Template-owned files that sims take from Baton instead of the template (path relative to Baton), because the template itself needs different content. The drift checker compares them against this file, and sync-dependabot.sh writes it.",
+    ".github/dependabot.yml": "config/dependabot-npm-sim.yml"
+  },
   "privateVariants": {
-    "$comment": "Template-owned files that repos marked \"private\": true in structure/repos.json take from Baton instead (path relative to Baton). The drift checker compares them against this file, and sync-dependabot.sh writes it.",
+    "$comment": "Like simVariants, for repos marked \"private\": true in structure/repos.json; wins over simVariants. The drift checker compares them against this file, and sync-dependabot.sh writes it.",
     ".github/dependabot.yml": "config/dependabot-npm-private.yml"
   },
   "exact": [
@@ -205,7 +209,8 @@
       "private",
       "license",
       "engines",
-      "devEngines"
+      "devEngines",
+      "allowScripts"
     ],
     "overridesSuperset": true
   }

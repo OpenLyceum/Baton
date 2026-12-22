@@ -247,8 +247,9 @@ Cross-repo automation, all driven from the catalog:
   Read-only; surfaces sims broken by a shared-workflow or dependency change.
 - **Compliance audit** — [`shared-compliance-check.yml`](.github/workflows/shared-compliance-check.yml)
   audits README structure, CI wiring, and template drift across the org, including resolved
-  lockfile versions of shared direct dependencies. The drift checker reports lockfile differences
-  for review. Use npm to align the affected entries. The fleet audit reports the results in one table.
+  lockfile versions of shared direct dependencies, which `check-template-drift.sh --fix` aligns.
+  A sim PR fails when it changes template-owned content; lag behind the approved revision only
+  warns. The fleet audit reports the results in one table.
 - **Private simulations** — [`structure/private-sim-allowlist.txt`](structure/private-sim-allowlist.txt)
   records intentional catalog exclusions. The uncataloged-repo check honors these entries only
   while GitHub reports the repositories as private.
@@ -256,7 +257,9 @@ Cross-repo automation, all driven from the catalog:
   `deploy.yml` skip CodeQL, dependency review and deploy on private repos at no cost, and
   `sync-dependabot.sh` and the drift checker give private repos
   [`config/dependabot-npm-private.yml`](config/dependabot-npm-private.yml) (monthly, grouped), so
-  none of this needs a carve-out. Compliance warns when the flag disagrees with GitHub.
+  none of this needs a carve-out. Public sims get
+  [`config/dependabot-npm-sim.yml`](config/dependabot-npm-sim.yml); both variants leave template-owned
+  packages to the template's own Dependabot. Compliance warns when the flag disagrees with GitHub.
 - **Everyday git fan-out** — [`doc/fleet-git.md`](doc/fleet-git.md) is a cheat sheet for running
   git across your local checkouts (`pull all`, `push all`, `status all`), built on
   `parse-repos.sh paths`. Use it for ad-hoc local work; use `fleet-exec.sh` to land the same

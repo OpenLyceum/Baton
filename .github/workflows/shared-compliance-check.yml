@@ -94,8 +94,9 @@ jobs:
           GITHUB_REPOSITORY="$OWNER/$REPO" \
             bash .org-compliance/scripts/check-repo-compliance.sh "$PWD"
 
-      # Architecture policy must match the approved template revision. Other template files
-      # catch up through the weekly audit and template-sync PRs.
+      # Template-owned content must match the template at the sim's own stamp, and architecture
+      # policy must match the approved revision. Lag behind the approved revision is advisory:
+      # template-sync PRs and the weekly audit catch it up.
       - name: Check out SceneryStackTemplate at approved revision
         if: steps.meta.outputs.is_sim == 'true' && steps.meta.outputs.is_template != 'true'
         uses: actions/checkout@v7.0.1
@@ -116,6 +117,16 @@ jobs:
         run: |
           if ! node .org-compliance/scripts/check-template-drift.mjs --template .org-template --revision "$APPROVED_REVISION" --dir "$PWD" --name "$REPO"; then
             echo "::warning title=Template drift::$REPO differs from SceneryStackTemplate ($APPROVED_REVISION) — run Baton/scripts/check-template-drift.sh --fix $REPO (or add a Compliance carve-out)"
+            exit 1
+          fi
+
+      - name: No hand edits to template-owned files
+        if: steps.meta.outputs.is_sim == 'true' && steps.meta.outputs.is_template != 'true'
+        env:
+          REPO: ${{ steps.meta.outputs.repo }}
+        run: |
+          if ! node .org-compliance/scripts/check-template-drift.mjs --pinned --template .org-template --dir "$PWD" --name "$REPO"; then
+            echo "::error title=Template-owned content changed::$REPO differs from the SceneryStackTemplate revision it is stamped with. Make the change in SceneryStackTemplate, undo it here (Baton/scripts/check-template-drift.sh --pinned --fix $REPO), or add a Compliance carve-out"
             exit 1
           fi
 

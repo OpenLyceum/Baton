@@ -303,18 +303,15 @@ describe("knip template drift", () => {
     assert.deepEqual(check(), [0, []]);
   });
 
-  test("matching ranges do not hide version drift even with fix", () => {
+  test("matching ranges do not hide version drift", () => {
     prepareLockfiles("8.3.9");
-    const lockfile = path.join(sim, "package-lock.json");
-    const original = fs.readFileSync(lockfile, "utf8");
-    const [code, issues] = check(sim, "Example", ["--fix"]);
+    const [code, issues] = check();
     assert.equal(code, 1);
     assert.deepEqual(
       issues.map((issue) => [issue.kind, issue.path]),
       [["lockfile", "vite"]],
     );
     assert.ok(issues[0].detail.includes("8.3.9 (template: 8.3.8)"));
-    assert.equal(fs.readFileSync(lockfile, "utf8"), original);
   });
 
   test("explicit dependency carve-out allows locked version", () => {

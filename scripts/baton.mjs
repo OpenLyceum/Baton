@@ -47,7 +47,7 @@ export const GROUPS = [
     title: "Compliance and conformance",
     commands: [
       ["check-repo-compliance.sh", "The compliance gate: README, CI, structure, bootstrap, i18n, tests, PWA"],
-      ["check-template-drift.sh", "Drift of template-owned files, scripts and deps (`--fix`, `--stamp`)"],
+      ["check-template-drift.sh", "Drift of template-owned files, scripts and deps (`--fix`, `--pinned`, `--stamp`)"],
       ["check-skill-conformance.mjs", "Skill probes and shaped probes (`fail` / `warn`)"],
       ["list-carve-outs.mjs", "Inventory of `## Compliance carve-outs` bullets per sim"],
       ["conformance-score.mjs", "Per-sim conformance level L0–L3 from every checker"],
@@ -112,6 +112,7 @@ export const GROUPS = [
     title: "Baton self-check",
     commands: [
       ["check-node-version.sh", "Fleet Node major agrees across workflows and sims"],
+      ["check-template-pin.mjs", "Approved template revision is published, and Dependabot variants cover its deps"],
       ["check-skills.sh", "Validate `skills/` and its README index"],
     ],
   },

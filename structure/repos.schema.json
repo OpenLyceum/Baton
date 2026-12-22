@@ -166,7 +166,7 @@
         },
         "private": {
           "type": "boolean",
-          "description": "true while the GitHub repository is private. Private sims take Baton's config/dependabot-npm-private.yml (monthly, grouped) instead of the template's dependabot.yml, to keep Actions minutes down. Compliance warns when it disagrees with GitHub. Omit for public repos."
+          "description": "true while the GitHub repository is private. Private sims take Baton's config/dependabot-npm-private.yml (monthly, grouped) instead of config/dependabot-npm-sim.yml, to keep Actions minutes down. Compliance warns when it disagrees with GitHub. Omit for public repos."
         },
         "status": {
           "type": "string",

@@ -50,7 +50,7 @@ group or this table is stale; regenerate it with `node scripts/baton.mjs --markd
 | Script | Purpose |
 |---|---|
 | [`check-repo-compliance.sh`](check-repo-compliance.sh) | The compliance gate: README, CI, structure, bootstrap, i18n, tests, PWA |
-| [`check-template-drift.sh`](check-template-drift.sh) | Drift of template-owned files, scripts and deps (`--fix`, `--stamp`) |
+| [`check-template-drift.sh`](check-template-drift.sh) | Drift of template-owned files, scripts and deps (`--fix`, `--pinned`, `--stamp`) |
 | [`check-skill-conformance.mjs`](check-skill-conformance.mjs) | Skill probes and shaped probes (`fail` / `warn`) |
 | [`list-carve-outs.mjs`](list-carve-outs.mjs) | Inventory of `## Compliance carve-outs` bullets per sim |
 | [`conformance-score.mjs`](conformance-score.mjs) | Per-sim conformance level L0–L3 from every checker |
@@ -107,6 +107,7 @@ group or this table is stale; regenerate it with `node scripts/baton.mjs --markd
 | Script | Purpose |
 |---|---|
 | [`check-node-version.sh`](check-node-version.sh) | Fleet Node major agrees across workflows and sims |
+| [`check-template-pin.mjs`](check-template-pin.mjs) | Approved template revision is published, and Dependabot variants cover its deps |
 | [`check-skills.sh`](check-skills.sh) | Validate `skills/` and its README index |
 
 <!-- baton-commands:end -->
@@ -316,6 +317,7 @@ Compares sims against the local `SceneryStackTemplate` checkout using
 | `linesSuperset` | Every template line present (`.gitignore`; extra lines allowed) |
 | `jsonExtend` | JSON equal to the template except the listed paths, whose arrays may only grow |
 | `templateOnly` | Template tooling (`rename`, `scaffold-screens`, `tests/generators.test.ts`, template-only docs) must not linger in a sim |
+| `simVariants` / `privateVariants` | Files sims (or private sims) take from Baton's `config/` instead of the template, e.g. `.github/dependabot.yml` |
 | `forbidden` | Dead or foreign files (`.fuzz-playwright.config.ts`, `CLAUDE.md`, ESLint/Prettier, `.cursor/`) |
 | `noTemplateCopies` | Sim docs sharing ≥60% of their lines with the template's copy |
 | `packageJson` | Every template script (same command), every template dependency (same version specifier), shared keys in template order with sim-specific entries after, `engines`/`license`/`type`, override keys |
@@ -325,7 +327,16 @@ scripts/check-template-drift.sh --all --quiet     # fleet report, exit 1 on drif
 scripts/check-template-drift.sh LadyBug           # one sim
 scripts/check-template-drift.sh --fix LadyBug     # copy exact files + scripts, drop template-only/forbidden files
 scripts/check-template-drift.sh --architecture --all --fix # sync only architecture files and scripts
+scripts/check-template-drift.sh --pinned --all --quiet     # hand edits only: compare each sim with its own stamp
+scripts/check-template-drift.sh --pinned --fix LadyBug     # undo hand edits without upgrading the sim
 ```
+
+`--fix` rebuilds the `jsonExtend` files from the template plus the sim's own additions, and runs
+npm to resolve the template's direct dependencies in `package-lock.json` to the template's
+versions. It lays the JSON out with Baton's Biome, so run `npm install` in Baton first.
+
+Compliance CI requires `--pinned` on every sim PR; lag behind the approved revision stays a
+warning until `template-sync` catches the sim up.
 
 A sim approves a deviation by naming the path (or script) in backticks under its
 `AGENTS.md` → `## Compliance carve-outs`. **Change template-owned files in the template

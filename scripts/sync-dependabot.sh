@@ -4,10 +4,10 @@
 # Targets are read from structure/repos.json (not a hardcoded list):
 #   - Baton itself          → config/dependabot-npm.yml (Baton ships a package.json with devDeps)
 #   - .github (org profile) → config/dependabot-actions.yml (actions-only; no package.json)
-#   - npm member repos      → config/dependabot-npm.yml, or config/dependabot-npm-private.yml
-#                             (monthly, grouped) for repos marked "private": true
-#       • framework == "SceneryStack" (all sims + SceneryStackTemplate)
-#       • Almanach (VitePress knowledge base)
+#   - SceneryStackTemplate, Almanach → config/dependabot-npm.yml
+#   - simulations           → config/dependabot-npm-sim.yml, which leaves template-owned packages
+#                             to the template, or config/dependabot-npm-private.yml (the same,
+#                             monthly and grouped) for repos marked "private": true
 #
 # Writes sibling checkouts under FLEET_WORKSPACE; skips repos that are not
 # present locally (clone with clone-fleet.sh first). Commit/push is left to you
@@ -80,6 +80,10 @@ is_private() {
   jq -e --arg name "$1" '.repos[] | select(.name == $name and .private == true)' "$CATALOG" >/dev/null
 }
 
+is_simulation() {
+  jq -e --arg name "$1" '.repos[] | select(.name == $name and .isSimulation == true)' "$CATALOG" >/dev/null
+}
+
 sync_file() {
   local template="$1"
   local target="$2"
@@ -136,6 +140,8 @@ for repo in "${NPM_REPOS[@]}"; do
   fi
   if is_private "$repo"; then
     sync_file "$CONFIG_DIR/dependabot-npm-private.yml" "$dir/.github/dependabot.yml"
+  elif is_simulation "$repo"; then
+    sync_file "$CONFIG_DIR/dependabot-npm-sim.yml" "$dir/.github/dependabot.yml"
   else
     sync_file "$CONFIG_DIR/dependabot-npm.yml" "$dir/.github/dependabot.yml"
   fi
