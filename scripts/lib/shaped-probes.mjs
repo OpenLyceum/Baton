@@ -298,7 +298,7 @@ function simConfig(_files, simDir, _sim, ctx) {
 }
 
 // ── docs-readme ───────────────────────────────────────────────────────────────
-const LIFECYCLE_SCRIPTS = new Set([
+export const LIFECYCLE_SCRIPTS = new Set([
   "prepare",
   "preinstall",
   "install",
@@ -319,7 +319,7 @@ export function readmeScriptNames(scripts) {
   return names;
 }
 
-function licenseAgrees(text, license) {
+export function licenseAgrees(text, license) {
   if (!license) return true;
   if (/^AGPL/i.test(license)) {
     if (!/Affero|AGPL/i.test(text)) return false;
@@ -328,6 +328,10 @@ function licenseAgrees(text, license) {
   if (/^GPL/i.test(license)) return /General Public License|GPL/i.test(text);
   return new RegExp(license.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&"), "i").test(text);
 }
+
+/** Where an active public sim runs, without the scheme: `openlyceum.github.io/<Sim>`. */
+export const demoHost = (entry, sim) =>
+  (entry.deployedUrl ?? `openlyceum.github.io/${sim}`).replace(/^https?:\/\//, "").replace(/\/$/, "");
 
 function docsReadme(_files, simDir, sim, ctx) {
   const readme = read(simDir, "README.md");
@@ -346,7 +350,7 @@ function docsReadme(_files, simDir, sim, ctx) {
   if (!licenseAgrees(section(readme, "License") ?? "", pkg.license))
     problems.push(`License section disagrees with package.json "${pkg.license}"`);
   if (ctx.entry?.status === "active" && !ctx.entry.private) {
-    const url = (ctx.entry.deployedUrl ?? `openlyceum.github.io/${sim}`).replace(/^https?:\/\//, "").replace(/\/$/, "");
+    const url = demoHost(ctx.entry, sim);
     if (!readme.toLowerCase().includes(url.toLowerCase())) problems.push(`no live-demo link (${url})`);
   }
   if (!/\bNode(?:\.js)?\s*(?:v|version\s*)?(?:>=\s*)?26\b/i.test(section(readme, "Quick Start") ?? ""))

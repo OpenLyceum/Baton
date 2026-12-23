@@ -52,6 +52,7 @@ group or this table is stale; regenerate it with `node scripts/baton.mjs --markd
 | [`check-repo-compliance.sh`](check-repo-compliance.sh) | The compliance gate: README, CI, structure, bootstrap, i18n, tests, PWA |
 | [`check-template-drift.sh`](check-template-drift.sh) | Drift of template-owned files, scripts and deps (`--fix`, `--pinned`, `--stamp`) |
 | [`check-skill-conformance.mjs`](check-skill-conformance.mjs) | Skill probes and shaped probes (`fail` / `warn`) |
+| [`sync-readme.mjs`](sync-readme.mjs) | Generated parts of a sim's README: Scripts table, demo link, Node, license (`--diff`, `--fix`) |
 | [`list-carve-outs.mjs`](list-carve-outs.mjs) | Inventory of `## Compliance carve-outs` bullets per sim |
 | [`conformance-score.mjs`](conformance-score.mjs) | Per-sim conformance level L0–L3 from every checker |
 | [`conformance-report.mjs`](conformance-report.mjs) | Merge audit JSON into the Pages scorecard and the weekly summary issue |
@@ -369,6 +370,15 @@ and together they can add up to real drift, so the weekly compliance table has a
 **Carve-outs** column. `node scripts/list-carve-outs.mjs --all` lists counts, and
 `--json` gives every bullet. A bullet is *temporary* if it links an issue or says
 pending / until / migrate. Otherwise it is treated as a permanent design decision.
+
+## sync-readme.mjs
+
+Generates the README parts that would otherwise go stale: the Scripts table, the live-demo
+link, the Node requirement and "or later" in the license line. It only checks unless given
+`--fix`; `--diff` prints what would change. Shared Scripts rows live in
+[`config/readme-scripts.json`](../config/readme-scripts.json), so **a new template script needs
+a row there**. Rows for a sim's own scripts and all prose are kept. A script with no
+description anywhere is reported as "by hand": add its row to the sim's table.
 
 ## Self-check scripts
 

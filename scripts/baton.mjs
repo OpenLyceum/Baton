@@ -49,6 +49,10 @@ export const GROUPS = [
       ["check-repo-compliance.sh", "The compliance gate: README, CI, structure, bootstrap, i18n, tests, PWA"],
       ["check-template-drift.sh", "Drift of template-owned files, scripts and deps (`--fix`, `--pinned`, `--stamp`)"],
       ["check-skill-conformance.mjs", "Skill probes and shaped probes (`fail` / `warn`)"],
+      [
+        "sync-readme.mjs",
+        "Generated parts of a sim's README: Scripts table, demo link, Node, license (`--diff`, `--fix`)",
+      ],
       ["list-carve-outs.mjs", "Inventory of `## Compliance carve-outs` bullets per sim"],
       ["conformance-score.mjs", "Per-sim conformance level L0–L3 from every checker"],
       ["conformance-report.mjs", "Merge audit JSON into the Pages scorecard and the weekly summary issue"],

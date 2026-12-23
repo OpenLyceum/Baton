@@ -1,0 +1,69 @@
+{
+  "$comment": "Rows of the Scripts table in every sim's README.md, in order, written by scripts/sync-readme.mjs. `scripts` are the package.json scripts a row covers; a sim gets the row only for the scripts it defines. `command` overrides the first cell. `simWording: true` keeps the description a sim already wrote for that script. Scripts absent from this file are the sim's own: their README rows are kept.",
+  "rows": [
+    { "scripts": ["start", "dev"], "description": "Start Vite dev server" },
+    { "scripts": ["build"], "description": "Type-check + production build → `dist/`" },
+    { "scripts": ["build:single"], "description": "Type-check + self-contained single-file HTML build" },
+    { "scripts": ["preview"], "description": "Preview the production build locally" },
+    {
+      "scripts": ["test"],
+      "description": "Run Vitest unit tests (includes memory-leak suite)",
+      "simWording": true
+    },
+    { "scripts": ["test:watch"], "description": "Vitest in watch mode" },
+    {
+      "scripts": ["test:browser"],
+      "description": "Run the sim's Playwright specs in `tests/browser/`",
+      "simWording": true
+    },
+    {
+      "scripts": ["test:fuzz"],
+      "description": "Playwright fuzz smoke: pointer (`?fuzz`) + keyboard (`?fuzzBoard`), with `?ea`, 30s each"
+    },
+    {
+      "scripts": ["test:fuzz"],
+      "command": "npm run test:fuzz -- 90",
+      "description": "Same fuzz for 90 seconds (`--duration 90` or `FUZZ_DURATION=90` also work)"
+    },
+    { "scripts": ["test:fuzz:quick"], "description": "Shorter fuzz smoke (10s)" },
+    { "scripts": ["test:fuzz:long"], "description": "Longer fuzz smoke (300s)" },
+    { "scripts": ["test:soak"], "description": "By-hand leak soaks: headless, then browser" },
+    { "scripts": ["test:soak:headless"], "description": "Headless soak only (`tests/soak/headless.soak.ts`)" },
+    { "scripts": ["test:soak:browser"], "description": "Browser soak only (`tests/soak/browser.spec.ts`)" },
+    { "scripts": ["test:architecture"], "description": "Node tests of the dependency-cruiser and Biome plugin rules" },
+    { "scripts": ["check"], "description": "TypeScript type check (sources, scripts and tests)" },
+    { "scripts": ["watch"], "description": "TypeScript type check in watch mode" },
+    { "scripts": ["lint"], "description": "Biome check (warnings fail too)" },
+    {
+      "scripts": ["check:unused", "knip"],
+      "description": "Report unused files, exports, and dependencies (also a required CI step)"
+    },
+    {
+      "scripts": ["check:architecture"],
+      "description": "dependency-cruiser layer and cycle rules on `src/` (also in pre-push, release and CI)"
+    },
+    { "scripts": ["format"], "description": "Auto-format all files" },
+    { "scripts": ["fix"], "description": "Lint + auto-fix" },
+    { "scripts": ["icons"], "description": "Regenerate PNG icons from `public/icons/icon.svg`" },
+    {
+      "scripts": ["preicons"],
+      "description": "Runs before `icons`: regenerates `icon.svg` from the sim's artwork",
+      "simWording": true
+    },
+    {
+      "scripts": ["decompile"],
+      "description": "Decompile the original Flash `.swf` files from Baseline, to check the port against them",
+      "simWording": true
+    },
+    { "scripts": ["rename"], "description": "Sim-level fork/rename (`--id`, `--name`)" },
+    {
+      "scripts": ["scaffold-screens"],
+      "description": "Emit N fleet-named screen packages from `sim-screen/` (`--shared-model` optional)"
+    },
+    {
+      "scripts": ["release"],
+      "description": "`check && lint && check:architecture && build && test`, then version patch + push tags"
+    },
+    { "scripts": ["clean"], "description": "Remove `dist/`" }
+  ]
+}
