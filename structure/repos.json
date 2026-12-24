@@ -2510,6 +2510,45 @@
       "shortDescription": "Chart of nuclides with real IAEA data: binding energies, magic numbers, isobar mass parabolas, half-life trends, and decay chains."
     },
     {
+      "name": "OpticalIllusions",
+      "displayName": "Optical Illusions",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Explore 40 optical illusions in four interactive galleries. Adjust shapes, colors, motion, and perspective, then reveal the evidence behind what you see.",
+      "deployedUrl": "https://openlyceum.github.io/OpticalIllusions",
+      "physicsTopics": [
+        "optics",
+        "visual perception",
+        "color"
+      ],
+      "screens": [
+        {
+          "id": "geometry",
+          "title": "Geometry"
+        },
+        {
+          "id": "light",
+          "title": "Light and Color"
+        },
+        {
+          "id": "motion",
+          "title": "Motion and Adaptation"
+        },
+        {
+          "id": "depth",
+          "title": "Depth and Interpretation"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "OpticsLab",
       "displayName": "Optics Lab",
       "type": "simulation",
