@@ -11,8 +11,8 @@ default.
 
 > **Scope:** every active SceneryStack TypeScript simulation in
 > [`structure/repos.json`](structure/repos.json) (`isSimulation` + `framework: SceneryStack`)
-> plus `SceneryStackTemplate`. As of 2026-12-16 that is **90** active sims including ACPhasor, CirculationLab, ContourExplorer, DoubleIntegralBuilder,
-> HabitableZones, LimitExplorer, OpticsLab, QubitSketch, TrackLab, Zenith.
+> plus `SceneryStackTemplate`. As of 2026-12-24 that is **92** active sims including ACPhasor, CirculationLab, ContourExplorer, DoubleIntegralBuilder,
+> HabitableZones, LimitExplorer, OpticalIllusions, OpticsLab, QubitSketch, TrackLab, Zenith.
 > Draft/private catalog sims are out of scope for hosted fleet jobs until promoted to `active`.
 >
 > **Fleet status:** structural Layer 1–2 coverage and Layer-3 keyboard drag for play-area
