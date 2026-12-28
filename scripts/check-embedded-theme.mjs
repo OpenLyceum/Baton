@@ -66,6 +66,7 @@ async function check(name, book) {
     assert.equal(frame.url(), site + mount);
     console.log(name, "passed from", book);
   } finally {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     await page.close();
     server.close();
   }
