@@ -67,8 +67,8 @@ Reference: `SceneryStackTemplate/src/init.ts` and `SceneryStackTemplate/src/main
 After the iframe loads, its direct parent can send
 `{ type: "openlyceum:setColorProfile", profile: "projector" }` to the
 simulation origin with `postMessage`. Send `"default"` for dark mode.
-The template's `src/embeddedTheme.ts` accepts QuadriviumPress and OpenLyceum
-GitHub Pages origins and local loopback previews. It changes the same property
+The template's `src/embeddedTheme.ts` accepts `https://quadriviumpress.com`, the
+QuadriviumPress and OpenLyceum GitHub Pages origins, and local loopback previews. It changes the same property
 as Preferences → Visual without navigating or resetting the simulation.
 Standalone windows ignore messages.
 

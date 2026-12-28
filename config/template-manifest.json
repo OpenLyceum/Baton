@@ -1,7 +1,7 @@
 {
   "$comment": "Template-owned files and package.json surface for SceneryStack sims. Read by scripts/check-template-drift.mjs. The template repo is the source of content; this file only says WHAT must match and HOW. A sim approves a deviation by naming the path (or script) in backticks under its AGENTS.md '## Compliance carve-outs' section.",
   "template": "SceneryStackTemplate",
-  "approvedRevision": "4da4138d897b3e78fbba5e5392ba209994366c74",
+  "approvedRevision": "792c232f3eda4301cc64fa6c9e8e101cc231d09a",
   "tokens": {
     "packageName": "scenerystack-template",
     "repoName": "SceneryStackTemplate"
