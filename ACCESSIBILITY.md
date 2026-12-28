@@ -62,6 +62,19 @@ Rules:
 
 Reference: `SceneryStackTemplate/src/init.ts` and `SceneryStackTemplate/src/main.ts`.
 
+### Embedded projector mode
+
+After the iframe loads, its direct parent can send
+`{ type: "openlyceum:setColorProfile", profile: "projector" }` to the
+simulation origin with `postMessage`. Send `"default"` for dark mode.
+The template's `src/embeddedTheme.ts` accepts QuadriviumPress and OpenLyceum
+GitHub Pages origins and local loopback previews. It changes the same property
+as Preferences → Visual without navigating or resetting the simulation.
+Standalone windows ignore messages.
+
+From Baton, run `node scripts/check-embedded-theme.mjs RelativisticDynamics`
+after building the simulation. The check accepts multiple repository names.
+
 ## The three required layers (this phase)
 
 Voicing / sonification is optional for now (see [Feature flags](#feature-flags-the-same-in-every-sim)). Every sim must implement these three:

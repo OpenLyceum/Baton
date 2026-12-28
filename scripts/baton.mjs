@@ -69,6 +69,7 @@ export const GROUPS = [
     commands: [
       ["add-a11y.mjs", "Structural a11y audit and fixes; writes `doc/a11y-fleet-status.*`"],
       ["a11y-view.mjs", "Serve a built sim and open its accessibility view"],
+      ["check-embedded-theme.mjs", "Verify live profile switching in built simulations without reloading"],
       ["a11y-fleet-loop.mjs", "Resumable fleet a11y loop (`--init`, `--run`, `--status`)"],
       [
         "test-axe.sh",
