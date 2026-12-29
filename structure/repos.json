@@ -1042,6 +1042,48 @@
       "private": true
     },
     {
+      "name": "EntropyAndMicrostates",
+      "displayName": "Entropy and Microstates",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Count microstates of coins, gases, and Einstein solids to see why the most probable macrostate wins and fluctuations shrink as systems grow.",
+      "deployedUrl": "https://openlyceum.github.io/EntropyAndMicrostates",
+      "physicsTopics": [
+        "entropy",
+        "statistical mechanics",
+        "thermodynamics",
+        "Einstein solid",
+        "kinetic theory",
+        "chaos"
+      ],
+      "screens": [
+        {
+          "id": "coins",
+          "title": "Coins"
+        },
+        {
+          "id": "free-expansion",
+          "title": "Free Expansion"
+        },
+        {
+          "id": "energy-sharing",
+          "title": "Energy Sharing"
+        },
+        {
+          "id": "time-reversal",
+          "title": "Time Reversal"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "EquilibriumLab",
       "displayName": "Equilibrium Lab",
       "type": "simulation",
