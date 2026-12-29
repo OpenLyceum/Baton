@@ -3389,6 +3389,49 @@
       ]
     },
     {
+      "name": "RollingWithoutSlipping",
+      "displayName": "Rolling Without Slipping",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Explore how a wheel or spool rolls: the contact point, races down an incline, which way a pulled spool rolls, and how sliding turns into rolling.",
+      "deployedUrl": "https://openlyceum.github.io/RollingWithoutSlipping",
+      "physicsTopics": [
+        "rolling motion",
+        "rotation",
+        "moment of inertia",
+        "friction",
+        "torque",
+        "angular momentum"
+      ],
+      "screens": [
+        {
+          "id": "contact-point",
+          "title": "Contact Point"
+        },
+        {
+          "id": "race",
+          "title": "Race"
+        },
+        {
+          "id": "spool",
+          "title": "Pull the Spool"
+        },
+        {
+          "id": "slip-and-grip",
+          "title": "Slip and Grip"
+        }
+      ],
+      "status": "active",
+      "shortDescription": "Rolling without slipping: the contact point at rest, rolling races down an incline, the spool paradox, and how a sliding wheel starts to roll."
+    },
+    {
       "name": "RootFinding",
       "displayName": "Root Finding",
       "type": "simulation",
