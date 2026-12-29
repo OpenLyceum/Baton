@@ -105,6 +105,7 @@ optical path lengths / wavelengths in the model; convert units at the view bound
 - Hand-rolling an arrow with `Line`s when `ArrowNode` exists.
 - Mutating a `Shape`'s internal points expecting a redraw — assign a new `shape` instead.
 - Switching to WebGL "for speed" without profiling → often slower for a handful of paths.
+- A `CanvasNode` that reads `colorProperty.value` in `paintCanvas` without `colorProperty.link(() => this.invalidatePaint())` → keeps the old colours in projector mode. Even a tiny legend icon needs the link; pass it to `Multilink.multilinkAny` when there are several colours.
 - Averaging `VisibleColor` / sRGB across wavelengths → broadband light looks yellow-green instead of white.
 - Putting theme hex/`addColorStop` literals in a canvas painter instead of `*Colors.ts` → projector mode and dark profile break (see RadioWaves CRC).
 

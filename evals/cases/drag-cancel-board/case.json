@@ -1,0 +1,11 @@
+{
+  "class": "interrupted-drag",
+  "split": "holdout",
+  "sim": "ElectronConfiguration",
+  "fix": "d5ebab1",
+  "history": "ElectronConfiguration review finding 2: a touch cancel or a resize mid-drag counted as a drop outside the diagram and deleted the electron.",
+  "strip": [
+    { "file": "src/common/view/OrbitalBoardNode.ts", "from": "      // Pointer: a press without movement is a click;", "to": "      // Keyboard: Space/Enter on the PDOM button;", "with": "" },
+    { "file": "src/common/view/OrbitalBoardNode.ts", "from": "owned.push(drag, keys);", "with": "owned.push(keys);" }
+  ]
+}

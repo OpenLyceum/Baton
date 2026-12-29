@@ -1,0 +1,8 @@
+{
+  "class": "locale-switch-stale",
+  "split": "holdout",
+  "sim": "ParticleZoo",
+  "fix": "f4ae422",
+  "history": "ParticleZoo review finding 10: the panel rebuilt its text when one string changed but read others that changed later.",
+  "strip": [{ "file": "src/hadron-builder/view/HadronResultPanel.ts", "from": "export class HadronResultPanel extends ParticleZooPanel {", "to": "$EOF", "with": "" }]
+}

@@ -138,6 +138,22 @@ new DragListener({
 });
 ```
 
+## `end` also runs when the drag didn't finish
+
+`DragListener` calls `end` for a normal release **and** when the pointer is cancelled, another listener interrupts,
+or Reset All / a dialog calls `interruptSubtreeInput()`. In those cases `event` may be `null` and
+`listener.interrupted` is `true`. A palette or board that places the piece in `end` must check:
+
+```typescript
+end: (event, listener) => {
+  if (event === null || listener.interrupted) {
+    returnToStart();       // never place, drop or count the piece
+    return;
+  }
+  placeAt(event.pointer.point);
+},
+```
+
 ## Re-entrant Property sets from a drag
 
 A handle that writes a `Vector2Property` whose own listener writes it back (a rotatable axis
@@ -176,6 +192,7 @@ Reference: Keystone `src/video-analysis/view/VideoOverlayNodes.ts` (axis tip and
 
 ## Common mistakes
 
+- Placing or committing in `end` without checking `listener.interrupted` → a cancelled touch or a Reset All mid-drag adds an object.
 - Writing **view** pixels into a model `positionProperty` (forgot the `transform`) → object jumps and bounds break.
 - Mouse-only `DragListener` with no keyboard path anywhere → fails accessibility; reach for `RichDragListener`.
 - Recreating the offset math when `positionProperty` + `transform` would have done it for free.

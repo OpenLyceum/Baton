@@ -1,0 +1,8 @@
+{
+  "class": "stale-view",
+  "split": "dev",
+  "sim": "CapacitorLab",
+  "fix": "1a5d856",
+  "history": "CapacitorLab review finding 2 (High): the symbols were linked to three Properties, not to the charge they draw, so changing the separation or the dielectric left the picture wrong.",
+  "strip": [{ "file": "src/common/view/PlateChargeNode.ts", "from": "export class PlateChargeNode extends Node {", "to": "$EOF", "with": "" }]
+}

@@ -66,6 +66,23 @@ describe("skill conformance", () => {
     fs.rmSync(directory, { recursive: true, force: true });
   });
 
+  test("step-back button needs its own name", () => {
+    const control = (options) => ({
+      "src/demo/view/TimeNode.ts": `const t = new TimeControlNode(p, { playPauseStepButtonOptions: { includeStepBackwardButton: true, stepBackwardButtonOptions: { ${options} } } });\n`,
+    });
+    write(control("listener: () => back()"));
+    assert.equal(runCheck()[1]["step-back-name"].status, "gap");
+    write(control("listener: () => back(), accessibleName: a11y.backStringProperty"));
+    assert.equal(runCheck()[1]["step-back-name"].status, "follow");
+  });
+
+  test("a slider with keyboardStep needs shiftKeyboardStep", () => {
+    write({ "src/demo/view/S.ts": "const s = new HSlider(p, r, { keyboardStep: 1 });\n" });
+    assert.equal(runCheck()[1]["slider-shift-step"].status, "gap");
+    write({ "src/demo/view/S.ts": "const s = new HSlider(p, r, { keyboardStep: 1, shiftKeyboardStep: 0.1 });\n" });
+    assert.equal(runCheck()[1]["slider-shift-step"].status, "follow");
+  });
+
   test("template shaped sim follows every probe", () => {
     const [code, probes] = runCheck();
     assert.equal(code, 0);

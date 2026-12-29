@@ -1,0 +1,14 @@
+{
+  "class": "reset-incomplete",
+  "split": "dev",
+  "sim": "VernierScales",
+  "fix": "8605f25",
+  "history": "VernierScales review finding 13 (35 sims have this class): Reset All cleared the checkbox beside it but left \"Show true value\" ticked.",
+  "strip": [
+    { "file": "src/caliper/view/CaliperScreenView.ts", "from": "    const showTrueValueCheckbox = new Checkbox(", "to": "    const snapCheckbox = new Checkbox(", "with": "" },
+    { "file": "src/caliper/view/CaliperScreenView.ts", "from": "          showTrueValueCheckbox,\n          snapCheckbox,\n        ],\n      }),\n      {", "with": "          snapCheckbox,\n        ],\n      }),\n      {" },
+    { "file": "src/caliper/view/CaliperScreenView.ts", "from": "          showTrueValueCheckbox,\n", "with": "" },
+    { "file": "src/caliper/view/CaliperScreenView.ts", "from": "    // No view-side state to reset; everything on screen derives from the model.\n", "with": "    // Nothing yet.\n" },
+    { "file": "src/preferences/VernierScalesPreferencesModel.ts", "from": " * Because these are display preferences", "to": " */", "with": "" }
+  ]
+}

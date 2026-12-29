@@ -1,0 +1,8 @@
+{
+  "class": "whole-screen", "split": "dev", "sim": "PlanetaryConfigurations", "fix": "0461dc0",
+  "history": "PlanetaryConfigurations review findings on Synodic Motion: step-back announced as Step Forward, silent Zero Counter.",
+  "strip": [
+    { "file": "src/synodic/view", "delete": true },
+    { "file": "src/common/view/viewUtils.ts", "from": "/** Play/pause, step back/forward and slow/normal/fast speed", "to": "/**\n * A string Property that follows whichever", "with": "" }
+  ]
+}

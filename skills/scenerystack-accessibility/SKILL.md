@@ -65,6 +65,18 @@ this.levelChangedUtterance = new Utterance({ alert: a11yStrings.levelChangedStri
 descriptionAlertNode.addAccessibleResponse(this.levelChangedUtterance);
 ```
 
+Getting the *content* right matters as much as having a response:
+
+- **Every action button speaks its result**, not only the main interaction: Check, Zero counter, Clear, Jump, Next.
+  The student pressed it and can't see what changed.
+- **Speak on every press.** Announcing from `resultProperty.lazyLink` stays silent when a second answer gives the
+  same verdict. Announce from the button's listener, after the model has updated.
+- **Speak after all derived state is current.** A listener on one Property can run before another is recomputed, so it pairs
+  the new reaction with the old verdict. Announce from the last Property in the chain, or batch with
+  `stepTimer.runOnNextTick`.
+- **Don't announce what didn't happen.** If the action can be refused (bag full, charge already there), branch
+  on the result: say why it was refused, or say nothing.
+
 Centralize this in a small "describer" class that links model Properties → responses, keeping description logic out of the visual nodes.
 
 These responses reach the PDOM only. In a sim with `supportsVoicing: true`, the describer also speaks each one through a Voicing node; see scenerystack-voicing.
@@ -134,6 +146,8 @@ Built-in components (buttons, sliders, drag handles via `RichDragListener`) alre
 - A draggable/clickable node with no `tagName`/`accessibleName` → invisible to keyboard and screen reader.
 - Leaving non-obvious controls without `accessibleHelpText` → screen-reader users have to guess what domain-specific controls or drag handles do.
 - Relying only on `ScreenSummaryContent`'s `currentDetailsContent` with no context responses → screen-reader users hear nothing when interacting with the main controls.
+- An action button whose only effect is visual → silent for a screen-reader user.
+- Announcing success before checking that the action succeeded.
 - Hardcoded English alert text → not localized; use a `StringProperty`.
 - Firing a fresh response on every frame → floods the queue; reuse an `Utterance`.
 - Duplicating key bindings between the `KeyboardListener` and the help dialog → they drift; share `HotkeyData`.

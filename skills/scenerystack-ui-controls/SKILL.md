@@ -41,6 +41,24 @@ const frequencyControl = new NumberControl(
 );
 ```
 
+## Bare sliders: set both keyboard steps
+
+`Slider` / `HSlider` defaults are `keyboardStep` = range/20 and `shiftKeyboardStep` = range/100. Setting only
+`keyboardStep` leaves Shift+arrow at range/100, which may be coarser than your step or land between its
+multiples. Shift is the *fine* step:
+
+```typescript
+new HSlider(property, property.range, {
+  keyboardStep: step,
+  shiftKeyboardStep: fineStep,   // <= keyboardStep, and on the grid that constrainValue snaps to
+  pageKeyboardStep: 5 * step,
+  constrainValue: (value) => roundToInterval(value, fineStep),
+});
+```
+
+If `constrainValue` snaps to `step` itself, use `shiftKeyboardStep: step`; anything smaller rounds back and does nothing.
+`NumberControl` already sets the Shift step to `delta`.
+
 ## Checkbox, radio, combo — pick-a-value
 
 ```typescript
@@ -73,6 +91,40 @@ const timeControl = new TimeControlNode(model.isPlayingProperty, {
   playPauseStepButtonOptions: { stepForwardButtonOptions: { listener: () => model.stepOnce() } },
 });
 ```
+
+`ResetAllButton` only does what its listener does, and `model.reset()` misses view-only Properties. To check: click
+every checkbox, press Reset All, and the screen must look as it did at launch.
+
+### A checkbox whose default comes from Preferences
+
+Don't bind an on-screen checkbox straight to a Preferences Property. Reset All must not change preferences, so
+the box would stay as the student left it. Give the screen its own Property that starts from the preference:
+
+```typescript
+const showValuesProperty = new BooleanProperty(preferences.showValuesProperty.value);
+preferences.showValuesProperty.lazyLink((value) => { showValuesProperty.value = value; });
+// checkbox and readout both use showValuesProperty; in the Reset All listener:
+showValuesProperty.value = preferences.showValuesProperty.value;
+```
+
+Reference: `VernierScales/src/common/view/ScreenDisplayProperty.ts`.
+
+### Name the step-back button
+
+`StepBackwardButton` inherits the name "Step Forward" from its base class, so a screen reader hears two identical
+buttons. SceneryStack has no string for it; add one to every locale file and pass it in:
+
+```typescript
+playPauseStepButtonOptions: {
+  includeStepBackwardButton: true,
+  stepBackwardButtonOptions: {
+    listener: () => model.stepBack(),
+    accessibleName: a11y.stepBackwardStringProperty,
+  },
+},
+```
+
+If the options come from a shared constant, spread it first and keep the `accessibleName` in the final object.
 
 `stepOnce()` above is a sim-owned method, not a framework API: implement it to advance one configured interval while retaining pause, or use the model's existing forced-step path. Verify the actual button callback advances time and state while ordinary paused frames do not. Transport enablement follows retained-history and duration bounds.
 
@@ -126,7 +178,10 @@ Title `Text` nodes still need an explicit `fill` from `textColorProperty`.
 - Re-implementing a slider/checkbox with raw `Rectangle` + `DragListener` instead of using `sun` — loses accessibility, theming, and tweakers.
 - Reaching for a bare `HSlider` when the quantity needs a title and readout — `NumberControl` already bundles them.
 - Forgetting the `ComboBox` list parent → the dropdown is clipped inside a panel.
-- A `ResetAllButton` that resets the model but leaves view-only Properties (e.g. a "show ruler" toggle) stale.
+- A `ResetAllButton` that resets the model but leaves view-only Properties (e.g. a "show ruler" toggle) as the student left it.
+- An on-screen checkbox bound directly to a Preferences Property → Reset All can't restore it without changing the preference.
+- A step-back button without its own `accessibleName` → announced as "Step Forward".
+- `keyboardStep` without `shiftKeyboardStep` → Shift+arrow can jump further than the plain arrow.
 - `new Panel(content, { fill: "#fff" })` instead of `<Prefix>Panel` → breaks projector mode and duplicates chrome.
 - Leaving Checkbox / ComboBox item labels / `NumberControl` title+`numberDisplayOptions` on framework black/white defaults → low contrast on dark default panels (projector mode usually looks fine). Theme them from `*Colors.ts` — see scenerystack-color-profiles.
 

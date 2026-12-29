@@ -1,0 +1,5 @@
+{
+  "class": "whole-screen", "split": "dev", "sim": "ParticleZoo", "fix": "f4ae422",
+  "history": "ParticleZoo review findings 10, 11 and 12 on one screen: mixed languages, focus and feedback gaps, a cancelled drag adds a quark.",
+  "strip": [{ "file": "src/hadron-builder/view", "delete": true }]
+}

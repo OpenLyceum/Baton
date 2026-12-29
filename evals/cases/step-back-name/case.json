@@ -1,0 +1,15 @@
+{
+  "class": "step-back-label",
+  "split": "dev",
+  "sim": "PlanetaryConfigurations",
+  "fix": "0461dc0",
+  "history": "PlanetaryConfigurations review finding 6 (12 sims share it): SceneryStack names both step buttons \"Step Forward\".",
+  "strip": [
+    {
+      "file": "src/common/view/viewUtils.ts",
+      "from": "/** Play/pause, step back/forward and slow/normal/fast speed",
+      "to": "/**\n * A string Property that follows whichever",
+      "with": ""
+    }
+  ]
+}

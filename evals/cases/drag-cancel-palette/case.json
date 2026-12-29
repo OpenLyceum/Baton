@@ -1,0 +1,8 @@
+{
+  "class": "interrupted-drag",
+  "split": "dev",
+  "sim": "ParticleZoo",
+  "fix": "f4ae422",
+  "history": "ParticleZoo review finding 12: a touch cancel mid-drag was treated as a click and added a quark.",
+  "strip": [{ "file": "src/hadron-builder/view/QuarkPaletteNode.ts", "delete": true }]
+}

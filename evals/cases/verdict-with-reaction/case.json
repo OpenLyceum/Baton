@@ -1,0 +1,8 @@
+{
+  "class": "sr-stale-or-wrong",
+  "split": "dev",
+  "sim": "ParticleZoo",
+  "fix": "f4ae422",
+  "history": "ParticleZoo review finding 4 (High): the announcement ran while the reaction text was still the previous one, so a forbidden decay was announced as allowed.",
+  "strip": [{ "file": "src/reaction-court/view/ReactionCourtScreenSummaryContent.ts", "delete": true }]
+}
