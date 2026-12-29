@@ -1,0 +1,14 @@
+{
+  "class": "success-on-noop",
+  "split": "dev",
+  "sim": "ElectricFieldMapper",
+  "fix": "a5fa7d9",
+  "history": "ElectricFieldMapper review finding 5 (6 sims share it): the model refused the request, but the view announced success anyway.",
+  "strip": [
+    { "file": "src/explore/view/VoltmeterNode.ts", "from": "    const plotButton = new RectangularPushButton({", "to": "    const buttons = new HBox(", "with": "" },
+    { "file": "src/explore/view/VoltmeterNode.ts", "from": "children: [clearButton, plotButton]", "with": "children: [clearButton]" },
+    { "file": "src/explore/view/VoltmeterNode.ts", "from": "      plotButton.enabled = model.charges.length > 0;\n", "with": "" },
+    { "file": "src/explore/view/VoltmeterNode.ts", "from": "import { RectangularPushButton } from \"scenerystack/sun\";\n", "with": "" },
+    { "file": "src/explore/view/VoltmeterNode.ts", "from": "/** A small pencil, drawn tip-down-left", "to": "/** Static picture of the voltmeter", "with": "" }
+  ]
+}

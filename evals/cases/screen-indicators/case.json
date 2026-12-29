@@ -1,0 +1,5 @@
+{
+  "class": "whole-screen", "split": "dev", "sim": "TitrationLab", "fix": "9be1add",
+  "history": "TitrationLab review finding 2 on the whole screen it came from.",
+  "strip": [{ "file": "src/indicators/view", "delete": true }]
+}

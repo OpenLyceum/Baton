@@ -1,0 +1,7 @@
+{
+  "description": "The working trees as they are now: this Baton checkout, and the .github and superproject checkouts named by EVAL_GITHUB_DIR and EVAL_ROOT_DIR (default: the ones beside it). Edit skills and AGENTS.md there, then run.",
+  "Baton": "worktree",
+  ".github": "worktree",
+  "root": "worktree",
+  "plugin": "workspace"
+}

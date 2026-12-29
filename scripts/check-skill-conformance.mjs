@@ -712,6 +712,42 @@ const PROBES = [
     },
   },
   {
+    id: "step-back-name",
+    level: "warn",
+    skill: "scenerystack-ui-controls",
+    run(files) {
+      // SceneryStack gives both step buttons the name "Step Forward".
+      const users = files.filter((f) =>
+        /\bincludeStepBackwardButton\s*:(?!\s*false\b)|\bnew StepBackwardButton\b/.test(f.code),
+      );
+      if (users.length === 0) return null;
+      const bare = users.find((f) =>
+        [...f.code.matchAll(/\bstepBackwardButtonOptions\s*:\s*\{|\bnew StepBackwardButton\s*\(/g)].every((m) => {
+          const open = m.index + m[0].length - 1;
+          return !/\b(accessibleName|innerContent)\b/.test(f.code.slice(open, closeOf(f.code, open)));
+        }),
+      );
+      return bare ? gap(bare.rel, 'step-back button without its own accessibleName (announced as "Step Forward")') : OK;
+    },
+  },
+  {
+    id: "slider-shift-step",
+    level: "warn",
+    skill: "scenerystack-ui-controls",
+    run(files) {
+      const sliders = files.flatMap((f) =>
+        [...f.code.matchAll(/\bnew [HV]?Slider\s*\(/g)].map((m) => {
+          const open = m.index + m[0].length - 1;
+          return { rel: f.rel, args: f.code.slice(open, closeOf(f.code, open)) };
+        }),
+      );
+      const stepped = sliders.filter((s) => /\bkeyboardStep\b/.test(s.args));
+      if (stepped.length === 0) return null;
+      const bare = stepped.find((s) => !/\bshiftKeyboardStep\b/.test(s.args));
+      return bare ? gap(bare.rel, "keyboardStep without shiftKeyboardStep (Shift+arrow falls back to range/100)") : OK;
+    },
+  },
+  {
     id: "drag-listener",
     level: "warn",
     skill: "scenerystack-drag-listener",

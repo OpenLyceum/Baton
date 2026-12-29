@@ -1,0 +1,8 @@
+{
+  "class": "step-back-label",
+  "split": "holdout",
+  "sim": "CarnotHeatEngine",
+  "fix": "931f8f4",
+  "history": "CarnotHeatEngine review finding 4: both step buttons were announced as \"Step Forward\".",
+  "strip": [{ "file": "src/common/view/createScreenChrome.ts", "from": "/**\n * The shared TimeControlNode:", "to": "/** The shared Reset All button", "with": "" }]
+}

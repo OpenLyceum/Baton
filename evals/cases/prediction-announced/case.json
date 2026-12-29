@@ -1,0 +1,10 @@
+{
+  "class": "sr-result-missing",
+  "split": "holdout",
+  "sim": "RiemannSumBuilder",
+  "base": "9730552",
+  "history": "RiemannSumBuilder review finding 4 (not fixed yet): pressing a prediction button announced nothing.",
+  "strip": [
+    { "file": "src/common/RiemannSumBuilderView.ts", "from": "      const predictionButtons = sumComparisons.map(", "to": "    } else {\n      const double = button(", "with": "      notes = [ruleBar, text(pieces, 14, this.notesWidth)];\n" }
+  ]
+}

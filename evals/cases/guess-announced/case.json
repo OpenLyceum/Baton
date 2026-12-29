@@ -1,0 +1,20 @@
+{
+  "class": "sr-result-missing",
+  "split": "dev",
+  "sim": "ContourExplorer",
+  "fix": "d21b2ce",
+  "history": "ContourExplorer review finding 2 (72 sims have this class): the answer to the screen's main task was visible text only, so a screen-reader user was never told.",
+  "strip": [
+    {
+      "file": "src/explore/view/ExploreScreenView.ts",
+      "from": "    // Predict, then reveal: the student aims u uphill",
+      "to": "    const listParent = new Node();",
+      "with": "    const revealCheckbox = checkbox(s.revealStringProperty, revealProperty);\n"
+    },
+    { "file": "src/explore/view/ExploreScreenView.ts", "from": "          guessBox,\n", "with": "" },
+    { "file": "src/explore/view/ExploreScreenView.ts", "from": "        revealGateMultilink.dispose();\n        guessBox.dispose();\n", "with": "" },
+    { "file": "src/explore/view/ExploreScreenView.ts", "from": "/** A guess within this many degrees", "to": "export class ExploreScreenView", "with": "" },
+    { "file": "src/explore/view/ExploreScreenView.ts", "from": "const { predictFirstProperty, showColorMapProperty } = preferences;", "with": "const { showColorMapProperty } = preferences;" },
+    { "file": "src/explore/view/ExploreScreenView.ts", "from": "  arrow,\n  button,\n", "with": "  arrow,\n" }
+  ]
+}

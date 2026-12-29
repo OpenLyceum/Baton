@@ -1,0 +1,7 @@
+{
+  "description": "What agents actually saw when the defects were written: main before this eval existed, and the plugin cache installed on 2026-11-16.",
+  "Baton": "e6f26e0",
+  ".github": "e615d85",
+  "root": "7aeb10d",
+  "plugin": "installed"
+}

@@ -1,0 +1,8 @@
+{
+  "class": "locale-switch-stale",
+  "split": "dev",
+  "sim": "TitrationLab",
+  "fix": "9be1add",
+  "history": "TitrationLab review finding 2: the table listed only some of the strings it read, so a language switch left mixed text.",
+  "strip": [{ "file": "src/indicators/view/ChooseIndicatorNode.ts", "delete": true }]
+}

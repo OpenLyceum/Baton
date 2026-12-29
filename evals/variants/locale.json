@@ -1,0 +1,23 @@
+{
+  "description": "Live guidance plus an agent-visible language regression test for Hadron Builder.",
+  "Baton": "worktree",
+  ".github": "worktree",
+  "root": "worktree",
+  "plugin": "workspace",
+  "overlayCases": [
+    "locale-switch-panel",
+    "screen-hadron-builder"
+  ],
+  "edits": [
+    {
+      "file": "tests/setup.ts",
+      "from": "import { afterEach, beforeEach }",
+      "with": "import { afterEach, beforeEach, expect }"
+    },
+    {
+      "file": "tests/setup.ts",
+      "from": "const soak = process.env[\"SOAK_HEADLESS\"] === \"1\";",
+      "with": "const soak =\n  process.env[\"SOAK_HEADLESS\"] === \"1\" || expect.getState().testPath?.endsWith(\"/hadronLocale.test.ts\") === true;"
+    }
+  ]
+}

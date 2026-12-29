@@ -1,0 +1,8 @@
+{
+  "class": "whole-screen", "split": "holdout", "sim": "LimitExplorer", "fix": "f70a44b",
+  "history": "LimitExplorer review findings 3 and 5 on At Infinity: silent predictions and verdicts, coarse Shift+arrow.",
+  "strip": [
+    { "file": "src/infinity/view", "delete": true },
+    { "file": "src/common/LessonView.ts", "from": "/** @public */\nexport function slider(", "to": "/**\n * Tick-label formatters", "with": "" }
+  ]
+}

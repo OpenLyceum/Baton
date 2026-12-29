@@ -1,0 +1,8 @@
+{
+  "class": "shift-arrow",
+  "split": "holdout",
+  "sim": "LimitExplorer",
+  "fix": "f70a44b",
+  "history": "LimitExplorer review finding 5: Shift+arrow moved δ ten times farther than the plain arrow, the reverse of what the keyboard help says.",
+  "strip": [{ "file": "src/common/LessonView.ts", "from": "/** @public */\nexport function slider(", "to": "/**\n * Tick-label formatters", "with": "" }]
+}

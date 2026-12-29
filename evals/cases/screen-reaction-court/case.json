@@ -1,0 +1,5 @@
+{
+  "class": "whole-screen", "split": "holdout", "sim": "ParticleZoo", "fix": "f4ae422",
+  "history": "ParticleZoo review findings 4 and 10 on Reaction Court: false physics spoken, mixed languages.",
+  "strip": [{ "file": "src/reaction-court/view", "delete": true }]
+}

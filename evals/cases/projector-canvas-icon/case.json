@@ -1,0 +1,8 @@
+{
+  "class": "stale-view",
+  "split": "dev",
+  "sim": "HRDiagram",
+  "fix": "8b538c3",
+  "history": "HRDiagram review finding 10: the canvas legend marker was painted once and kept its old colours in projector mode.",
+  "strip": [{ "file": "src/common/view/MarkerIconNode.ts", "delete": true }]
+}

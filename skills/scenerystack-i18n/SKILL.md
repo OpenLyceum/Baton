@@ -92,6 +92,32 @@ preferencesModel: new PreferencesModel({
 
 This only works if every visible string is a `StringProperty` passed to its node (never `.value`). Concatenated or cached strings won't update — another reason to use `PatternStringProperty`.
 
+## Text computed from several strings
+
+A `DerivedProperty` or `Multilink` that builds text re-runs only when a **listed** dependency changes. Every
+string it reads through `.value`, including a name found by id or a unit inside a helper, has to be listed, or
+the text mixes two languages after a switch:
+
+```typescript
+// WRONG: stays "Reactif limitant: ..." with the species still in English
+new DerivedProperty([model.limitingProperty], (id) => fillIn(pattern.value, { name: names[id].value }));
+
+// RIGHT: use DerivedProperty.deriveAny when the list is built at runtime
+DerivedProperty.deriveAny([model.limitingProperty, pattern, ...Object.values(names)], () =>
+  fillIn(pattern.value, { name: names[model.limitingProperty.value].value }),
+);
+```
+
+The same goes for tables, combo-box items and accessible names rebuilt in a `link`: link the strings too.
+A locale change can update the format string before the name. Listening to one translated string as a signal
+to reread the others can leave the old name in the new sentence.
+
+For a regression test, display a result whose name changes across translations. Keep the same view and model
+while switching through two translations and back. After each switch compare the visible labels with a fresh
+view in the same state and locale. Assert that at least one translated label differs from the original so a
+disabled locale switch cannot pass. Restore the original locale in `finally`. Fleet tests can opt into real
+locale switching with `SOAK_HEADLESS=1 npm test -- <test-file>` when their setup supports it.
+
 ## Rules
 
 - Edit **all** locale files together; never let them drift.
@@ -104,6 +130,7 @@ This only works if every visible string is a `StringProperty` passed to its node
 - Adding a key to `strings_en.json` only → `npm run check` fails (good — fix the other files).
 - `` `${value} m/s` `` or `label + unit` → not translatable; use a pattern string.
 - `pattern.replace("{{x}}", …)` by hand → use `StringUtils.fillIn` (or `PatternStringProperty`); the `no-manual-placeholder-replace` Biome plugin flags it.
+- A `DerivedProperty` that reads a `StringProperty` it doesn't list → half the sentence stays in the old language.
 - Caching `stringProperty.value` once at construction → text won't follow a locale change.
 
 Related skills: scenerystack-strings, scenerystack-preferences.

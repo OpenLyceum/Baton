@@ -1,0 +1,15 @@
+{
+  "class": "shift-arrow",
+  "split": "dev",
+  "sim": "ContourExplorer",
+  "fix": "d21b2ce",
+  "history": "ContourExplorer review finding 8 (8 sims share it): the slider set keyboardStep only, so Shift+arrow used 1/100 of the range, off the step grid or larger than the plain step.",
+  "strip": [
+    {
+      "file": "src/common/LabView.ts",
+      "from": "export function slider(",
+      "to": "export function checkbox(",
+      "with": ""
+    }
+  ]
+}
