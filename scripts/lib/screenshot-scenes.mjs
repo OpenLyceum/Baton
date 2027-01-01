@@ -1,6 +1,16 @@
 // Catalog defaults. An explicit --screen always wins. Each setup runs inside
 // Chromium against the same model or controls the learner manipulates.
 export const screenshotScenes = {
+  NonInertialReferenceFrames: {
+    screen: 2,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      model.showForcesProperty.value = true;
+      model.showMarkProperty.value = true;
+      model.prediction.choiceProperty.value = "right";
+      model.clock.advance(1.15);
+    },
+  },
   OpticsLab: {
     screen: 3,
     setup() {
