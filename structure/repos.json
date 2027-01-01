@@ -2616,6 +2616,42 @@
       "private": true
     },
     {
+      "name": "NonInertialReferenceFrames",
+      "displayName": "Non-Inertial Reference Frames",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Watch the same motion from the ground and from an accelerating train or a turntable, and find out when inertial forces such as the Coriolis force are needed to explain it.",
+      "deployedUrl": "https://openlyceum.github.io/NonInertialReferenceFrames",
+      "physicsTopics": [
+        "reference frames",
+        "Coriolis force",
+        "centrifugal force",
+        "kinematics"
+      ],
+      "screens": [
+        {
+          "id": "train",
+          "title": "Train"
+        },
+        {
+          "id": "turntable",
+          "title": "Turntable"
+        },
+        {
+          "id": "target",
+          "title": "Target"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "NuclideChart",
       "displayName": "Nuclide Chart",
       "type": "simulation",
