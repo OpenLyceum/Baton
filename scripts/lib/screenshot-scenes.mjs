@@ -1,6 +1,19 @@
 // Catalog defaults. An explicit --screen always wins. Each setup runs inside
 // Chromium against the same model or controls the learner manipulates.
 export const screenshotScenes = {
+  IsingModel: {
+    screen: 2,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      model.makeSweeps(40);
+      model.takeSnapshot();
+      model.makeSweeps(160);
+      model.takeSnapshot();
+      model.temperatureProperty.value = 2.3;
+      model.makeSweeps(600);
+      model.takeSnapshot();
+    },
+  },
   NonInertialReferenceFrames: {
     screen: 2,
     setup() {

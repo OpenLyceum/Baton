@@ -1853,6 +1853,41 @@
       "shortDescription": "Michelson, Mach-Zehnder, and Fabry-Perot interferometers: optical path length, phase, coherence, and interference fringes."
     },
     {
+      "name": "IsingModel",
+      "displayName": "Ising Model",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Flip spins on a square lattice, watch magnetic domains grow as it cools, and estimate the temperature of its phase transition from fluctuations.",
+      "deployedUrl": "https://openlyceum.github.io/IsingModel",
+      "physicsTopics": [
+        "statistical mechanics",
+        "magnetism",
+        "phase transitions"
+      ],
+      "screens": [
+        {
+          "id": "neighbors",
+          "title": "Neighbors"
+        },
+        {
+          "id": "domains",
+          "title": "Domains"
+        },
+        {
+          "id": "transition",
+          "title": "Transition"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "Keystone",
       "displayName": "Keystone",
       "type": "tool",
