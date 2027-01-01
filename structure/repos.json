@@ -1366,6 +1366,46 @@
       "shortDescription": "Spatial Fourier transforms with a lens: edit apertures and Fourier-plane filters in a 4f optical system and watch the image rebuild."
     },
     {
+      "name": "GaussLaw",
+      "displayName": "Gauss's Law",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Tilt, reshape, and overlap closed surfaces around electric charges to find out what total electric flux reveals about the charge inside.",
+      "deployedUrl": "https://openlyceum.github.io/GaussLaw",
+      "physicsTopics": [
+        "Gauss law",
+        "electric flux",
+        "electrostatics",
+        "electric field"
+      ],
+      "screens": [
+        {
+          "id": "surface-patch",
+          "title": "Surface Patch"
+        },
+        {
+          "id": "closed-surface",
+          "title": "Closed Surface"
+        },
+        {
+          "id": "deform",
+          "title": "Deform"
+        },
+        {
+          "id": "mystery-charges",
+          "title": "Mystery Charges"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "GravitationalLensing",
       "displayName": "Gravitational Lensing",
       "type": "simulation",
