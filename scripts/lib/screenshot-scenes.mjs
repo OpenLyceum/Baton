@@ -49,6 +49,17 @@ export const screenshotScenes = {
       return video?.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !video.seeking && video.currentTime > 1.6;
     },
   },
+  Brachistochrone: {
+    screen: 3,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      [0.6, 1.2, 1.7, 1.95, 1.95].forEach((depth, i) => {
+        model.depthProperties[i].value = depth;
+      });
+      model.alwaysShowFastestProperty.value = true;
+      model.clock.advance(0.75);
+    },
+  },
   ComputedTomography: {
     screen: 3,
     setup() {
