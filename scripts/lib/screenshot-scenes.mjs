@@ -49,6 +49,13 @@ export const screenshotScenes = {
       return video?.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !video.seeking && video.currentTime > 1.6;
     },
   },
+  ComputedTomography: {
+    screen: 3,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      model.viewCountProperty.value = 32;
+    },
+  },
   HeatTransfer: {
     screen: 1,
     webgpu: true,
