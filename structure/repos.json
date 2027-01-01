@@ -624,6 +624,46 @@
       "private": true
     },
     {
+      "name": "ComputedTomography",
+      "displayName": "Computed Tomography",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Measure how X-rays fade through hidden objects, then combine the measurements from many angles to reconstruct a slice and find what is inside.",
+      "deployedUrl": "https://openlyceum.github.io/ComputedTomography",
+      "physicsTopics": [
+        "computed tomography",
+        "X-ray attenuation",
+        "medical imaging",
+        "image reconstruction"
+      ],
+      "screens": [
+        {
+          "id": "attenuation",
+          "title": "Attenuation"
+        },
+        {
+          "id": "projections",
+          "title": "Projections"
+        },
+        {
+          "id": "reconstruction",
+          "title": "Reconstruction"
+        },
+        {
+          "id": "exposure-budget",
+          "title": "Exposure Budget"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "ContourExplorer",
       "displayName": "Contour Explorer",
       "type": "simulation",
