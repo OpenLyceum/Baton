@@ -3562,6 +3562,46 @@
       "private": true
     },
     {
+      "name": "SamplingAndAliasing",
+      "displayName": "Sampling and Aliasing",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Sample wheels, waves, and stripe patterns to see how measuring too slowly disguises one frequency as another, and how to tell them apart.",
+      "deployedUrl": "https://openlyceum.github.io/SamplingAndAliasing",
+      "physicsTopics": [
+        "sampling",
+        "aliasing",
+        "waves",
+        "signal processing"
+      ],
+      "screens": [
+        {
+          "id": "wagon-wheel",
+          "title": "Wagon Wheel"
+        },
+        {
+          "id": "lookalike-waves",
+          "title": "Lookalike Waves"
+        },
+        {
+          "id": "filter-first",
+          "title": "Filter First"
+        },
+        {
+          "id": "moire",
+          "title": "Moiré"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "SceneryStackTemplate",
       "displayName": "SceneryStack Template",
       "type": "template",
