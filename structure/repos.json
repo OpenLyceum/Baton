@@ -284,6 +284,42 @@
       ]
     },
     {
+      "name": "Brachistochrone",
+      "displayName": "Brachistochrone",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Race beads down tracks of different shapes to find out why the shortest path is not the fastest, and which curve is.",
+      "deployedUrl": "https://openlyceum.github.io/Brachistochrone",
+      "physicsTopics": [
+        "brachistochrone",
+        "cycloid",
+        "kinematics",
+        "energy conservation"
+      ],
+      "screens": [
+        {
+          "id": "race",
+          "title": "Race"
+        },
+        {
+          "id": "shape",
+          "title": "Shape"
+        },
+        {
+          "id": "cycloid",
+          "title": "Cycloid"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "CalorimetryLab",
       "displayName": "Calorimetry Lab",
       "type": "simulation",
