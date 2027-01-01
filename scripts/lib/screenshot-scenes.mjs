@@ -1,6 +1,17 @@
 // Catalog defaults. An explicit --screen always wins. Each setup runs inside
 // Chromium against the same model or controls the learner manipulates.
 export const screenshotScenes = {
+  PIDController: {
+    screen: 2,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      model.disturbanceProperty.value = "lid";
+      model.integralGainProperty.value = 0.4;
+      model.player.clock.advance(240);
+      model.derivativeGainProperty.value = 200;
+      model.player.clock.advance(240);
+    },
+  },
   IsingModel: {
     screen: 2,
     setup() {

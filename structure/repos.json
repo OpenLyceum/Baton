@@ -3012,6 +3012,41 @@
       "shortDescription": "Photons as particles: Compton scattering, X-ray bremsstrahlung and characteristic lines, pair production, and e\u207ae\u207b annihilation with a PET ring."
     },
     {
+      "name": "PIDController",
+      "displayName": "PID Controller",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Tune a controller that holds a cup of water at a target temperature, and find out what the proportional, integral and derivative terms each do when heat leaks away, the sensor lags and the power is limited.",
+      "deployedUrl": "https://openlyceum.github.io/PIDController",
+      "physicsTopics": [
+        "feedback control",
+        "PID controller",
+        "thermal physics"
+      ],
+      "screens": [
+        {
+          "id": "proportional",
+          "title": "Proportional"
+        },
+        {
+          "id": "integral-derivative",
+          "title": "Integral and Derivative"
+        },
+        {
+          "id": "stress-test",
+          "title": "Stress Test"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "PlanetaryConfigurations",
       "displayName": "Planetary Configurations",
       "type": "simulation",
