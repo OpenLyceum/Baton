@@ -4593,6 +4593,41 @@
       "shortDescription": "Forces, friction, and energy on an inclined plane with live charts and playback \u2014 a SceneryStack port of PhET The Ramp."
     },
     {
+      "name": "ThinFilmInterference",
+      "displayName": "Thin Film Interference",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Watch which reflections flip a wave, match the colors of a soap film to its thickness, and design a coating that stops glass from reflecting.",
+      "deployedUrl": "https://openlyceum.github.io/ThinFilmInterference",
+      "physicsTopics": [
+        "thin-film interference",
+        "reflection",
+        "wave optics"
+      ],
+      "screens": [
+        {
+          "id": "reflections",
+          "title": "Reflections"
+        },
+        {
+          "id": "wedge",
+          "title": "Wedge"
+        },
+        {
+          "id": "coating",
+          "title": "Coating"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "TitrationLab",
       "displayName": "Titration Lab",
       "type": "simulation",
