@@ -2081,6 +2081,41 @@
       "shortDescription": "Explore 2D position, velocity, and acceleration vectors by driving a ladybug with motion traces and playback \u2014 a SceneryStack port of PhET Ladybug Motion 2D."
     },
     {
+      "name": "LaserCooling",
+      "displayName": "Laser Cooling",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Find out which atoms a laser beam pushes, balance two beams so that they slow atoms down, and search for the coldest gas that the method can reach.",
+      "deployedUrl": "https://openlyceum.github.io/LaserCooling",
+      "physicsTopics": [
+        "laser cooling",
+        "Doppler effect",
+        "atomic physics"
+      ],
+      "screens": [
+        {
+          "id": "one-beam",
+          "title": "One Beam"
+        },
+        {
+          "id": "opposing-beams",
+          "title": "Opposing Beams"
+        },
+        {
+          "id": "ensemble",
+          "title": "Ensemble"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "Lasers",
       "displayName": "Lasers",
       "type": "simulation",
