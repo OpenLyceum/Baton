@@ -1,6 +1,28 @@
 // Catalog defaults. An explicit --screen always wins. Each setup runs inside
 // Chromium against the same model or controls the learner manipulates.
 export const screenshotScenes = {
+  LaserCooling: {
+    screen: 2,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      model.detuningProperty.value = -5;
+      model.rightPowerProperty.value = 100;
+      for (const [velocity, time] of [
+        [10, 4.1],
+        [-10, 4.1],
+        [7, 4.1],
+        [-6, 1],
+      ]) {
+        model.startVelocityProperty.value = velocity;
+        model.release();
+        for (let i = 0; i < time / 0.05; i++) {
+          model.advance(0.05);
+        }
+      }
+      model.check();
+      model.timer.isPlayingProperty.value = false;
+    },
+  },
   FranckHertz: {
     screen: 2,
     setup() {
