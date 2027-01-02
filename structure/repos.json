@@ -250,6 +250,41 @@
       "status": "active"
     },
     {
+      "name": "BellInequality",
+      "displayName": "Bell's Inequality",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Count entangled photon pairs behind two polarizers, write instruction cards that try to imitate them, and run the CHSH test that tells the two apart.",
+      "deployedUrl": "https://openlyceum.github.io/BellInequality",
+      "physicsTopics": [
+        "quantum-mechanics",
+        "entanglement",
+        "polarization"
+      ],
+      "screens": [
+        {
+          "id": "pairs",
+          "title": "Pairs"
+        },
+        {
+          "id": "local-model",
+          "title": "Local Model"
+        },
+        {
+          "id": "quantum-test",
+          "title": "Quantum Test"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "BiomechanicsArm",
       "displayName": "Biomechanics Arm",
       "type": "simulation",
