@@ -4499,6 +4499,42 @@
       "shortDescription": "Find exoplanets with the transit method: dimming starlight, orbital alignment, reading light curves, real Kepler and TESS data, and planet densities."
     },
     {
+      "name": "TransmissionLines",
+      "displayName": "Transmission Lines",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Send pulses down a cable, time them, read echoes from the far end, and find a hidden fault from the echo alone.",
+      "deployedUrl": "https://openlyceum.github.io/TransmissionLines",
+      "physicsTopics": [
+        "transmission lines",
+        "reflection coefficient",
+        "impedance matching",
+        "time-domain reflectometry"
+      ],
+      "screens": [
+        {
+          "id": "pulse",
+          "title": "Pulse"
+        },
+        {
+          "id": "termination",
+          "title": "Termination"
+        },
+        {
+          "id": "cable-fault",
+          "title": "Cable Fault"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "VariableStarPhotometry",
       "displayName": "Variable Star Photometry",
       "type": "simulation",
