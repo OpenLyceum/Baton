@@ -1,6 +1,16 @@
 // Catalog defaults. An explicit --screen always wins. Each setup runs inside
 // Chromium against the same model or controls the learner manipulates.
 export const screenshotScenes = {
+  ThinFilmInterference: {
+    screen: 2,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      model.lightProperty.value = "white";
+      model.sampleNumberProperty.value = 2;
+      model.probeThicknessProperty.value = 390;
+      model.check();
+    },
+  },
   NeutrinoOscillations: {
     screen: 2,
     setup() {
