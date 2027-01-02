@@ -4340,6 +4340,42 @@
       "shortDescription": "Stern\u2013Gerlach spin lab: chain magnets, analyzers, and counters for spin-\u00bd and spin-1 atoms and compare counts with quantum theory."
     },
     {
+      "name": "TaylorSeries",
+      "displayName": "Taylor Series",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "mathematics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Match a function with a polynomial, measure where the match is good enough, and find out where more terms help and where they make it worse.",
+      "deployedUrl": "https://openlyceum.github.io/TaylorSeries",
+      "physicsTopics": [
+        "taylor series",
+        "polynomial approximation",
+        "convergence",
+        "derivatives"
+      ],
+      "screens": [
+        {
+          "id": "local-match",
+          "title": "Local Match"
+        },
+        {
+          "id": "order",
+          "title": "Order"
+        },
+        {
+          "id": "convergence",
+          "title": "Convergence"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "TheRamp",
       "displayName": "The Ramp",
       "type": "simulation",

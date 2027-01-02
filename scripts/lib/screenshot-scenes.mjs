@@ -1,6 +1,19 @@
 // Catalog defaults. An explicit --screen always wins. Each setup runs inside
 // Chromium against the same model or controls the learner manipulates.
 export const screenshotScenes = {
+  TaylorSeries: {
+    screen: 2,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      const ends = { 1: 0.85, 3: 1.65, 5: 2.45, 7: 3.2 };
+      for (const [degree, end] of Object.entries(ends)) {
+        model.degreeProperty.value = Number(degree);
+        model.leftEndProperty.value = -end;
+        model.rightEndProperty.value = end;
+        model.check();
+      }
+    },
+  },
   TransmissionLines: {
     screen: 1,
     setup() {
