@@ -1,6 +1,14 @@
 // Catalog defaults. An explicit --screen always wins. Each setup runs inside
 // Chromium against the same model or controls the learner manipulates.
 export const screenshotScenes = {
+  WheatstoneBridge: {
+    screen: 2,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      model.configurationProperty.value = "half";
+      model.configurationProperty.value = "full";
+    },
+  },
   ThinFilmInterference: {
     screen: 2,
     setup() {
