@@ -1,6 +1,23 @@
 // Catalog defaults. An explicit --screen always wins. Each setup runs inside
 // Chromium against the same model or controls the learner manipulates.
 export const screenshotScenes = {
+  FranckHertz: {
+    screen: 2,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      model.retardingVoltageProperty.value = 0.5;
+      model.sweep();
+      model.retardingVoltageProperty.value = 1.5;
+      model.sweep();
+      model.voltageProperty.value = 18;
+      for (let i = 0; i < 200; i++) {
+        model.advance(0.05);
+      }
+      model.lossCountProperty.value = 3;
+      model.check();
+      model.timer.isPlayingProperty.value = false;
+    },
+  },
   HallEffect: {
     screen: 2,
     setup() {
