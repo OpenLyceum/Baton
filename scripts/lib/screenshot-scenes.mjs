@@ -1,6 +1,16 @@
 // Catalog defaults. An explicit --screen always wins. Each setup runs inside
 // Chromium against the same model or controls the learner manipulates.
 export const screenshotScenes = {
+  GalaxyRotationCurves: {
+    screen: 1,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      model.slitAngleProperty.value = 25;
+      model.tiltProperty.value = 68;
+      model.showCorrectedProperty.value = true;
+      model.check();
+    },
+  },
   MillikanOilDrop: {
     screen: 2,
     setup() {
