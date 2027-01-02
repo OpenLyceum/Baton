@@ -4838,6 +4838,41 @@
       "shortDescription": "Real-time voice and sound analysis: compose harmonics, inspect live microphone waveforms and spectra, and explore vocal formants."
     },
     {
+      "name": "WheatstoneBridge",
+      "displayName": "Wheatstone Bridge",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Balance a bridge to identify an unknown resistor, compare detector sensitivity, and measure strain while compensating for temperature drift.",
+      "deployedUrl": "https://openlyceum.github.io/WheatstoneBridge",
+      "physicsTopics": [
+        "circuits",
+        "resistance",
+        "measurement"
+      ],
+      "screens": [
+        {
+          "id": "null",
+          "title": "Null"
+        },
+        {
+          "id": "sensitivity",
+          "title": "Sensitivity"
+        },
+        {
+          "id": "strain-gauge",
+          "title": "Strain Gauge"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "Zenith",
       "displayName": "Zenith",
       "type": "simulation",
