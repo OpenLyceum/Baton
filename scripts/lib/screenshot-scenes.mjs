@@ -1,6 +1,17 @@
 // Catalog defaults. An explicit --screen always wins. Each setup runs inside
 // Chromium against the same model or controls the learner manipulates.
 export const screenshotScenes = {
+  TransmissionLines: {
+    screen: 1,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      model.probe2Property.value = 80;
+      model.cursorTimeProperty.value = 115;
+      model.speedEstimateProperty.value = 0.2;
+      model.clock.advance(450);
+      model.check();
+    },
+  },
   GalaxyRotationCurves: {
     screen: 1,
     setup() {
