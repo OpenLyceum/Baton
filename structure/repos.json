@@ -2816,6 +2816,41 @@
       "shortDescription": "Explore 1D kinematics and position, velocity, and acceleration graphs \u2014 a SceneryStack port of PhET Moving Man."
     },
     {
+      "name": "NeutrinoOscillations",
+      "displayName": "Neutrino Oscillations",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Predict how many neutrinos can change flavor, find detectors that see the same share survive, and fit simulated event counts to measure the mixing and the mass splitting.",
+      "deployedUrl": "https://openlyceum.github.io/NeutrinoOscillations",
+      "physicsTopics": [
+        "neutrino oscillations",
+        "quantum mechanics",
+        "particle physics"
+      ],
+      "screens": [
+        {
+          "id": "mixing",
+          "title": "Mixing"
+        },
+        {
+          "id": "baseline",
+          "title": "Baseline"
+        },
+        {
+          "id": "fit",
+          "title": "Fit"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "NewtonsSecondLaw",
       "displayName": "Newton's Second Law",
       "type": "simulation",
@@ -4556,6 +4591,41 @@
       "deployedUrl": "https://openlyceum.github.io/TheRamp",
       "status": "active",
       "shortDescription": "Forces, friction, and energy on an inclined plane with live charts and playback \u2014 a SceneryStack port of PhET The Ramp."
+    },
+    {
+      "name": "ThinFilmInterference",
+      "displayName": "Thin Film Interference",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Watch which reflections flip a wave, match the colors of a soap film to its thickness, and design a coating that stops glass from reflecting.",
+      "deployedUrl": "https://openlyceum.github.io/ThinFilmInterference",
+      "physicsTopics": [
+        "thin-film interference",
+        "reflection",
+        "wave optics"
+      ],
+      "screens": [
+        {
+          "id": "reflections",
+          "title": "Reflections"
+        },
+        {
+          "id": "wedge",
+          "title": "Wedge"
+        },
+        {
+          "id": "coating",
+          "title": "Coating"
+        }
+      ],
+      "status": "active"
     },
     {
       "name": "TitrationLab",
