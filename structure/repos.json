@@ -1716,6 +1716,41 @@
       "shortDescription": "Compare circumstellar and galactic habitable zones with orbiting planets \u2014 a SceneryStack port of the NAAP Habitable Zones lab."
     },
     {
+      "name": "HallEffect",
+      "displayName": "Hall Effect",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Watch a magnetic field push charge carriers to one side of a slab, and use the Hall voltage to find their sign, drift speed and density.",
+      "deployedUrl": "https://openlyceum.github.io/HallEffect",
+      "physicsTopics": [
+        "hall effect",
+        "magnetic force",
+        "semiconductors"
+      ],
+      "screens": [
+        {
+          "id": "drift",
+          "title": "Drift"
+        },
+        {
+          "id": "balance",
+          "title": "Balance"
+        },
+        {
+          "id": "unknown-sample",
+          "title": "Unknown Sample"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "HarmonicMotion",
       "displayName": "Harmonic Motion",
       "type": "simulation",

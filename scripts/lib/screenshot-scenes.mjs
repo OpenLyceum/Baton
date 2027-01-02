@@ -1,6 +1,22 @@
 // Catalog defaults. An explicit --screen always wins. Each setup runs inside
 // Chromium against the same model or controls the learner manipulates.
 export const screenshotScenes = {
+  HallEffect: {
+    screen: 2,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      model.widthProperty.value = 8;
+      model.currentProperty.value = 20;
+      model.advance(1);
+      model.isFieldOnProperty.value = true;
+      for (let i = 0; i < 100; i++) {
+        model.advance(0.05);
+      }
+      model.estimateProperty.value = 31;
+      model.check();
+      model.timer.isPlayingProperty.value = false;
+    },
+  },
   BellInequality: {
     screen: 3,
     setup() {
