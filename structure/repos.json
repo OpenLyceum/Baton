@@ -1477,6 +1477,41 @@
       "shortDescription": "Spatial Fourier transforms with a lens: edit apertures and Fourier-plane filters in a 4f optical system and watch the image rebuild."
     },
     {
+      "name": "FranckHertz",
+      "displayName": "Franck–Hertz Experiment",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Send electrons through a gas, find where they lose energy to its atoms, and use the dips in the current to identify an unknown gas.",
+      "deployedUrl": "https://openlyceum.github.io/FranckHertz",
+      "physicsTopics": [
+        "franck-hertz experiment",
+        "energy levels",
+        "atomic physics"
+      ],
+      "screens": [
+        {
+          "id": "collision",
+          "title": "Collision"
+        },
+        {
+          "id": "tube",
+          "title": "Tube"
+        },
+        {
+          "id": "unknown-gas",
+          "title": "Unknown Gas"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "GalaxyRotationCurves",
       "displayName": "Galaxy Rotation Curves",
       "type": "simulation",
