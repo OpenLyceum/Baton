@@ -2396,6 +2396,41 @@
       ]
     },
     {
+      "name": "MillikanOilDrop",
+      "displayName": "Millikan Oil Drop",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Time falling oil drops, balance them with an electric field, and discover from their charges that electric charge comes in whole multiples of one amount.",
+      "deployedUrl": "https://openlyceum.github.io/MillikanOilDrop",
+      "physicsTopics": [
+        "electric charge",
+        "terminal speed",
+        "quantization"
+      ],
+      "screens": [
+        {
+          "id": "terminal-speed",
+          "title": "Terminal Speed"
+        },
+        {
+          "id": "suspend",
+          "title": "Suspend"
+        },
+        {
+          "id": "quantization",
+          "title": "Quantization"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "MolScope",
       "displayName": "MolScope",
       "type": "simulation",

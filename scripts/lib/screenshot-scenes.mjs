@@ -1,6 +1,17 @@
 // Catalog defaults. An explicit --screen always wins. Each setup runs inside
 // Chromium against the same model or controls the learner manipulates.
 export const screenshotScenes = {
+  MillikanOilDrop: {
+    screen: 2,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      model.showForcesProperty.value = true;
+      model.topPlateProperty.value = "negative";
+      model.signChoiceProperty.value = "positive";
+      model.voltageSizeProperty.value = 224;
+      model.check();
+    },
+  },
   PIDController: {
     screen: 2,
     setup() {
