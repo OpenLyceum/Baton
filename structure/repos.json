@@ -2816,6 +2816,41 @@
       "shortDescription": "Explore 1D kinematics and position, velocity, and acceleration graphs \u2014 a SceneryStack port of PhET Moving Man."
     },
     {
+      "name": "NeutrinoOscillations",
+      "displayName": "Neutrino Oscillations",
+      "type": "simulation",
+      "isSimulation": true,
+      "lineage": "original",
+      "subject": "physics",
+      "upstream": null,
+      "language": [
+        "TypeScript"
+      ],
+      "framework": "SceneryStack",
+      "description": "Predict how many neutrinos can change flavor, find detectors that see the same share survive, and fit simulated event counts to measure the mixing and the mass splitting.",
+      "deployedUrl": "https://openlyceum.github.io/NeutrinoOscillations",
+      "physicsTopics": [
+        "neutrino oscillations",
+        "quantum mechanics",
+        "particle physics"
+      ],
+      "screens": [
+        {
+          "id": "mixing",
+          "title": "Mixing"
+        },
+        {
+          "id": "baseline",
+          "title": "Baseline"
+        },
+        {
+          "id": "fit",
+          "title": "Fit"
+        }
+      ],
+      "status": "active"
+    },
+    {
       "name": "NewtonsSecondLaw",
       "displayName": "Newton's Second Law",
       "type": "simulation",

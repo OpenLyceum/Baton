@@ -1,6 +1,30 @@
 // Catalog defaults. An explicit --screen always wins. Each setup runs inside
 // Chromium against the same model or controls the learner manipulates.
 export const screenshotScenes = {
+  NeutrinoOscillations: {
+    screen: 2,
+    setup() {
+      const { model } = phet.joist.sim.selectedScreenProperty.value;
+      for (const [energy, distance] of [
+        [3, 250],
+        [3, 500],
+        [3, 1000],
+        [3, 1500],
+        [2, 1000],
+        [2, 1250],
+        [2, 1475],
+        [4, 400],
+        [4, 1000],
+      ]) {
+        model.energyProperty.value = energy;
+        model.distanceProperty.value = distance;
+        model.measure();
+      }
+      model.axisProperty.value = "ratio";
+      model.check();
+      model.timer.isPlayingProperty.value = false;
+    },
+  },
   LaserCooling: {
     screen: 2,
     setup() {
